@@ -1,0 +1,18 @@
+# ssab container: Python (uv-managed) + Go (builds tools/sigmatch)
+FROM golang:1.23 AS gobuild
+WORKDIR /src/tools/sigmatch
+COPY tools/sigmatch/go.mod tools/sigmatch/go.sum ./
+RUN go mod download
+COPY tools/sigmatch/*.go ./
+RUN CGO_ENABLED=1 go build -o /out/sigmatch .
+
+FROM python:3.15-slim
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+RUN apt-get update && apt-get install -y --no-install-recommends curl git git-lfs && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY pyproject.toml uv.lock .python-version ./
+RUN uv sync --frozen --no-dev
+COPY . .
+COPY --from=gobuild /out/sigmatch tools/sigmatch/sigmatch
+ENV PYWIKIBOT_DIR=/app
+CMD ["sleep", "infinity"]

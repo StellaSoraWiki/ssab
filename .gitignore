@@ -1,0 +1,25 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+user-passwords.py
+user-config.py.local
+apicache/
+cache/
+*.log
+tools/sigmatch/sigmatch
+# image / archive payloads are never committed (Git LFS covers data/ only)
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.zip
+EN/
+JP/
+KR/
+JP-fankit/
+KR-packs/
+packs-en/
+final/
+unpacked/
+visuals/

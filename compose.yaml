@@ -1,0 +1,10 @@
+services:
+  bot:
+    build: .
+    volumes:
+      - .:/app
+      - ./apicache:/root/.pywikibot
+    env_file:
+      - .env
+    stdin_open: true
+    tty: true

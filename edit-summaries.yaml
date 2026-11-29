@@ -1,0 +1,60 @@
+# Edit summaries used by the sticker backdate fix pass.
+
+# A file page that was missing the {{Sticker}} template (template added,
+# page text tidied to match the compliant pages).
+file_add_template: "Add [[Template:Sticker]]"
+
+# A file page that was missing one or more of its categories
+# (Stickers / language / pack / character), categories appended.
+file_add_categories: "Add missing categories"
+
+# A file page that needed both the template and categories in one edit.
+file_add_template_and_categories: "Add [[Template:Sticker]], missing categories"
+
+# A file page where a wrong category line is replaced by the right one,
+# e.g. a combined-character category replaced by individual ones.
+file_replace_category: "Fix incorrect categories"
+
+# Creating a pack category page that does not exist yet
+# (content: {{Catnav|Stickers}} plus [[Category:Stickers]]).
+category_create_pack: "Create missing sticker pack category page"
+
+# Renaming (moving) a file into the standard name format,
+# e.g. "Sticker EN Meowber 1.gif" -> "Sticker EN Pack Meowber 1.gif".
+file_move_rename: "Add Pack to file name"
+
+# Uploading a new sticker file from an official pack.
+file_upload: "Upload sticker"
+
+# The six below are for the social media post pipeline (Social Media Posts
+# and Stella Odyssey pages).
+
+# Uploading a new social media post file (image or video).
+post_upload: "Upload post"
+
+# A file page that needed both the {{Sticker}} template and its
+# "Retrieved from" source line in one edit.
+post_add_template_and_source: "Add [[Template:Sticker]], source"
+
+# Renaming (moving) a file to add its series prefix,
+# e.g. "Inside and Out.jpg" -> "Stella Odyssey Inside and Out EN.jpg".
+file_move_series: "Add series to file name"
+
+# Adding a new post's row to Social Media Posts or Stella Odyssey.
+page_add_post: "Add post"
+
+# Filling in missing language links on an existing post's row.
+page_add_links: "Add missing links"
+
+# Replacing an incorrect link on an existing post's row.
+page_fix_link: "Fix incorrect link"
+
+# Adding an explicit parent argument to a file page's {{Sticker}} template,
+# where the file's extension differs from its EN counterpart's, so the
+# template's derived parent would point at a nonexistent file.
+# (
+file_add_parent: "Add parent to [[Template:Sticker]]"
+
+# Restructuring a post file page so its "Retrieved from" source line sits
+# under a == Summary == heading, per the project all-posts format rule.
+file_move_source_under_summary: "Move source under Summary heading"
