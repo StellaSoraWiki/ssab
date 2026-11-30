@@ -226,6 +226,7 @@ dependencies = [
     { name = "pywikibot" },
     { name = "pyyaml" },
     { name = "requests" },
+    { name = "ua-generator" },
 ]
 
 [package.metadata]
@@ -236,6 +237,16 @@ requires-dist = [
     { name = "pywikibot" },
     { name = "pyyaml" },
     { name = "requests" },
+    { name = "ua-generator", specifier = ">=2.1.10" },
+]
+
+[[package]]
+name = "ua-generator"
+version = "2.1.10"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/8f/37/b76279795b31b88ade5ce574a1d739aa37720a5350a6e6093a020c71a9d4/ua_generator-2.1.10.tar.gz", hash = "sha256:1f6144b7dbe676e94768c29ef0adddef877f10603b8ddbdb83dd1c1f3e2365a7", size = 30447, upload-time = "2026-11-29T12:17:49.31Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/5c/11/3db3e9a400b526daa549bf1ff3e3fd65a80fbf7595ee53f8a3c0e47d128f/ua_generator-2.1.10-py3-none-any.whl", hash = "sha256:7b89fa92ad10cff441d8be6af9eb29af1c4620242dd3be6ea294325fab36e4f3", size = 32990, upload-time = "2026-11-29T12:17:48.033Z" },
 ]
 
 [[package]]

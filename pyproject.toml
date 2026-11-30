@@ -11,6 +11,7 @@ dependencies = [
     "requests",
     "python-dotenv",
     "pyyaml",
+    "ua-generator>=2.1.10",
 ]
 
 [build-system]

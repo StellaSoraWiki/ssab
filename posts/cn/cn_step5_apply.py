@@ -34,7 +34,7 @@ Usage: python3 cn_step5_apply.py [--dry-run] [--verify-only]
 """
 import json, os, re, subprocess, sys, time
 os.chdir('.')
-from shared.common import load_summaries, api_get  # noqa: E402
+from shared.common import BILIBILI_UA, load_summaries, api_get  # noqa: E402
 from shared.common import load_json  # noqa: E402
 import pywikibot  # noqa: E402
 
@@ -250,10 +250,7 @@ def media_path(image_url):
     if os.path.exists(dest) and os.path.getsize(dest) > 0:
         return dest
     r = subprocess.run(
-        ['curl', '-s', '-m', '120', '-A',
-         'Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
-         'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 '
-         'Safari/537.36',
+        ['curl', '-s', '-m', '120', '-A', BILIBILI_UA,
          '-H', 'Referer: https://www.bilibili.com/',
          '-o', dest, image_url], capture_output=True)
     if r.returncode != 0 or not os.path.exists(dest) \

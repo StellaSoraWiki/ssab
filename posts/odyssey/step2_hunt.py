@@ -15,7 +15,7 @@ import html as html_mod
 import re, sys, os, time
 import urllib.parse
 
-from shared.common import ACCOUNTS, PACCHI, curl_bytes, post_url, save_json, snowflake_iso, snowflake_ms  # noqa: E402
+from shared.common import ACCOUNTS, PACCHI, PacchiError, curl_bytes, post_url, save_json, snowflake_iso, snowflake_ms  # noqa: E402
 
 # NOTE: the OPML's JP query is ステラぱれぼだ, but the JP posts actually use
 # ステラぱれーど！ (long-vowel mark) -- the OPML query matches nothing.
@@ -61,7 +61,9 @@ def parse_items(page_html, account):
 
 def fetch_page(url):
     """Fetch one search page. Pacchi intermittently answers a valid search
-    with an empty 'No items found' timeline; retry those with backoff."""
+    with an empty 'No items found' timeline; retry those with backoff.
+    PacchiError (curl_bytes' capped exponential-backoff budget
+    exhausted) propagates: the caller records it and moves on."""
     for i in range(5):
         raw = curl_bytes(url).decode('utf-8', 'replace')
         if 'timeline-item' in raw or 'show-more' in raw:

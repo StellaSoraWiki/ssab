@@ -15,18 +15,22 @@ import json, sys, os, time
 import urllib.parse
 
 from shared import common as posts_common  # noqa: E402
-from shared.common import ACCOUNTS, DATA, PACCHI, curl_bytes, save_json  # noqa: E402
+from shared.common import ACCOUNTS, DATA, PACCHI, PacchiError, curl_bytes, save_json  # noqa: E402
 from posts.odyssey.step2_hunt import parse_items  # noqa: E402
 
 
 def fetch_page(url):
     """Search-page fetch tolerant of pacchi flakiness: retry empty pages
     (step2 semantics) and hard curl failures with backoff; return '' if
-    the page cannot be fetched at all (caller keeps what it has)."""
+    the page cannot be fetched at all (caller keeps what it has).
+    PacchiError (curl_bytes' capped exponential-backoff budget
+    exhausted) propagates: the caller records it and moves on."""
     raw = ''
     for i in range(6):
         try:
             raw = curl_bytes(url).decode('utf-8', 'replace')
+        except PacchiError:
+            raise
         except RuntimeError as ex:
             print(f'  curl failed ({ex}); retry {i + 1}', flush=True)
             time.sleep(20 * (i + 1))

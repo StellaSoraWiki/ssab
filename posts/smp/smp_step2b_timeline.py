@@ -16,7 +16,7 @@ import re, sys, os, time
 import urllib.parse
 
 from shared import common as posts_common  # noqa: E402
-from shared.common import ACCOUNTS, DATA, PACCHI, curl_bytes, snowflake_ms  # noqa: E402
+from shared.common import ACCOUNTS, DATA, PACCHI, PacchiError, curl_bytes, snowflake_ms  # noqa: E402
 from posts.odyssey.step2_hunt import parse_items  # noqa: E402
 
 CUTOFF_MS = snowflake_ms(0) * 0 + 1733011200000  # 2024-12-01T00:00:00Z
@@ -26,11 +26,15 @@ MAX_PAGES = 400
 def fetch_page(url):
     """Profile pages intermittently come back empty or time out; retry
     with backoff. Returns '' only after all retries fail (the caller
-    checkpoints what it has and can be re-run to resume)."""
+    checkpoints what it has and can be re-run to resume). PacchiError
+    (curl_bytes' capped exponential-backoff budget exhausted)
+    propagates: the caller records it and moves on."""
     raw = ''
     for i in range(6):
         try:
             raw = curl_bytes(url).decode('utf-8', 'replace')
+        except PacchiError:
+            raise
         except RuntimeError as ex:
             print(f'  curl failed ({ex}); retry {i + 1}', flush=True)
             time.sleep(20 * (i + 1))

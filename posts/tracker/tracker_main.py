@@ -1,14 +1,19 @@
 """Stella Sora social-media-post DAILY TRACKER (single entry point).
 
 One pass:
-  1. Fetch what's new from both nets -- the pacchi series searches
+  1. Fetch what's new from all three nets -- the pacchi series searches
      (corrected queries; the OPML's JP Odyssey and KR Misti queries are
-     broken) and a head scan of the three accounts' timelines, both
-     INCREMENTAL: page newest-first and stop at the first page whose
-     posts are all already stored (one-page overlap buffer); the pools
-     are fully backfilled, so no search ever pages to exhaustion --
-     and merge everything into the saved pools (the pools are the
-     persistent store; nothing stored is ever refetched).
+     broken), a head scan of the three accounts' timelines, and the
+     Bilibili CN opus feed -- all INCREMENTAL: page newest-first and
+     stop at the first page whose posts are all already stored
+     (one-page overlap buffer); the pools are fully backfilled, so no
+     search ever pages to exhaustion -- and merge everything into the
+     saved pools (the pools are the persistent store; nothing stored
+     is ever refetched). Pacchi failures and Bilibili risk codes
+     (-412/-352/-799) retry the same request with capped exponential
+     backoff (15 s doubling to a 600 s cap, 7 retries); a net that
+     exhausts its budget is recorded as an exception and the run
+     continues on the other nets.
   2. Diff against the processed-post index (backdate match files +
      post IDs linked on the two wiki pages + tracker state). Series
      posts past their series' processed frontier are processed end to
@@ -44,12 +49,13 @@ from shared import common as posts_common  # noqa: E402
 # `common.CACHE = './cache'` line was removed — it referenced a bare
 # `common` name (imported here as posts_common) and a str would also
 # break Path arithmetic in curl_cached.
-from shared.common import ACCOUNTS, DATA, PACCHI, curl_cached, load_json, post_url, save_json  # noqa: E402
+from shared.common import ACCOUNTS, DATA, PACCHI, PacchiError, curl_cached, load_json, post_url, save_json  # noqa: E402
 from shared.common import api_get, load_summaries  # noqa: E402
 from posts.odyssey.step2_hunt import parse_items  # noqa: E402
 from posts.odyssey import step2_hunt as odyssey_hunt  # noqa: E402
 from posts.smp import smp_step2_hunt as smp_hunt  # noqa: E402
 from posts.smp import smp_step2b_timeline as timeline_mod  # noqa: E402
+from posts.cn import cn_step2_hunt_bilibili as bili  # noqa: E402
 from shared.legacy_matcher import (distance, fetch_post_direct, frame_signature,  # noqa: E402
                              image_sig, post_body as smp_body,
                              shifted_gray_distance, signature)
@@ -178,6 +184,31 @@ def merge_posts(existing, fetched):
 
 
 # ------------------------------------------------------------------ fetch
+# Pacchi outage latch: the first PacchiError of the run is recorded as
+# an exception and every later Pacchi fetch short-circuits to '' (the
+# callers treat that as an empty page and stop paging), so a Pacchi
+# outage costs one backoff budget per run, not one per search.
+_PACCHI_DOWN = [False]
+
+# Bilibili budget for the CN poll: same 15 s -> 600 s capped doubling
+# as Pacchi (7 retries, at most 1545 s of waiting per request).
+CN_BACKOFF_RETRIES = 7
+
+
+def _fetch_page(fetch_fn, url, net):
+    """One Pacchi page fetch through the outage latch."""
+    if _PACCHI_DOWN[0]:
+        return ''
+    try:
+        return fetch_fn(url)
+    except PacchiError as ex:
+        _PACCHI_DOWN[0] = True
+        exception('pacchi_unavailable',
+                  f'{net}: pacchi backoff budget exhausted; pacchi net '
+                  f'skipped for the rest of this run ({ex})')
+        return ''
+
+
 def hunt_incremental(lang, query, known_ids):
     """One pacchi search, INCREMENTAL: page newest-first and stop
     after the first page whose items are all already in known_ids
@@ -193,7 +224,7 @@ def hunt_incremental(lang, query, known_ids):
     seen, posts = set(), []
     pages = 0
     for page_no in range(1, 21):  # runaway guard only; stop rule rules
-        raw = smp_hunt.fetch_page(url)
+        raw = _fetch_page(smp_hunt.fetch_page, url, 'search')
         pages += 1
         items = parse_items(raw, account)
         fresh = [p for p in items if p['id'] not in known_ids]
@@ -280,7 +311,7 @@ def fetch_timeline_heads(timelines):
         fresh_all = []
         import html as html_mod
         for page_no in range(1, 16):
-            raw = timeline_mod.fetch_page(url)
+            raw = _fetch_page(timeline_mod.fetch_page, url, 'timeline')
             items = parse_items(raw, account)
             fresh = [p for p in items if p['id'] not in known]
             fresh_all.extend(fresh)
@@ -299,6 +330,90 @@ def fetch_timeline_heads(timelines):
             timelines[lang] = merged
             new_ids.update(fresh)
             save_json(f'smp_posts_timeline_{lang}.json', timelines[lang])
+    return new_ids
+
+
+def fetch_cn_incremental(out_name='cn_posts_bilibili.json', meta_name=None):
+    """Net (c): the Bilibili CN opus feed, INCREMENTAL like the other
+    nets -- page newest-first and stop after the first page whose
+    posts are all already in the CN pool (the pool is backfilled, so
+    anything older is already stored). One detail call per new post;
+    records land in data/cn_posts_bilibili.json in the same shape as
+    the X pools, so the CN matching/filing path consumes them exactly
+    like the backdate pool. Risk / rate codes (-412/-352/-799) retry
+    with the bounded backoff (CN_BACKOFF_RETRIES); a net that stays
+    blocked is exceptioned and the run continues. 图文 only: video
+    posts are not covered by this route (see BILIBILI_CN.md).
+    Returns the set of new CN post IDs."""
+    from datetime import datetime, timezone
+    meta_name = meta_name or bili.meta_name_for(out_name)
+    known, meta = bili.load_existing(out_name, meta_name)
+    if not meta.get('backfill_complete'):
+        exception('cn_poll_skipped',
+                  'CN pool backfill is not complete; the tracker poll '
+                  'only runs on a backfilled pool')
+        return set()
+    known_at_start = set(known)
+    new_ids = set()
+    blocked_details = 0
+
+    def checkpoint():
+        recs = sorted(known.values(), key=lambda p: p['timestamp_ms'])
+        save_json(out_name, {'CN': recs})
+        save_json(meta_name, {
+            'mid': bili.MID,
+            'account': bili.ACCOUNT,
+            'fetched_at': datetime.now(timezone.utc).strftime(
+                '%Y-%m-%dT%H:%M:%SZ'),
+            'backfill_complete': True,
+            'feed_offset_cursor': None,
+            'count': len(recs),
+        })
+
+    offset = None
+    for page_no in range(1, 21):  # runaway guard only; stop rule rules
+        try:
+            items, offset, has_more = bili.fetch_feed_page(
+                offset, max_retries=CN_BACKOFF_RETRIES)
+        except bili.BiliBlocked as ex:
+            exception('cn_fetch_blocked', f'CN feed page {page_no}: {ex}')
+            break
+        except bili.BiliAbort as ex:
+            exception('cn_fetch_failed', f'CN feed page {page_no}: {ex}')
+            break
+        page_ids = [str(it['opus_id']) for it in items]
+        for it in items:
+            pid = str(it['opus_id'])
+            if pid in known:
+                continue
+            try:
+                pub_ts, images = bili.fetch_detail(
+                    pid, max_retries=CN_BACKOFF_RETRIES)
+            except bili.BiliBlocked as ex:
+                blocked_details += 1
+                exception('cn_detail_blocked', f'CN post {pid}: {ex}')
+                if blocked_details >= 2:
+                    break
+                continue
+            except bili.DetailFailed as ex:
+                exception('cn_detail_failed', f'CN post {pid}: {ex}')
+                continue
+            known[pid] = bili.build_record(it, pub_ts, images)
+            new_ids.add(pid)
+        log(f'fetch CN page {page_no}: {len(items)} items, '
+            f'{len(new_ids)} new to pool so far')
+        if new_ids:
+            checkpoint()
+        if blocked_details >= 2:
+            log('CN poll aborted: repeated blocked detail calls')
+            break
+        if not items or not has_more:
+            break
+        if page_ids and all(p in known_at_start for p in page_ids):
+            log('fetch CN: page of only known ids -- incremental stop')
+            break
+    REPORT['fetched']['cn_new_post_ids'] = sorted(new_ids)
+    log(f'fetch CN complete: {len(new_ids)} new post(s)')
     return new_ids
 
 
@@ -915,14 +1030,19 @@ def main():
     ids_before = {lang: {p['id'] for p in pool_before[lang]}
                   for lang in LANGS}
 
-    # ---- fetch both nets (timeline heads first: they carry the
-    # genuinely new posts; the exhaustive series searches follow) -----
+    # ---- fetch all three nets (timeline heads first: they carry the
+    # genuinely new posts; the incremental series searches and the CN
+    # opus poll follow) ------------------------------------------------
     new_ids = set()
     new_ids |= fetch_timeline_heads(timelines)
     new_ids |= fetch_searches(search_store, odyssey_store, timelines)
+    cn_new_ids = fetch_cn_incremental()
     REPORT['fetched'] = {'new_post_ids': sorted(new_ids),
-                         'count': len(new_ids)}
-    log(f'fetch complete: {len(new_ids)} posts new to the pools')
+                         'count': len(new_ids),
+                         'cn_new_post_ids': sorted(cn_new_ids),
+                         'cn_count': len(cn_new_ids)}
+    log(f'fetch complete: {len(new_ids)} posts new to the pools, '
+        f'{len(cn_new_ids)} new to the CN pool')
 
     pool = build_pool(search_store, odyssey_store, timelines)
     pool_by_id = {lang: {p['id']: p for p in pool[lang]} for lang in LANGS}
