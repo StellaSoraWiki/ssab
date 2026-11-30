@@ -39,7 +39,11 @@ from collections import Counter
 os.chdir('.')
 
 from shared import common as posts_common  # noqa: E402
-common.CACHE = './cache'
+# NOTE: merged shared/common.py already defaults CACHE to <repo>/cache,
+# which is ./cache when run from the repo root; the old
+# `common.CACHE = './cache'` line was removed — it referenced a bare
+# `common` name (imported here as posts_common) and a str would also
+# break Path arithmetic in curl_cached.
 from shared.common import ACCOUNTS, DATA, PACCHI, curl_cached, load_json, post_url, save_json  # noqa: E402
 from shared.common import api_get, load_summaries  # noqa: E402
 from posts.odyssey.step2_hunt import parse_items  # noqa: E402

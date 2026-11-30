@@ -15,7 +15,6 @@ import json, sys, os, time
 import urllib.parse
 
 from shared import common as posts_common  # noqa: E402
-common.CACHE = './cache'
 from shared.common import ACCOUNTS, DATA, PACCHI, curl_bytes, save_json  # noqa: E402
 from posts.odyssey.step2_hunt import parse_items  # noqa: E402
 

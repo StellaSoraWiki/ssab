@@ -35,7 +35,6 @@ import json, os, re, subprocess, sys, time
 from PIL import Image
 
 from shared import common as posts_common  # noqa: E402
-common.CACHE = './cache'
 from shared.common import (ACCOUNTS, PACCHI, curl_bytes, curl_cached,  # noqa: E402
                           load_json, post_url, save_json, snowflake_iso,
                           snowflake_ms)
@@ -141,7 +140,7 @@ def image_sig(url):
     try:
         return signature(curl_cached(url, name))
     except OSError:
-        path = os.path.join(common.CACHE, name)
+        path = os.path.join(posts_common.CACHE, name)
         if os.path.exists(path):
             os.remove(path)
         return signature(curl_cached(url, name))

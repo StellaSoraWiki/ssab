@@ -15,7 +15,6 @@ Usage: python3 smp_step2d_extra.py
 import os, sys
 
 from shared import common as posts_common  # noqa: E402
-common.CACHE = './cache'
 from shared.common import save_json  # noqa: E402
 from posts.smp.smp_step2_hunt import hunt_query  # noqa: E402
 

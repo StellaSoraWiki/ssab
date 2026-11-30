@@ -16,7 +16,6 @@ import re, sys, os, time
 import urllib.parse
 
 from shared import common as posts_common  # noqa: E402
-common.CACHE = './cache'
 from shared.common import ACCOUNTS, DATA, PACCHI, curl_bytes, snowflake_ms  # noqa: E402
 from posts.odyssey.step2_hunt import parse_items  # noqa: E402
 

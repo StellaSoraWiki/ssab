@@ -32,7 +32,6 @@ import json, os, re, sys
 from collections import Counter, defaultdict
 
 from shared import common as posts_common  # noqa: E402
-common.CACHE = './cache'
 from shared.common import load_json, save_json, curl_cached  # noqa: E402
 from shared.legacy_matcher import (signature, distance, shifted_gray_distance,  # noqa: E402
                              image_sig, frame_signature)
@@ -168,7 +167,7 @@ def main():
                      'table_cn': r.get('links', {}).get('CN')})
 
     done = {}
-    if os.path.exists(os.path.join(common.DATA, OUT)):
+    if os.path.exists(os.path.join(posts_common.DATA, OUT)):
         prev = load_json(OUT)
         done = {r['row_id']: r for r in prev.get('rows', [])
                 if r.get('status') not in (None, 'error')}

@@ -19,7 +19,6 @@ import csv, os, subprocess, sys
 from PIL import Image, ImageDraw, ImageFont
 
 from shared import common as posts_common  # noqa: E402
-common.CACHE = './cache'
 from shared.common import curl_cached, load_json  # noqa: E402
 from shared.legacy_matcher import build_pool  # noqa: E402
 
