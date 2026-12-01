@@ -13,7 +13,8 @@ Reads data/smp_rows.json. Writes data/smp_wiki_evidence.json:
 """
 import re, sys, os
 
-from shared.common import api_get, load_json, save_json  # noqa: E402
+from shared.storage import load_json, save_json
+from shared.wiki import api_get, live_text as fetch_text
 
 from shared.config import load_flags
 
@@ -36,15 +37,6 @@ def allimages(prefix):
             cont = r['continue']
         else:
             return out
-
-
-def fetch_text(title):
-    r = api_get({'action': 'query', 'prop': 'revisions', 'titles': title,
-                 'rvprop': 'content', 'rvslots': 'main', 'rvlimit': '1'})
-    page = r['query']['pages'][0]
-    if 'revisions' not in page:
-        return None
-    return page['revisions'][0]['slots']['main']['content']
 
 
 def norm(s):

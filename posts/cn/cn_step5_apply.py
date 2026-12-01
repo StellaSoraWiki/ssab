@@ -33,9 +33,12 @@ is skipped and reported, never overwritten.
 Usage: python3 cn_step5_apply.py [--dry-run] [--verify-only]
 """
 import json, os, re, subprocess, sys, time
-from shared.common import BILIBILI_UA, load_summaries, api_get  # noqa: E402
-from shared.common import CACHE, ROOT, load_json, save_json
-from shared.common import login_wiki, wiki_client
+from shared.http import bilibili_ua
+from shared.wiki import load_summaries, api_get, live_text
+from shared.config import ROOT
+from shared.media import CACHE
+from shared.storage import load_json, save_json
+from shared.wiki import login_wiki, wiki_client
 
 from shared.config import load_flags
 
@@ -60,15 +63,6 @@ def log(msg):
     print(line, flush=True)
     _log_fh.write(line + '\n')
     _log_fh.flush()
-
-
-def live_text(title):
-    r = api_get({'action': 'query', 'titles': title, 'prop': 'revisions',
-                 'rvprop': 'content', 'rvslots': 'main', 'rvlimit': '1'})
-    page = r['query']['pages'][0]
-    if 'revisions' not in page:
-        return None
-    return page['revisions'][0]['slots']['main']['content']
 
 
 def live_texts(titles):
@@ -248,7 +242,7 @@ def media_path(image_url):
     if os.path.exists(dest) and os.path.getsize(dest) > 0:
         return dest
     r = subprocess.run(
-        ['curl', '-s', '-m', '120', '-A', BILIBILI_UA,
+        ['curl', '-s', '-m', '120', '-A', bilibili_ua(),
          '-H', 'Referer: https://www.bilibili.com/',
          '-o', dest, image_url], capture_output=True)
     if r.returncode != 0 or not os.path.exists(dest) \

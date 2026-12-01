@@ -9,8 +9,9 @@ created first if missing. Summaries come only from edit-summaries.yaml.
 """
 import glob, importlib, os, sys
 os.chdir('.')
-from shared.common import load_summaries, LANG
-from shared.common import login_wiki, wiki_client
+from shared.sticker_names import LANG
+from shared.wiki import load_summaries
+from shared.wiki import login_wiki, wiki_client
 
 from shared.config import load_flags
 

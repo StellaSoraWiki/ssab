@@ -18,7 +18,8 @@ data/odyssey_match.json. Writes data/odyssey_plan.json.
 """
 import os, re, sys
 
-from shared.common import api_get, load_json, save_json  # noqa: E402
+from shared.storage import load_json, save_json
+from shared.wiki import api_get
 
 SERIES = 'Stella Odyssey'
 SUMMARIES = {

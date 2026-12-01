@@ -9,7 +9,7 @@ import sys, glob, os, json
 from PIL import Image
 from io import BytesIO
 
-from shared.common import api_get, session
+from shared.wiki import api_get, session
 from shared.config import load_flags
 
 _FLAGS = load_flags('stickers')

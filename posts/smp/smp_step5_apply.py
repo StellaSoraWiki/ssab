@@ -20,9 +20,10 @@ Usage: python3 smp_step5_apply.py [--dry-run] [--series NAME ...]
 """
 import os, sys, time
 os.chdir('.')
-from shared.common import load_summaries, api_get  # noqa: E402
-from shared.common import load_json, curl_cached  # noqa: E402
-from shared.common import login_wiki, wiki_client
+from shared.wiki import load_summaries, live_text
+from shared.media import curl_cached
+from shared.storage import load_json
+from shared.wiki import login_wiki, wiki_client
 from shared.config import load_flags
 
 WORK = '.'
@@ -52,15 +53,6 @@ def log(msg):
     print(line, flush=True)
     _log_fh.write(line + '\n')
     _log_fh.flush()
-
-
-def live_text(title):
-    r = api_get({'action': 'query', 'titles': title, 'prop': 'revisions',
-                 'rvprop': 'content', 'rvslots': 'main', 'rvlimit': '1'})
-    page = r['query']['pages'][0]
-    if 'revisions' not in page:
-        return None
-    return page['revisions'][0]['slots']['main']['content']
 
 
 def is_link_line(line):

@@ -85,16 +85,16 @@ class ConfigTest(unittest.TestCase):
                 )
                 self.assertEqual(os.environ['PYWIKIBOT_DIR'], '/operator/settings')
 
-    def test_common_has_no_operator_defaults(self):
+    def test_shared_modules_have_no_operator_defaults(self):
         keys = (
             'WIKI_API', 'WIKI_USERNAME', 'USER_AGENT', 'PACCHI_BASE',
             'BILIBILI_MID', 'X_ACCOUNT_EN', 'X_ACCOUNT_JP', 'X_ACCOUNT_KR',
         )
         self.run_python(
             '-c',
-            'from shared import common\n'
-            'assert not any((common.API, common.WIKI_USERNAME, common.UA, '
-            'common.PACCHI, common.BILIBILI_MID, *common.ACCOUNTS.values()))',
+            'from shared import bilibili, http, pacchi, wiki\n'
+            'assert not any((wiki.API, wiki.WIKI_USERNAME, http.UA, '
+            'pacchi.PACCHI, bilibili.MID, *pacchi.ACCOUNTS.values()))',
             **dict.fromkeys(keys, ''),
         )
 
@@ -124,6 +124,16 @@ class ConfigTest(unittest.TestCase):
                 if path.stem != '__init__'
             )
         self.run_python('-c', '\n'.join(f'import {name}' for name in modules))
+
+    def test_cn_apply_imports_without_scraper_settings(self):
+        with tempfile.TemporaryDirectory() as directory:
+            (Path(directory) / 'bilibili-scrape.yaml').write_text(
+                'obsolete_setting: true\n', encoding='utf-8'
+            )
+            self.run_python(
+                '-c', 'from posts.cn import cn_step5_apply',
+                SSAB_FLAGS_DIR=directory,
+            )
 
     def test_wiki_writes_switch_enforces_dry_runs(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -164,7 +174,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from posts.cn import cn_step5_apply as apply
-from shared.common import CACHE, DATA, load_json, save_json
+from shared.media import CACHE
+from shared.storage import DATA, load_json, save_json
 
 assert DATA == Path('custom-data') and CACHE == Path('custom-cache')
 save_json('cn_match.json', {'rows': []})
@@ -236,7 +247,7 @@ for link, cn_url in (
                 """
 from unittest.mock import patch
 from posts.tracker import tracker_main as tracker
-from shared.common import load_json, save_json
+from shared.storage import load_json, save_json
 
 en = dict(id='1', timestamp_ms=1, date_utc='2026-01-01', text='Episode 1:',
           url='https://example.invalid/status/1', images=['test.png'], videos=[])

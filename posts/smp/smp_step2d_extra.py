@@ -14,8 +14,7 @@ Usage: python3 smp_step2d_extra.py
 """
 import os, sys
 
-from shared import common as posts_common  # noqa: E402
-from shared.common import save_json  # noqa: E402
+from shared.storage import save_json
 from posts.smp.smp_step2_hunt import hunt_query  # noqa: E402
 
 from shared.config import load_flags
@@ -36,7 +35,7 @@ def main():
         path = f'smp_posts_extra_{lang}.json'
         existing = {}
         try:
-            from shared.common import load_json
+            from shared.storage import load_json
             existing = {p['id']: p for p in load_json(path)['posts']}
         except FileNotFoundError:
             pass

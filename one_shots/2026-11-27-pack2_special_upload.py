@@ -12,7 +12,7 @@ Usage: python3 pack2_special_upload.py [--dry-run]
 """
 import glob, json, os, sys, zipfile
 os.chdir('.')
-from shared.common import load_summaries
+from shared.wiki import load_summaries
 import pywikibot
 
 WORK = '.'

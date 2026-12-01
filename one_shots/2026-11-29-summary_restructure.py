@@ -24,7 +24,8 @@ import re
 import sys
 import time
 
-from shared.common import API, SUMMARIES_PATH, load_json, save_json, session
+from shared.storage import load_json, save_json
+from shared.wiki import API, SUMMARIES_PATH, session
 from shared.config import load_flags
 
 _COMMON = load_flags("common")

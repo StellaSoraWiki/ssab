@@ -11,7 +11,7 @@ Usage: python3 cn_step6_parent.py [--dry-run]
 """
 import json, os, sys, time
 from posts.cn import cn_step5_apply as A  # noqa: E402  (paths, log, helpers)
-from shared.common import load_summaries  # noqa: E402
+from shared.wiki import load_summaries
 import pywikibot  # noqa: E402
 
 log = A.log

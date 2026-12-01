@@ -10,7 +10,8 @@ Writes data/odyssey_rows.json and data/odyssey_files.json.
 """
 import re, sys, os
 
-from shared.common import api_get, save_json  # noqa: E402
+from shared.storage import save_json
+from shared.wiki import api_get
 
 PAGE = 'Stella Odyssey'
 ACCOUNT_LANG = {'StellaSoraEN': 'EN', 'StellaSoraJP': 'JP', 'StellaSoraKR': 'KR'}

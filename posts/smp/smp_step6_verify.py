@@ -13,7 +13,8 @@ Usage: python3 smp_step6_verify.py
 Reads data/smp_plan.json, data/smp_match.json, data/smp_rows.json.
 """
 import os, sys
-from shared.common import api_get, load_json  # noqa: E402
+from shared.storage import load_json
+from shared.wiki import live_text
 from posts.smp.smp_step1_inventory import fetch_wikitext, parse_section_rows, split_sections  # noqa: E402
 
 from shared.config import load_flags
@@ -21,15 +22,6 @@ from shared.config import load_flags
 _FLAGS = load_flags('posts')
 
 SERIES_ORDER = _FLAGS['smp_series_order']
-
-
-def live_text(title):
-    r = api_get({'action': 'query', 'titles': title, 'prop': 'revisions',
-                 'rvprop': 'content', 'rvslots': 'main', 'rvlimit': '1'})
-    page = r['query']['pages'][0]
-    if 'revisions' not in page:
-        return None
-    return page['revisions'][0]['slots']['main']['content']
 
 
 def main():

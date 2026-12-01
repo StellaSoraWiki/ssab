@@ -25,9 +25,10 @@ Usage: python3 step5_apply.py [--dry-run]
 """
 import json, os, sys, time
 os.chdir('.')
-from shared.common import load_summaries, api_get
-from shared.common import load_json, curl_cached
-from shared.common import login_wiki, wiki_client
+from shared.wiki import load_summaries, live_text
+from shared.media import curl_cached
+from shared.storage import load_json
+from shared.wiki import login_wiki, wiki_client
 from shared.config import load_flags
 
 WORK = '.'
@@ -123,16 +124,6 @@ def build_finals(plan):
             'final': with_sep(old_text, NEW_SEP), 'old_final': old_text,
             'already_exists': u['already_exists']}
     return en_finals, upload_finals
-
-
-def live_text(title):
-    """Current wikitext of a page via the API, or None if missing."""
-    r = api_get({'action': 'query', 'titles': title, 'prop': 'revisions',
-                 'rvprop': 'content', 'rvslots': 'main', 'rvlimit': '1'})
-    page = r['query']['pages'][0]
-    if 'revisions' not in page:
-        return None
-    return page['revisions'][0]['slots']['main']['content']
 
 
 def main():

@@ -11,11 +11,16 @@ account, post ID, snowflake-decoded timestamp, text, image URLs
 Usage: python3 step2_hunt.py
 Writes data/odyssey_posts.json (one list per language).
 """
-import html as html_mod
-import re, sys, os, time
-import urllib.parse
+import time
 
-from shared.common import ACCOUNTS, PACCHI, PacchiError, curl_bytes, post_url, save_json, snowflake_iso, snowflake_ms  # noqa: E402
+from shared.pacchi import (
+    ACCOUNTS,
+    curl_bytes,
+    next_page_url,
+    parse_items,
+    search_url,
+)
+from shared.storage import save_json
 
 # NOTE: the OPML's JP query is ステラぱれぼだ, but the JP posts actually use
 # ステラぱれーど！ (long-vowel mark) -- the OPML query matches nothing.
@@ -26,41 +31,6 @@ _FLAGS = load_flags('posts')
 
 QUERIES = _FLAGS['odyssey_queries']
 MAX_PAGES = 40
-
-
-def content_to_text(inner):
-    inner = re.sub(r'<img[^>]*alt="([^"]*)"[^>]*>', r'\1', inner)
-    inner = re.sub(r'<br\s*/?>', '\n', inner)
-    inner = re.sub(r'<[^>]+>', '', inner)
-    text = html_mod.unescape(inner)
-    return '\n'.join(line.rstrip() for line in text.split('\n')).strip()
-
-
-def parse_items(page_html, account):
-    posts = []
-    chunks = page_html.split('<div class="timeline-item')[1:]
-    for chunk in chunks:
-        m = re.search(r'href="/' + account + r'/status/(\d+)#m"', chunk)
-        if not m:
-            continue
-        pid = m.group(1)
-        cm = re.search(r'<div class="tweet-content[^"]*" dir="auto">(.*?)</div>',
-                       chunk, re.S)
-        images = [html_mod.unescape(u) for u in
-                  re.findall(r'<a class="still-image" href="([^"]+)"', chunk)]
-        videos = [html_mod.unescape(u) for u in
-                  re.findall(r'<source src="([^"]+)"', chunk)]
-        posts.append({
-            'account': account,
-            'id': pid,
-            'timestamp_ms': snowflake_ms(pid),
-            'date_utc': snowflake_iso(pid),
-            'text': content_to_text(cm.group(1)) if cm else '',
-            'images': images,
-            'videos': videos,
-            'url': post_url(account, pid),
-        })
-    return posts
 
 
 def fetch_page(url):
@@ -79,8 +49,7 @@ def fetch_page(url):
 
 def hunt(lang):
     account = ACCOUNTS[lang]
-    q = urllib.parse.urlencode({'f': 'tweets', 'q': QUERIES[lang]})
-    url = f'{PACCHI}/{account}/search?{q}'
+    url = search_url(account, QUERIES[lang])
     seen, posts = set(), []
     for page_no in range(1, MAX_PAGES + 1):
         raw = fetch_page(url)
@@ -91,12 +60,12 @@ def hunt(lang):
             posts.append(p)
         print(f'{lang} page {page_no}: {len(items)} items, {len(new)} new, '
               f'total {len(posts)}', flush=True)
-        m = re.search(r'<div class="show-more"><a href="([^"]+)">', raw)
-        if not m or not items:
+        next_url = next_page_url(url, raw)
+        if not next_url or not items:
             break
         # Show-more hrefs are query-only relative URLs ("?f=tweets&..."):
         # resolve against the current page URL, not the host root.
-        url = urllib.parse.urljoin(url, html_mod.unescape(m.group(1)))
+        url = next_url
         time.sleep(1)
     posts.sort(key=lambda p: p['timestamp_ms'])
     return posts

@@ -11,13 +11,18 @@ Usage: python3 smp_step2b_timeline.py [EN|JP|KR ...]  (default: all)
 Writes data/smp_posts_timeline_<LANG>.json per account (checkpointed
 after every page, safe to re-run / resume).
 """
-import html as html_mod
-import re, sys, os, time
-import urllib.parse
+import os
+import sys
+import time
 
-from shared import common as posts_common  # noqa: E402
-from shared.common import ACCOUNTS, DATA, PACCHI, PacchiError, curl_bytes, snowflake_ms  # noqa: E402
-from posts.odyssey.step2_hunt import parse_items  # noqa: E402
+from shared.pacchi import (
+    ACCOUNTS,
+    PACCHI,
+    fetch_timeline_page,
+    next_page_url,
+    parse_items,
+)
+from shared.storage import DATA
 
 from shared.config import load_flags
 
@@ -25,29 +30,6 @@ _FLAGS = load_flags('posts')
 
 CUTOFF_MS = _FLAGS['smp_timeline_cutoff_ms']
 MAX_PAGES = _FLAGS['smp_timeline_pages']
-
-
-def fetch_page(url):
-    """Profile pages intermittently come back empty or time out; retry
-    with backoff. Returns '' only after all retries fail (the caller
-    checkpoints what it has and can be re-run to resume). PacchiError
-    (curl_bytes' capped exponential-backoff budget exhausted)
-    propagates: the caller records it and moves on."""
-    raw = ''
-    for i in range(_FLAGS['page_fetch_attempts']):
-        try:
-            raw = curl_bytes(url).decode('utf-8', 'replace')
-        except PacchiError:
-            raise
-        except RuntimeError as ex:
-            print(f'  curl failed ({ex}); retry {i + 1}', flush=True)
-            time.sleep(_FLAGS['page_transport_backoff_seconds'] * (i + 1))
-            continue
-        if 'timeline-item' in raw:
-            return raw
-        print(f'  empty page, retry {i + 1}: {url[:80]}', flush=True)
-        time.sleep(_FLAGS['page_empty_backoff_seconds'] * (i + 1))
-    return raw
 
 
 def hunt_timeline(lang):
@@ -67,7 +49,7 @@ def hunt_timeline(lang):
             with open(cursor_path) as fh:
                 url = fh.read().strip() or url
     for page_no in range(1, MAX_PAGES + 1):
-        raw = fetch_page(url)
+        raw = fetch_timeline_page(url)
         items = parse_items(raw, account)
         new = [p for p in items if p['id'] not in seen]
         for p in new:
@@ -79,11 +61,11 @@ def hunt_timeline(lang):
               f'total {len(posts)}, oldest so far {oldest}', flush=True)
         with open(out_path, 'w', encoding='utf-8') as fh:
             json.dump(posts, fh, indent=1, ensure_ascii=False)
-        m = re.search(r'<div class="show-more"><a href="([^"]+)">', raw)
-        if not m or not items:
+        next_url = next_page_url(url, raw)
+        if not next_url or not items:
             print(f'{lang}: no more pages', flush=True)
             break
-        url = urllib.parse.urljoin(url, html_mod.unescape(m.group(1)))
+        url = next_url
         with open(out_path + '.cursor', 'w') as fh:
             fh.write(url)
         if items and min(p['timestamp_ms'] for p in items) < CUTOFF_MS:

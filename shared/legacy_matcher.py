@@ -29,23 +29,20 @@ Reads data/smp_rows.json, data/smp_files.json, data/smp_posts_search.json,
 data/smp_posts_timeline_{EN,JP,KR}.json.
 Writes data/smp_match.json.
 """
-import html as html_mod
-import json, os, re, subprocess, sys, time
-
-from PIL import Image
-
-from shared import common as posts_common  # noqa: E402
-from shared.common import (ACCOUNTS, PACCHI, curl_bytes, curl_cached,  # noqa: E402
-                          load_json, post_url, save_json, snowflake_iso,
-                          snowflake_ms)
-from posts.odyssey.step2_hunt import content_to_text  # noqa: E402
+import os
+import re
 
 from shared.config import load_flags
+from shared.matching import argmin, distance, shifted_gray_distance
+from shared.media import curl_cached, frame_signature, image_sig, signature, video_duration
+from shared.pacchi import (
+    ACCOUNTS, fetch_post_direct, linked_id, post_url, snowflake_ms,
+)
+from shared.storage import load_json, save_json
 
 _FLAGS = load_flags('posts')
 _MATCH = _FLAGS['match']
 WINDOW_MS = _MATCH['window_hours'] * 3600 * 1000
-_SIGNATURE_SIZE = _MATCH['signature_size']
 SERIES_NAMES = ('Trekker Tidbits', 'Nova Manga', 'Nova Doodles')
 
 
@@ -74,117 +71,7 @@ def build_pool():
             for lang, d in pool.items()}
 
 
-def fetch_post_direct(account, pid):
-    """Fetch one post (text, images, videos) from its pacchi post page,
-    retrying until the main tweet's attachments show up."""
-    text, images, videos = '', [], []
-    for _ in range(_FLAGS['direct_attempts']):
-        raw = curl_bytes(f'{PACCHI}/{account}/status/{pid}').decode('utf-8', 'replace')
-        start = raw.find('main-tweet')
-        seg = raw[start:] if start >= 0 else raw
-        cm = re.search(r'<div class="tweet-content[^"]*" dir="auto">(.*?)</div>',
-                       seg, re.S)
-        text = content_to_text(cm.group(1)) if cm else ''
-        att = seg.find('<div class="attachments">')
-        if att >= 0:
-            stats = seg.find('tweet-stats', att)
-            block = seg[att:stats if stats > att else att + 6000]
-            images = [html_mod.unescape(u) for u in
-                      re.findall(r'<a class="still-image" href="([^"]+)"', block)]
-            videos = [html_mod.unescape(u) for u in
-                      re.findall(r'<source src="([^"]+)"', block)]
-        if images or videos:
-            break
-        time.sleep(_FLAGS['direct_retry_seconds'])
-    return {'account': account, 'id': pid,
-            'timestamp_ms': snowflake_ms(pid), 'date_utc': snowflake_iso(pid),
-            'text': text, 'images': images, 'videos': videos,
-            'url': post_url(account, pid), 'source': 'direct'}
-
-
-# ------------------------------------------------------------ signatures
-def signature(path):
-    return Image.open(path).convert('RGB').resize((_SIGNATURE_SIZE, _SIGNATURE_SIZE)).tobytes()
-
-
-def distance(a, b):
-    return round(sum(abs(x - y) for x, y in zip(a, b)) / len(a), 3)
-
-
-def argmin(vals):
-    return min(range(len(vals)), key=lambda i: vals[i])
-
-
-def shifted_gray_distance(path_a, path_b, max_shift=_MATCH['maximum_shift']):
-    """Geometry-tolerant comparison: min mean abs diff of the 64x64
-    grayscale images over small shifts. The JP (and some KR) Nova Manga
-    pages are recomposed at a different aspect ratio, so the plain RGB
-    signature scores 30-40 for the SAME artwork. Calibrated on
-    confirmed pairs: same artwork 22-35, different episodes >= 43."""
-    a = Image.open(path_a).convert('L').resize((_SIGNATURE_SIZE, _SIGNATURE_SIZE))
-    b = Image.open(path_b).convert('L').resize((_SIGNATURE_SIZE, _SIGNATURE_SIZE))
-    pa, pb = a.load(), b.load()
-    best = None
-    for dx in range(-max_shift, max_shift + 1):
-        for dy in range(-max_shift, max_shift + 1):
-            tot, n = 0, 0
-            for y in range(_SIGNATURE_SIZE):
-                for x in range(_SIGNATURE_SIZE):
-                    x2, y2 = x + dx, y + dy
-                    if 0 <= x2 < _SIGNATURE_SIZE and 0 <= y2 < _SIGNATURE_SIZE:
-                        tot += abs(pa[x, y] - pb[x2, y2])
-                        n += 1
-            d = tot / n
-            if best is None or d < best:
-                best = d
-    return round(best, 2)
-
-
-def image_sig(url):
-    name = 'img_' + url.split('/')[-1].split('?')[0]
-    try:
-        return signature(curl_cached(url, name))
-    except OSError:
-        path = os.path.join(posts_common.CACHE, name)
-        if os.path.exists(path):
-            os.remove(path)
-        return signature(curl_cached(url, name))
-
-
-def frame_signature(video_path, tag):
-    """Signature of a video frame ~1s in (poster frame fallback)."""
-    posts_common.CACHE.mkdir(parents=True, exist_ok=True)
-    out = posts_common.CACHE / f'frame_{tag}.png'
-    if not os.path.exists(out):
-        r = subprocess.run(['ffmpeg', '-y', '-loglevel', 'error',
-                            '-ss', str(_FLAGS['frame_offset_seconds']), '-i', video_path,
-                            '-frames:v', '1', out], capture_output=True)
-        if r.returncode != 0 or not os.path.exists(out):
-            r = subprocess.run(['ffmpeg', '-y', '-loglevel', 'error',
-                                '-i', video_path, '-frames:v', '1', out],
-                               capture_output=True)
-        if not os.path.exists(out):
-            raise RuntimeError(f'ffmpeg frame extract failed for {video_path}')
-    return signature(out)
-
-
-def video_duration(path):
-    r = subprocess.run(['ffprobe', '-v', 'error', '-show_entries',
-                        'format=duration', '-of', 'csv=p=0', path],
-                       capture_output=True, text=True)
-    try:
-        return float(r.stdout.strip())
-    except ValueError:
-        return None
-
-
 # ------------------------------------------------------------ text utils
-def linked_id(row, lang):
-    url = row['links'].get(lang)
-    m = re.search(r'status/(\d+)', url) if url else None
-    return m.group(1) if m else None
-
-
 def series_from_text(text):
     """Series named in a post's header (first two lines) or hashtags."""
     if not text:

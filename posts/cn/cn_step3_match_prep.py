@@ -31,10 +31,11 @@ Writes data/cn_match.json, checkpointed after every row.
 import re
 from collections import Counter, defaultdict
 
-from shared.common import CACHE, DATA, load_json, save_json, curl_cached
+from shared.media import CACHE, curl_cached
+from shared.storage import DATA, load_json, save_json
 from shared.config import load_flags
-from shared.legacy_matcher import (distance, frame_signature, image_sig,
-                                   shifted_gray_distance)
+from shared.matching import distance, shifted_gray_distance
+from shared.media import frame_signature, image_sig
 
 _FLAGS = load_flags('posts')
 _MATCH = _FLAGS['match']

@@ -11,39 +11,23 @@ Usage: python3 smp_step2_hunt.py
 Writes data/smp_posts_search.json: {lang: {query_label: [posts]}} plus a
 '_queries' report of what was tried and what worked.
 """
-import json, sys, os, time
-import urllib.parse
+import json
+import os
+import time
 
-from shared import common as posts_common  # noqa: E402
-from shared.common import ACCOUNTS, DATA, PACCHI, PacchiError, curl_bytes, save_json  # noqa: E402
-from posts.odyssey.step2_hunt import parse_items  # noqa: E402
+from shared.pacchi import (
+    ACCOUNTS,
+    fetch_search_page,
+    next_page_url,
+    parse_items,
+    search_url,
+)
+from shared.storage import DATA, save_json
 
 from shared.config import load_flags
 
 _FLAGS = load_flags('posts')
 
-
-def fetch_page(url):
-    """Search-page fetch tolerant of pacchi flakiness: retry empty pages
-    (step2 semantics) and hard curl failures with backoff; return '' if
-    the page cannot be fetched at all (caller keeps what it has).
-    PacchiError (curl_bytes' capped exponential-backoff budget
-    exhausted) propagates: the caller records it and moves on."""
-    raw = ''
-    for i in range(_FLAGS['page_fetch_attempts']):
-        try:
-            raw = curl_bytes(url).decode('utf-8', 'replace')
-        except PacchiError:
-            raise
-        except RuntimeError as ex:
-            print(f'  curl failed ({ex}); retry {i + 1}', flush=True)
-            time.sleep(_FLAGS['page_transport_backoff_seconds'] * (i + 1))
-            continue
-        if 'timeline-item' in raw or 'show-more' in raw:
-            return raw
-        print(f'  empty page, retry {i + 1}: {url[:80]}', flush=True)
-        time.sleep(_FLAGS['page_empty_backoff_seconds'] * (i + 1))
-    return raw
 
 MAX_PAGES = _FLAGS['smp_search_pages']
 
@@ -53,11 +37,10 @@ SEARCHES = _FLAGS['smp_searches']
 
 def hunt_query(lang, query):
     account = ACCOUNTS[lang]
-    q = urllib.parse.urlencode({'f': 'tweets', 'q': query})
-    url = f'{PACCHI}/{account}/search?{q}'
+    url = search_url(account, query)
     seen, posts = set(), []
     for page_no in range(1, MAX_PAGES + 1):
-        raw = fetch_page(url)
+        raw = fetch_search_page(url)
         items = parse_items(raw, account)
         new = [p for p in items if p['id'] not in seen]
         for p in new:
@@ -65,11 +48,10 @@ def hunt_query(lang, query):
             posts.append(p)
         print(f'  {lang} q={query!r} page {page_no}: {len(items)} items, '
               f'{len(new)} new, total {len(posts)}', flush=True)
-        import re, html as html_mod
-        m = re.search(r'<div class="show-more"><a href="([^"]+)">', raw)
-        if not m or not items:
+        next_url = next_page_url(url, raw)
+        if not next_url or not items:
             break
-        url = urllib.parse.urljoin(url, html_mod.unescape(m.group(1)))
+        url = next_url
         time.sleep(_FLAGS['page_spacing_seconds'])
     posts.sort(key=lambda p: p['timestamp_ms'])
     return posts

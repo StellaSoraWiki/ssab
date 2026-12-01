@@ -38,22 +38,33 @@ nothing. Checkpointed: pools and state are saved after every phase.
 Usage: python3 tracker_main.py [--dry-run]
 Writes data/tracker_state.json and data/tracker_report.json.
 """
-import json, os, re, sys, time
+import os
+import re
+import sys
+import time
 from collections import Counter
 
-from shared.common import ACCOUNTS, DATA, PACCHI, PacchiError, curl_cached, load_json, post_url, save_json  # noqa: E402
-from shared.common import api_get, load_summaries, login_wiki, wiki_client  # noqa: E402
-from posts.odyssey.step2_hunt import parse_items  # noqa: E402
-from posts.odyssey import step2_hunt as odyssey_hunt  # noqa: E402
-from posts.smp import smp_step2_hunt as smp_hunt  # noqa: E402
-from posts.smp import smp_step2b_timeline as timeline_mod  # noqa: E402
-from posts.cn import cn_step2_hunt_bilibili as bili  # noqa: E402
-from shared.legacy_matcher import (distance, fetch_post_direct, frame_signature,  # noqa: E402
-                             image_sig, post_body as smp_body,
-                             shifted_gray_distance, signature)
-from posts.odyssey.step3_match import post_body as odyssey_body  # noqa: E402
-
+from posts.odyssey.step3_match import post_body as odyssey_body
+from shared import bilibili as bili
 from shared.config import load_flags
+from shared.legacy_matcher import post_body as smp_body
+from shared.matching import distance, shifted_gray_distance
+from shared.media import curl_cached, frame_signature, image_sig, signature
+from shared.pacchi import (
+    ACCOUNTS,
+    PACCHI,
+    PacchiError,
+    fetch_post_direct,
+    fetch_search_page,
+    fetch_timeline_page,
+    next_page_url,
+    parse_items,
+    post_url,
+    search_url,
+)
+from shared.storage import load_json, save_json
+from shared.wiki import api_get, live_text, load_summaries, login_wiki, wiki_client
+from shared.wiki import live_text as live_wikitext
 
 _COMMON = load_flags('common')
 _FLAGS = load_flags('posts')
@@ -183,17 +194,14 @@ def hunt_incremental(lang, query, known_ids):
     The pools are fully backfilled, so anything older than the first
     all-known page is already stored; this never pages to exhaustion.
     Returns (posts, pages_fetched)."""
-    import html as html_mod
-    import urllib.parse
     account = ACCOUNTS[lang]
     if not PACCHI or not account:
         raise RuntimeError(f'Set PACCHI_BASE and X_ACCOUNT_{lang} for this search')
-    q = urllib.parse.urlencode({'f': 'tweets', 'q': query})
-    url = f'{PACCHI}/{account}/search?{q}'
+    url = search_url(account, query)
     seen, posts = set(), []
     pages = 0
     for page_no in range(1, _FLAGS['search_pages'] + 1):
-        raw = _fetch_page(smp_hunt.fetch_page, url, 'search')
+        raw = _fetch_page(fetch_search_page, url, 'search')
         pages += 1
         items = parse_items(raw, account)
         fresh = [p for p in items if p['id'] not in known_ids]
@@ -205,10 +213,10 @@ def hunt_incremental(lang, query, known_ids):
             f'{len(items)} items, {len(fresh)} new to pool')
         if not items or not fresh:
             break
-        m = re.search(r'<div class="show-more"><a href="([^"]+)">', raw)
-        if not m:
+        next_url = next_page_url(url, raw)
+        if not next_url:
             break
-        url = urllib.parse.urljoin(url, html_mod.unescape(m.group(1)))
+        url = next_url
         time.sleep(_FLAGS['page_spacing_seconds'])
     posts.sort(key=lambda p: p['timestamp_ms'])
     return posts, pages
@@ -231,7 +239,7 @@ def fetch_searches(search_store, odyssey_store, timelines):
     pages_total = 0
     # Odyssey (its own store + query table)
     for lang in LANGS:
-        posts, pages = hunt_incremental(lang, odyssey_hunt.QUERIES[lang],
+        posts, pages = hunt_incremental(lang, _FLAGS['odyssey_queries'][lang],
                                         known[lang])
         pages_total += pages
         merged, fresh = merge_posts(odyssey_store.get(lang, []), posts)
@@ -284,9 +292,8 @@ def fetch_timeline_heads(timelines):
         known = {p['id'] for p in timelines[lang]}
         url = f'{PACCHI}/{account}'
         fresh_all = []
-        import html as html_mod
         for page_no in range(1, _FLAGS['timeline_pages'] + 1):
-            raw = _fetch_page(timeline_mod.fetch_page, url, 'timeline')
+            raw = _fetch_page(fetch_timeline_page, url, 'timeline')
             items = parse_items(raw, account)
             fresh = [p for p in items if p['id'] not in known]
             fresh_all.extend(fresh)
@@ -294,11 +301,10 @@ def fetch_timeline_heads(timelines):
                 f'{len(items)} items, {len(fresh)} new')
             if not items or not fresh:
                 break
-            m = re.search(r'<div class="show-more"><a href="([^"]+)">', raw)
-            if not m:
+            next_url = next_page_url(url, raw)
+            if not next_url:
                 break
-            import urllib.parse
-            url = urllib.parse.urljoin(url, html_mod.unescape(m.group(1)))
+            url = next_url
             time.sleep(_FLAGS['page_spacing_seconds'])
         if fresh_all:
             merged, fresh = merge_posts(timelines[lang], fresh_all)
@@ -393,15 +399,6 @@ def fetch_cn_incremental(out_name='cn_posts_bilibili.json', meta_name=None):
 
 
 # ------------------------------------------------------------------ index
-def live_wikitext(title):
-    r = api_get({'action': 'query', 'prop': 'revisions', 'titles': title,
-                 'rvprop': 'content', 'rvslots': 'main', 'rvlimit': '1'})
-    page = r['query']['pages'][0]
-    if 'revisions' not in page:
-        return None
-    return page['revisions'][0]['slots']['main']['content']
-
-
 def build_index(pool):
     """Processed-post index: backdate match records + post IDs linked
     on the two live wiki pages + tracker state. Also per-series EN
@@ -959,15 +956,6 @@ class Applier:
             log(f'purged {len(titles)} titles (batched)')
         except Exception as ex:
             exception('purge_failed', repr(ex))
-
-
-def live_text(title):
-    r = api_get({'action': 'query', 'titles': title, 'prop': 'revisions',
-                 'rvprop': 'content', 'rvslots': 'main', 'rvlimit': '1'})
-    page = r['query']['pages'][0]
-    if 'revisions' not in page:
-        return None
-    return page['revisions'][0]['slots']['main']['content']
 
 
 def file_exists(name):

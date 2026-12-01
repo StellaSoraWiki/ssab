@@ -1,12 +1,15 @@
-# shared
+# Shared pipeline code
 
-`common.py` is the single shared module: environment-driven config
-(`WIKI_API`, `WIKI_USERNAME`, `USER_AGENT`, `PACCHI_BASE`, X accounts,
-`BILIBILI_MID` — see `.env.example`), MediaWiki `api_get`,
-`load_summaries` (from root `edit-summaries.yaml`), `curl_bytes` /
-`curl_cached`, JSON state I/O in `data/`, X snowflake decoding, and
-sticker file-name parsing (`parse_name`, `rename_target`).
+- `config.py` loads local environment settings and YAML flags.
+- `http.py` provides HTTP transport and user agents.
+- `pacchi.py` fetches and parses search, timeline, and individual post pages.
+- `bilibili.py` fetches opus feed pages and details and handles poll metadata.
+- `wiki.py` provides MediaWiki queries, bot login, and edit summaries.
+- `media.py` caches downloads and computes image and video signatures.
+- `matching.py` compares legacy image signatures.
+- `storage.py` reads and writes local JSON state.
+- `sticker_names.py` parses sticker filenames and provides language categories.
 
-`legacy_matcher.py` is the retired Python perceptual matcher, kept only
-because older prep steps import its signature helpers. New matching goes
-through the Go engine in `tools/sigmatch/`.
+`legacy_matcher.py` contains the Python Social Media Posts matching workflow.
+The tracker still uses the shared Python signature helpers. The Go matcher
+lives in `tools/sigmatch/`.

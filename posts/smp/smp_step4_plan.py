@@ -25,8 +25,9 @@ Writes data/smp_plan.json. NO wiki changes.
 import os, re, sys
 from collections import Counter
 
-from shared.common import load_summaries  # noqa: E402
-from shared.common import api_get, load_json, save_json  # noqa: E402
+from shared.wiki import load_summaries
+from shared.storage import load_json, save_json
+from shared.wiki import api_get
 
 from shared.config import load_flags
 

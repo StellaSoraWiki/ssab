@@ -9,13 +9,18 @@ stalling the whole run.
 
 Usage: python3 smp_step2c_windows.py
 """
-import html as html_mod
-import json, os, re, sys, time
-import urllib.parse
+import json
+import os
+import time
 
-from shared import common as posts_common  # noqa: E402
-from shared.common import ACCOUNTS, DATA, PACCHI, curl_bytes  # noqa: E402
-from posts.odyssey.step2_hunt import parse_items  # noqa: E402
+from shared.pacchi import (
+    ACCOUNTS,
+    fetch_window_page,
+    next_page_url,
+    parse_items,
+    search_url,
+)
+from shared.storage import DATA
 
 from shared.config import load_flags
 
@@ -24,33 +29,16 @@ _FLAGS = load_flags('posts')
 MAX_PAGES = _FLAGS['smp_window_pages']
 
 
-def fetch_page(url):
-    """Light fetch: 3 attempts, modest backoff; '' on failure."""
-    raw = ''
-    for i in range(_FLAGS['window_fetch_attempts']):
-        try:
-            raw = curl_bytes(url).decode('utf-8', 'replace')
-        except RuntimeError:
-            time.sleep(_FLAGS['window_transport_backoff_seconds'] * (i + 1))
-            continue
-        if 'timeline-item' in raw or 'show-more' in raw:
-            return raw
-        time.sleep(_FLAGS['window_empty_backoff_seconds'] * (i + 1))
-    return raw
-
-
 SLICES = _FLAGS['smp_window_queries']
 
 
 def hunt_slice(lang, term, since, until):
     """Posts for one slice, or None if the first page cannot be fetched."""
     account = ACCOUNTS[lang]
-    q = urllib.parse.urlencode(
-        {'f': 'tweets', 'q': f'{term} since:{since} until:{until}'})
-    url = f'{PACCHI}/{account}/search?{q}'
+    url = search_url(account, f'{term} since:{since} until:{until}')
     seen, posts = set(), []
     for page_no in range(MAX_PAGES):
-        raw = fetch_page(url)
+        raw = fetch_window_page(url)
         if not raw:
             return None if page_no == 0 else posts
         items = parse_items(raw, account)
@@ -58,10 +46,10 @@ def hunt_slice(lang, term, since, until):
         for p in new:
             seen.add(p['id'])
             posts.append(p)
-        m = re.search(r'<div class="show-more"><a href="([^"]+)">', raw)
-        if not m or not items:
+        next_url = next_page_url(url, raw)
+        if not next_url or not items:
             break
-        url = urllib.parse.urljoin(url, html_mod.unescape(m.group(1)))
+        url = next_url
         time.sleep(_FLAGS['page_spacing_seconds'])
     return posts
 

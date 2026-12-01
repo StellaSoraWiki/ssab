@@ -18,18 +18,14 @@ Usage: python3 step3_match.py
 Reads data/odyssey_rows.json, data/odyssey_files.json,
 data/odyssey_posts.json. Writes data/odyssey_match.json.
 """
-import html as html_mod
 import re
-import time
-
-from PIL import Image
-
-from shared.common import (ACCOUNTS, PACCHI, curl_bytes, curl_cached,  # noqa: E402
-                          load_json, post_url, save_json, snowflake_iso,
-                          snowflake_ms)
-from posts.odyssey.step2_hunt import content_to_text  # noqa: E402
 
 from shared.config import load_flags
+from shared.matching import argmin, distance
+from shared.media import curl_cached, signature
+from shared.pacchi import ACCOUNTS, linked_id, post_url, snowflake_iso
+from shared.pacchi import fetch_post_direct as fetch_direct
+from shared.storage import load_json, save_json
 
 _FLAGS = load_flags('posts')
 _MATCH = _FLAGS['match']
@@ -44,54 +40,17 @@ def ep_number(lang, text):
     return int(m.group(1)) if m else None
 
 
-def signature(path):
-    """64x64 RGB signature as raw bytes (the pywikibot venv has PIL but
-    no numpy, so distances are computed in plain Python)."""
-    return Image.open(path).convert('RGB').resize((_MATCH['signature_size'],) * 2).tobytes()
-
-
-def distance(a, b):
-    return round(sum(abs(x - y) for x, y in zip(a, b)) / len(a), 3)
-
-
-def argmin(vals):
-    return min(range(len(vals)), key=lambda i: vals[i])
-
-
-def download(url, cache_name):
-    return curl_cached(url, cache_name)
-
-
 def post_image_sig(url):
     name = 'img_' + url.split('/')[-1].split('?')[0]
-    return signature(download(url, name))
+    return signature(curl_cached(url, name))
 
 
 def fetch_post_direct(account, pid):
-    """Fetch one post's text + images from its pacchi post page.
-    Pacchi occasionally serves a partial page; retry until the main
-    tweet's attachments show up."""
-    text, images = '', []
-    for _ in range(_FLAGS['odyssey_direct_attempts']):
-        raw = curl_bytes(f'{PACCHI}/{account}/status/{pid}').decode('utf-8', 'replace')
-        start = raw.find('main-tweet')
-        seg = raw[start:] if start >= 0 else raw
-        cm = re.search(r'<div class="tweet-content[^"]*" dir="auto">(.*?)</div>',
-                       seg, re.S)
-        text = content_to_text(cm.group(1)) if cm else ''
-        att = seg.find('<div class="attachments">')
-        if att >= 0:
-            stats = seg.find('tweet-stats', att)
-            block = seg[att:stats if stats > att else att + _FLAGS['odyssey_attachment_scan_chars']]
-            images = [html_mod.unescape(u) for u in
-                      re.findall(r'<a class="still-image" href="([^"]+)"', block)]
-        if images:
-            break
-        time.sleep(_FLAGS['direct_retry_seconds'])
-    return {'account': account, 'id': pid,
-            'timestamp_ms': snowflake_ms(pid), 'date_utc': snowflake_iso(pid),
-            'text': text, 'images': images, 'videos': [],
-            'url': post_url(account, pid), 'source': 'direct'}
+    return fetch_direct(
+        account, pid, images_only=True,
+        attempts=_FLAGS['odyssey_direct_attempts'],
+        scan_chars=_FLAGS['odyssey_attachment_scan_chars'],
+    )
 
 
 CREDIT = re.compile(r'^(⭐\s*)?Illustration:.*$')
@@ -128,12 +87,6 @@ def post_body(text):
     return '\n'.join(out).strip()
 
 
-def linked_id(row, lang):
-    url = row['links'].get(lang)
-    m = re.search(r'status/(\d+)', url) if url else None
-    return m.group(1) if m else None
-
-
 def main():
     rows = load_json('odyssey_rows.json')
     files = load_json('odyssey_files.json')
@@ -146,7 +99,7 @@ def main():
         ep = row['episode']
         ep_num = int(ep) if ep.isdigit() else None
         fname = row['preview_file']
-        wiki_path = download(files[fname]['url'], 'wiki_' + fname.replace(' ', '_'))
+        wiki_path = curl_cached(files[fname]['url'], 'wiki_' + fname.replace(' ', '_'))
         wiki_sig = signature(wiki_path)
         rec = {'episode': ep, 'title': row['title'], 'preview_file': fname}
 

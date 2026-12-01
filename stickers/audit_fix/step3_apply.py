@@ -7,8 +7,9 @@ no longer match the plan's "old" text / source titles and are skipped.
 """
 import json, sys, os
 os.chdir('.')
-from shared.common import load_summaries, WORK
-from shared.common import login_wiki, wiki_client
+from shared.config import ROOT
+from shared.wiki import load_summaries
+from shared.wiki import login_wiki, wiki_client
 from shared.config import load_flags
 
 SUMMARY_FOR_KIND = {'template': 'file_add_template', 'categories': 'file_add_categories',
@@ -21,7 +22,7 @@ def main():
         print('step3: dry run, nothing applied')
         return
     summaries = load_summaries()
-    plan = json.load(open(f'{WORK}/plan.json'))
+    plan = json.load(open(f'{ROOT}/plan.json'))
     site = wiki_client().Site()
     login_wiki(site)
     done = {'creates': 0, 'moves': 0, 'edits': 0, 'skipped': 0}

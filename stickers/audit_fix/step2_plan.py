@@ -16,7 +16,9 @@ Rules :
 Writes plan.json: {edits, moves, category_creates, report_only}.
 """
 import json, sys, os
-from shared.common import parse_name, rename_target, LANG, WORK, api_get
+from shared.config import ROOT
+from shared.sticker_names import parse_name, rename_target, LANG
+from shared.wiki import api_get
 from shared.config import load_flags
 
 _COMMON = load_flags('common')
@@ -48,7 +50,7 @@ def split_characters(char, roster):
     return None  # cannot split deterministically
 
 def main():
-    inv = json.load(open(f'{WORK}/inventory.json'))
+    inv = json.load(open(f'{ROOT}/inventory.json'))
     pages, roster = inv['pages'], inv['roster']
     titles = set(pages)
     edits, moves, report_only = [], [], []
@@ -134,7 +136,7 @@ def main():
                 'text': f'{{{{Catnav|{category}}}}}\n[[Category:{category}]]'}
                for c in want_packs if c not in existing_cats]
     plan = {'edits': edits, 'moves': moves, 'category_creates': creates, 'report_only': report_only}
-    json.dump(plan, open(f'{WORK}/plan.json', 'w'), indent=1, ensure_ascii=False)
+    json.dump(plan, open(f'{ROOT}/plan.json', 'w'), indent=1, ensure_ascii=False)
     print(f'step2: {len(edits)} file edits, {len(moves)} renames, {len(creates)} category pages to create, '
           f'{len(report_only)} report-only')
 

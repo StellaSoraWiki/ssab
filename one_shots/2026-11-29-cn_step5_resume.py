@@ -24,8 +24,8 @@ Usage: python3 cn_step5_resume.py [--dry-run]
 """
 import json, os, sys
 from posts.cn import cn_step5_apply as A  # noqa: E402  (sets paths, opens the log)
-from shared.common import load_summaries  # noqa: E402
-from shared.common import load_json  # noqa: E402
+from shared.wiki import load_summaries
+from shared.storage import load_json
 import pywikibot  # noqa: E402
 
 log = A.log

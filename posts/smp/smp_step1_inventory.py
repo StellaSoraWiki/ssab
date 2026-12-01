@@ -13,7 +13,8 @@ Writes data/smp_rows.json and data/smp_files.json.
 """
 import re, sys, os
 
-from shared.common import api_get, save_json  # noqa: E402
+from shared.storage import save_json
+from shared.wiki import api_get
 
 from shared.config import load_flags
 
@@ -22,7 +23,7 @@ _COMMON = load_flags('common')
 _FLAGS = load_flags('posts')
 
 PAGE = _FLAGS['smp_page']
-from shared.common import ACCOUNTS
+from shared.pacchi import ACCOUNTS
 
 ACCOUNT_LANG = {account: lang for lang, account in ACCOUNTS.items() if account}
 SECTION_SERIES = _FLAGS['section_series']

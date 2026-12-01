@@ -7,7 +7,8 @@ Sources :
 Writes inventory.json: {title: {text, categories}}.
 """
 import json, sys, os
-from shared.common import api_get, WORK
+from shared.config import ROOT
+from shared.wiki import api_get
 from shared.config import load_flags
 
 _COMMON = load_flags('common')
@@ -71,7 +72,7 @@ def main():
     pages = fetch_pages(all_titles)
     inv = {'in_category': sorted(in_cat), 'prefix_only': sorted(prefixed - in_cat),
            'pages': pages, 'roster': character_roster()}
-    json.dump(inv, open(f'{WORK}/inventory.json', 'w'), indent=1, ensure_ascii=False)
+    json.dump(inv, open(f'{ROOT}/inventory.json', 'w'), indent=1, ensure_ascii=False)
     print(f'step1: {len(in_cat)} in Category:Stickers, {len(inv["prefix_only"])} strays by prefix, '
           f'{len(pages)} pages fetched, roster {len(inv["roster"])} characters')
 
