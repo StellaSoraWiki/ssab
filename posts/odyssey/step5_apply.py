@@ -322,7 +322,7 @@ def main():
             # uploaded earlier in this run with the single-newline form:
             # follow-up fix to the two-newline form .
             if DRY:
-                log("DRY would fixed-up " + tag)
+                log("DRY would update file page " + tag)
                 results["uploads"].append((tag, "would-fixed-up"))
                 continue
             try:
