@@ -32,7 +32,7 @@ import re
 from collections import Counter, defaultdict
 
 from shared.media import CACHE, curl_cached
-from shared.storage import DATA, load_json, save_json
+from shared.storage import load_json, save_json
 from shared.config import load_flags
 from shared.matching import distance, shifted_gray_distance
 from shared.media import frame_signature, image_sig
@@ -166,8 +166,11 @@ def main():
                      'table_cn': r.get('links', {}).get('CN')})
 
     done = {}
-    if (DATA / OUT).exists():
+    try:
         prev = load_json(OUT)
+    except FileNotFoundError:
+        pass
+    else:
         done = {r['row_id']: r for r in prev.get('rows', [])
                 if r.get('status') not in (None, 'error')}
     rows_out = []

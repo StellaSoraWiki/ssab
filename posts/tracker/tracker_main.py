@@ -36,7 +36,7 @@ Idempotent: a second immediate run finds nothing new and changes
 nothing. Checkpointed: pools and state are saved after every phase.
 
 Usage: python3 tracker_main.py [--dry-run]
-Writes data/tracker_state.json and data/tracker_report.json.
+Writes tracker state and the run report to ssab.db.
 """
 import os
 import re
@@ -62,7 +62,7 @@ from shared.pacchi import (
     post_url,
     search_url,
 )
-from shared.storage import load_json, save_json
+from shared.storage import load_json, load_records, save_json, save_records
 from shared.wiki import api_get, live_text, load_summaries, login_wiki, wiki_client
 from shared.wiki import live_text as live_wikitext
 
@@ -319,7 +319,7 @@ def fetch_cn_incremental(out_name='cn_posts_bilibili.json', meta_name=None):
     nets -- page newest-first and stop after the first page whose
     posts are all already in the CN pool (the pool is backfilled, so
     anything older is already stored). One detail call per new post;
-    records land in data/cn_posts_bilibili.json in the same shape as
+    records land in the CN pool in the same shape as
     the Pacchi pools, so the CN matching/filing path consumes them exactly
     like the backdate pool. Risk / rate codes (-412/-352/-799) retry
     with the bounded backoff (CN_BACKOFF_RETRIES); a net that stays
@@ -340,8 +340,7 @@ def fetch_cn_incremental(out_name='cn_posts_bilibili.json', meta_name=None):
 
     def checkpoint():
         recs = sorted(known.values(), key=lambda p: p['timestamp_ms'])
-        save_json(out_name, {'CN': recs})
-        save_json(meta_name, {
+        bili.save_checkpoint(out_name, meta_name, recs, {
             'mid': bili.MID,
             'account': bili.ACCOUNT,
             'fetched_at': datetime.now(timezone.utc).strftime(
@@ -1451,11 +1450,14 @@ def main():
         exception('verification', f"verification failed: {v['item']}")
 
     # ---- index + state updates ------------------------------------------
+    checkpoint = {}
     if not DRY:
-        ody_match = load_json('odyssey_match.json')
-        smp_match = load_json('smp_match.json')
-        ody_rows = load_json('odyssey_rows.json')
-        smp_rows = load_json('smp_rows.json')
+        checkpoint = load_records('odyssey_match.json', 'smp_match.json',
+                                  'odyssey_rows.json', 'smp_rows.json')
+        ody_match = checkpoint['odyssey_match.json']
+        smp_match = checkpoint['smp_match.json']
+        ody_rows = checkpoint['odyssey_rows.json']
+        smp_rows = checkpoint['smp_rows.json']
         new_processed = set(processed) | late_done_ids
         for rec in fully_done:
             en_post = rec['en_post']
@@ -1499,10 +1501,6 @@ def main():
                                  'row_id': row_id})
             frontiers[rec['series']] = max(
                 frontiers.get(rec['series'], 0), en_post['timestamp_ms'])
-        save_json('odyssey_match.json', ody_match)
-        save_json('smp_match.json', smp_match)
-        save_json('odyssey_rows.json', ody_rows)
-        save_json('smp_rows.json', smp_rows)
         state['last_run_utc'] = run_started
         state['processed_post_ids'] = sorted(new_processed)
         state['series_frontier_ms'] = frontiers
@@ -1514,11 +1512,12 @@ def main():
             'exceptions': len(REPORT['exceptions']),
             'oddballs': len(REPORT['oddballs']),
             'sticker_heads_up': len(REPORT['sticker_heads_up'])})
-        save_json('tracker_state.json', state)
+        checkpoint['tracker_state.json'] = state
     REPORT['run'] = {'started': run_started, 'dry_run': DRY,
                      'finished': time.strftime('%Y-%m-%dT%H:%M:%SZ',
                                                time.gmtime())}
-    save_json('tracker_report.json', REPORT)
+    checkpoint['tracker_report.json'] = REPORT
+    save_records(checkpoint)
     log(f"=== tracker run end: {len(REPORT['processed'])} posts "
         f"processed, {len(REPORT['late_counterparts'])} late "
         f"counterparts, {len(REPORT['exceptions'])} exceptions, "

@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 
 from shared.config import load_flags
 from shared.http import browser_ua
-from shared.storage import DATA, load_json
+from shared.storage import is_record, load_json, load_records, save_json, save_records
 
 
 _FLAGS = load_flags('bilibili-scrape')
@@ -188,10 +188,30 @@ def meta_name_for(out_name):
 
 
 def load_existing(out_name, meta_name):
-    pool, meta = {}, {}
-    if os.path.exists(os.path.join(DATA, out_name)):
-        pool = load_json(out_name)
-    if os.path.exists(os.path.join(DATA, meta_name)):
-        meta = load_json(meta_name)
-    records = pool.get('CN') or []
-    return {r['id']: r for r in records}, meta
+    if is_record(out_name):
+        checkpoint = load_records(out_name, meta_name)
+        if meta_name not in checkpoint and not is_record(meta_name):
+            try:
+                checkpoint[meta_name] = load_json(meta_name)
+            except FileNotFoundError:
+                pass
+    else:
+        checkpoint = {}
+        for name in (out_name, meta_name):
+            try:
+                checkpoint[name] = load_json(name)
+            except FileNotFoundError:
+                pass
+    records = checkpoint.get(out_name, {}).get('CN') or []
+    return {r['id']: r for r in records}, checkpoint.get(meta_name, {})
+
+
+def save_checkpoint(out_name, meta_name, records, meta):
+    if out_name == meta_name:
+        raise ValueError('pool and metadata names must differ')
+    pool = {'CN': records}
+    if is_record(out_name):
+        save_records({out_name: pool, meta_name: meta})
+    else:
+        save_json(out_name, pool)
+        save_json(meta_name, meta)

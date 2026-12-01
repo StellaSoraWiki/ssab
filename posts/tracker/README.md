@@ -8,7 +8,7 @@ all incrementally — newest-first, stopping at already-known posts
   of the three X accounts' timelines (EN/JP/KR),
 - the Bilibili CN opus feed (`x/polymer/web-dynamic/v1/opus/feed/space`
   for the CN account, plus one detail call per new post), appended to
-  `data/cn_posts_bilibili.json` in the same record shape as the X
+  the CN pool in `data/ssab.db` in the same record shape as the X
   pools so the CN matching/filing path consumes it like the backdate
   pool. 图文 only — video posts are not covered by this route (see
   `BILIBILI_CN.md`).
@@ -35,4 +35,4 @@ Stella Odyssey pages (CN links join the rows from the EN posts' own
 Bilibili links). Unmatched out-of-series posts are reported, not
 auto-filed.
 
-Run: `uv run -m posts.tracker.tracker_main`. State: `data/tracker_*.json`.
+Run: `uv run -m posts.tracker.tracker_main`. The tracker saves its state and report in `data/ssab.db`.

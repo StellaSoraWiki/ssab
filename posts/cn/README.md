@@ -8,4 +8,4 @@ See root `BILIBILI_CN.md` for the API mapping and risk-control behaviour
 
 Steps: `cn_step2_hunt_bilibili` -> `cn_step3_match_prep` ->
 `cn_step5_apply`. Run: `uv run -m posts.cn.cn_step2_hunt_bilibili`.
-State in `data/cn_*.json`.
+The pool and match records are in `data/ssab.db`. Plans and apply checkpoints are JSON files.

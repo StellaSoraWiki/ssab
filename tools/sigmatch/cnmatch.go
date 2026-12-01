@@ -12,7 +12,7 @@ package main
 //     AND best > 20), a header-conflict guard, and a whole-pool
 //     fallback scan for bundle/catch-up posts;
 //   - series comes from the CN post's own header line.
-// Writes data/cn_match.json in the prep script's schema. Read-only
+// Writes the CN match record to ssab.db. Read-only
 // with respect to the wiki. Runs the validation gate first and
 // refuses to proceed if it fails.
 
@@ -21,7 +21,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
-	"os"
 	"regexp"
 	"sort"
 	"strings"
@@ -88,14 +87,6 @@ func cmdCNMatch(args []string) error {
 	return cnMatch(db)
 }
 
-func loadJSONFile(name string, v any) error {
-	data, err := os.ReadFile(dataPath(name))
-	if err != nil {
-		return err
-	}
-	return json.Unmarshal(data, v)
-}
-
 func cnMatch(db *sql.DB) error {
 	// validation gate
 	rep, err := runValidate(db)
@@ -111,7 +102,7 @@ func cnMatch(db *sql.DB) error {
 	var cnWrap struct {
 		CN []post `json:"CN"`
 	}
-	if err := loadJSONFile("cn_posts_bilibili.json", &cnWrap); err != nil {
+	if err := loadRecord("cn_posts_bilibili.json", &cnWrap); err != nil {
 		return err
 	}
 	var pool []*cnPost
@@ -160,7 +151,7 @@ func cnMatch(db *sql.DB) error {
 		PreviewFile string            `json:"preview_file"`
 		Links       map[string]string `json:"links"`
 	}
-	if err := loadJSONFile("smp_rows.json", &smpRows); err != nil {
+	if err := loadRecord("smp_rows.json", &smpRows); err != nil {
 		return err
 	}
 	var smpMatch struct {
@@ -171,7 +162,7 @@ func cnMatch(db *sql.DB) error {
 			EN      *mEntry `json:"en"`
 		} `json:"rows"`
 	}
-	if err := loadJSONFile("smp_match.json", &smpMatch); err != nil {
+	if err := loadRecord("smp_match.json", &smpMatch); err != nil {
 		return err
 	}
 	smpByID := map[string]int{}
@@ -189,7 +180,7 @@ func cnMatch(db *sql.DB) error {
 			} `json:"en"`
 		} `json:"rows"`
 	}
-	if err := loadJSONFile("smp_match.json", &smpMatchRaw); err != nil {
+	if err := loadRecord("smp_match.json", &smpMatchRaw); err != nil {
 		return err
 	}
 	smpRawByID := map[string]int{}
@@ -217,13 +208,13 @@ func cnMatch(db *sql.DB) error {
 		PreviewFile string            `json:"preview_file"`
 		Links       map[string]string `json:"links"`
 	}
-	if err := loadJSONFile("odyssey_rows.json", &odyRows); err != nil {
+	if err := loadRecord("odyssey_rows.json", &odyRows); err != nil {
 		return err
 	}
 	var odyMatch struct {
 		Rows []mRow `json:"rows"`
 	}
-	if err := loadJSONFile("odyssey_match.json", &odyMatch); err != nil {
+	if err := loadRecord("odyssey_match.json", &odyMatch); err != nil {
 		return err
 	}
 	for i, r := range odyRows {
@@ -575,21 +566,14 @@ func cnMatch(db *sql.DB) error {
 		}
 	}
 	out := map[string]any{"rows": rowsOut, "exceptions": exceptions}
-	data, err := json.MarshalIndent(out, "", " ")
-	if err != nil {
-		return err
-	}
-	// preserve the Python prep's partial file before overwriting
-	_ = os.WriteFile(dataPath("cn_match_prep_partial.json"),
-		mustRead(dataPath("cn_match.json")), 0o664)
-	if err := os.WriteFile(dataPath("cn_match.json"), data, 0o664); err != nil {
+	if err := saveCNMatch(out); err != nil {
 		return err
 	}
 	counts := map[string]int{}
 	for _, r := range rowsOut {
 		counts[fmt.Sprint(r["status"])]++
 	}
-	fmt.Printf("cnmatch: %v, exceptions %d -> data/cn_match.json\n", counts, len(exceptions))
+	fmt.Printf("cnmatch: %v, exceptions %d -> ssab.db\n", counts, len(exceptions))
 	return nil
 }
 
@@ -598,9 +582,4 @@ func ptrOrNil(f *float64) any {
 		return nil
 	}
 	return *f
-}
-
-func mustRead(p string) []byte {
-	b, _ := os.ReadFile(p)
-	return b
 }

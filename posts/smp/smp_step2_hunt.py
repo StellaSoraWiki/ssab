@@ -8,11 +8,8 @@ returns nothing, recorded fallbacks are tried (the OPML's JP Odyssey
 query was broken in exactly this way) and the correction is reported.
 
 Usage: python3 smp_step2_hunt.py
-Writes data/smp_posts_search.json: {lang: {query_label: [posts]}} plus a
-'_queries' report of what was tried and what worked.
+Stores the search pool and query report in ssab.db.
 """
-import json
-import os
 import time
 
 from shared.pacchi import (
@@ -22,7 +19,7 @@ from shared.pacchi import (
     parse_items,
     search_url,
 )
-from shared.storage import DATA, save_json
+from shared.storage import load_json, save_json
 
 from shared.config import load_flags
 
@@ -57,14 +54,16 @@ def hunt_query(lang, query):
     return posts
 
 
-OUT_PATH = os.path.join(DATA, 'smp_posts_search.json')
+OUT_NAME = 'smp_posts_search.json'
 
 
 def main():
     out, report = {}, {}
-    if os.path.exists(OUT_PATH):
-        with open(OUT_PATH, encoding='utf-8') as fh:
-            saved = json.load(fh)
+    try:
+        saved = load_json(OUT_NAME)
+    except FileNotFoundError:
+        pass
+    else:
         out, report = saved['searches'], saved['query_report']
         print('resuming; already have:', {k: list(v) for k, v in out.items()},
               flush=True)
@@ -84,9 +83,9 @@ def main():
                           flush=True)
                     break
                 print('   -> empty, trying fallback if any', flush=True)
-            save_json('smp_posts_search.json',
+            save_json(OUT_NAME,
                       {'searches': out, 'query_report': report})
-    save_json('smp_posts_search.json',
+    save_json(OUT_NAME,
               {'searches': out, 'query_report': report})
 
 

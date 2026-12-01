@@ -35,7 +35,7 @@ timestamp, source URL/path, dimensions). Indexes on (corpus, ts_ms),
 (post_id), (lum). Narrowing = SQL prefilter on corpus + time window,
 then a gray8 pass over survivors, then exact distance math in Go.
 
-Corpora: X-EN / X-JP / X-KR (all pool JSON files), ODY-EN/JP/KR,
+Corpora: X-EN / X-JP / X-KR (post pools in `ssab.db`), ODY-EN/JP/KR,
 CN (Bilibili pool), wiki (the two pages' preview files), stickers
 (local files under the stickers workspace: unpacked/, KR-packs/,
 EN/, JP/, final/).
@@ -75,7 +75,7 @@ the existing cache; nothing is written to /tmp.
     sigmatch match (--image PATH | --post ID [--index N])
                    [--corpus X-JP] [--around TS_MS] [--window-h 72] [--limit 5]
     sigmatch validate     # reproduce the recorded Python verdicts
-    sigmatch cnmatch      # full CN match -> data/cn_match.json (gated on validate)
+    sigmatch cnmatch      # full CN match -> ssab.db (gated on validate)
     sigmatch stats
 
 Deterministic: same DB + same query = same output. Ingest is
@@ -83,8 +83,7 @@ idempotent (identity = corpus + post id + image index + kind).
 
 ## Validation result (2026-11-29)
 
-396 recorded pairs from data/smp_match.json, data/odyssey_match.json
-and the CN prep's partial data/cn_match.json: **396 agreements,
+396 recorded pairs from the SMP, Odyssey, and CN match records: **396 agreements,
 0 disagreements, 0 skipped.** The Python matcher was not run — it is
 retired; its recorded verdicts are the ground truth here.
 
@@ -98,9 +97,9 @@ retired; its recorded verdicts are the ground truth here.
   ("short Huffman data" / "too many coefficients"); deleting the
   cache file and re-running ingest fixed them. Ingest reports any
   such failures by post id.
-- 10 odyssey wiki URLs in data/odyssey_files.json are stale
+- 10 odyssey wiki URLs in the Odyssey file inventory are stale
   (pre-pilot renames; the old static paths return a text 404). The
   current files were resolved via the API into
-  data/wiki_extra_files.json, which ingest also reads. Three EN
+  the extra wiki file inventory, which ingest also reads. Three EN
   posts the Python matcher had fetched directly (never pooled) are
-  in data/smp_posts_direct_EN.json, likewise ingested.
+  in the direct SMP English post pool, likewise ingested.

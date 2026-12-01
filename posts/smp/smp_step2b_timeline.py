@@ -8,10 +8,8 @@ profile backwards until the oldest item on a page predates CUTOFF
 id, snowflake timestamp, text, image and video URLs.
 
 Usage: python3 smp_step2b_timeline.py [EN|JP|KR ...]  (default: all)
-Writes data/smp_posts_timeline_<LANG>.json per account (checkpointed
-after every page, safe to re-run / resume).
+Checkpoints each account timeline and paging URL in ssab.db after every page.
 """
-import os
 import sys
 import time
 
@@ -22,7 +20,7 @@ from shared.pacchi import (
     next_page_url,
     parse_items,
 )
-from shared.storage import DATA
+from shared.storage import load_records, save_records
 
 from shared.config import load_flags
 
@@ -33,21 +31,15 @@ MAX_PAGES = _FLAGS['smp_timeline_pages']
 
 
 def hunt_timeline(lang):
-    import json
     account = ACCOUNTS[lang]
-    out_path = os.path.join(DATA, f'smp_posts_timeline_{lang}.json')
-    posts, seen = [], set()
-    url = f'{PACCHI}/{account}'
-    if os.path.exists(out_path):
-        with open(out_path, encoding='utf-8') as fh:
-            posts = json.load(fh)
-        seen = {p['id'] for p in posts}
+    name = f'smp_posts_timeline_{lang}.json'
+    cursor_name = name + '.cursor'
+    checkpoint = load_records(name, cursor_name)
+    posts = checkpoint.get(name, [])
+    seen = {p['id'] for p in posts}
+    url = checkpoint.get(cursor_name) or f'{PACCHI}/{account}'
+    if name in checkpoint:
         print(f'{lang}: resuming with {len(posts)} posts', flush=True)
-        # resume from the saved cursor if present
-        cursor_path = out_path + '.cursor'
-        if os.path.exists(cursor_path):
-            with open(cursor_path) as fh:
-                url = fh.read().strip() or url
     for page_no in range(1, MAX_PAGES + 1):
         raw = fetch_timeline_page(url)
         items = parse_items(raw, account)
@@ -59,15 +51,12 @@ def hunt_timeline(lang):
         oldest = posts[0]['date_utc'] if posts else '-'
         print(f'{lang} page {page_no}: {len(items)} items, {len(new)} new, '
               f'total {len(posts)}, oldest so far {oldest}', flush=True)
-        with open(out_path, 'w', encoding='utf-8') as fh:
-            json.dump(posts, fh, indent=1, ensure_ascii=False)
-        next_url = next_page_url(url, raw)
-        if not next_url or not items:
+        next_url = next_page_url(url, raw) if items else None
+        save_records({name: posts, cursor_name: next_url or url})
+        if not next_url:
             print(f'{lang}: no more pages', flush=True)
             break
         url = next_url
-        with open(out_path + '.cursor', 'w') as fh:
-            fh.write(url)
         if items and min(p['timestamp_ms'] for p in items) < CUTOFF_MS:
             print(f'{lang}: reached cutoff', flush=True)
             break

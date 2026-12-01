@@ -63,10 +63,9 @@ from datetime import datetime, timezone
 
 from shared.bilibili import (
     ACCOUNT, MID, BiliAbort, DetailFailed, build_record, fetch_detail,
-    fetch_feed_page, load_existing, meta_name_for,
+    fetch_feed_page, load_existing, meta_name_for, save_checkpoint,
 )
 from shared.config import load_flags
-from shared.storage import save_json
 
 SAFETY_MAX_PAGES = load_flags('bilibili-scrape')['backfill_pages']
 DEFAULT_OUT = 'cn_posts_bilibili.json'
@@ -105,8 +104,7 @@ def run(out_name, meta_name, max_pages, full):
         """Write pool + sidecar for everything finished so far, so a
         long backoff or a kill never loses completed pages."""
         recs = sorted(known.values(), key=lambda p: p['timestamp_ms'])
-        save_json(out_name, {'CN': recs})
-        save_json(meta_name, {
+        save_checkpoint(out_name, meta_name, recs, {
             'mid': MID,
             'account': ACCOUNT,
             'fetched_at': datetime.now(timezone.utc).strftime(
@@ -169,9 +167,9 @@ def main():
     ap.add_argument('--max-pages', type=int, default=None,
                     help='cap feed pages fetched this run')
     ap.add_argument('--out', default=DEFAULT_OUT,
-                    help=f'pool filename in data/ (default {DEFAULT_OUT})')
+                    help=f'pool name (default {DEFAULT_OUT} in ssab.db); other names write JSON files')
     ap.add_argument('--meta-out', default=None,
-                    help='sidecar filename in data/ (default: derived '
+                    help='metadata name (default: derived '
                          'from --out)')
     ap.add_argument('--count-only', action='store_true',
                     help='page the feed only: count pages/posts, '

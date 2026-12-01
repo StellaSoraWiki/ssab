@@ -2,9 +2,8 @@ package main
 
 // Ingest: adds images to the signature store, skipping identities
 // already present. Sources:
-//   posts   — the Pacchi post pools (timeline, window, extra, and search JSON),
-//             odyssey_posts.json, cn_posts_bilibili.json
-//   wiki    — smp_files.json + odyssey_files.json preview files
+//   posts   — the Pacchi and Bilibili pools in ssab.db
+//   wiki    — the wiki file inventories in ssab.db
 //   stickers— local files under the stickers workspace
 // Downloads land in the posts workspace cache with the Python
 // pipeline's own file names (img_<basename>, wiki_<name>, vid_<base>),
@@ -79,8 +78,8 @@ type job struct {
 	cacheName      string // cache file for URL sources ("" = local path)
 }
 
-func loadPostsFile(path string) ([]post, error) {
-	data, err := os.ReadFile(path)
+func loadPostPool(name string) ([]post, error) {
+	data, err := readRecord(name)
 	if err != nil {
 		return nil, err
 	}
@@ -138,7 +137,7 @@ func loadPostsFile(path string) ([]post, error) {
 func referencedPostIDs() map[string]bool {
 	set := map[string]bool{}
 	for _, name := range []string{"smp_match.json", "odyssey_match.json", "cn_match.json"} {
-		data, err := os.ReadFile(dataPath(name))
+		data, err := readRecord(name)
 		if err != nil {
 			continue
 		}
@@ -174,17 +173,17 @@ func collectPostJobs() []job {
 	refs := referencedPostIDs()
 	var jobs []job
 	files := map[string]string{ // path -> corpus prefix
-		"data/smp_posts_timeline_EN.json": "X-EN",
-		"data/smp_posts_timeline_JP.json": "X-JP",
-		"data/smp_posts_timeline_KR.json": "X-KR",
-		"data/smp_posts_windows_EN.json":  "X-EN",
-		"data/smp_posts_windows_JP.json":  "X-JP",
-		"data/smp_posts_windows_KR.json":  "X-KR",
-		"data/smp_posts_extra_JP.json":    "X-JP",
-		"data/smp_posts_direct_EN.json":   "X-EN",
-		"data/smp_posts_extra_KR.json":    "X-KR",
-		"data/smp_posts_search.json":      "", // corpus from account below
-		"data/cn_posts_bilibili.json":     "CN",
+		"smp_posts_timeline_EN.json": "X-EN",
+		"smp_posts_timeline_JP.json": "X-JP",
+		"smp_posts_timeline_KR.json": "X-KR",
+		"smp_posts_windows_EN.json":  "X-EN",
+		"smp_posts_windows_JP.json":  "X-JP",
+		"smp_posts_windows_KR.json":  "X-KR",
+		"smp_posts_extra_JP.json":    "X-JP",
+		"smp_posts_direct_EN.json":   "X-EN",
+		"smp_posts_extra_KR.json":    "X-KR",
+		"smp_posts_search.json":      "", // corpus from account below
+		"cn_posts_bilibili.json":     "CN",
 	}
 	accountCorpus := make(map[string]string)
 	for _, language := range postsConfig.Languages {
@@ -193,7 +192,7 @@ func collectPostJobs() []job {
 		}
 	}
 	for rel, corpus := range files {
-		posts, err := loadPostsFile(dataPath(filepath.Base(rel)))
+		posts, err := loadPostPool(rel)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "ingest: skip %s: %v\n", rel, err)
 			continue
@@ -226,7 +225,7 @@ func collectPostJobs() []job {
 		}
 	}
 	// odyssey pools: corpus per language key
-	data, err := os.ReadFile(dataPath("odyssey_posts.json"))
+	data, err := readRecord("odyssey_posts.json")
 	if err == nil {
 		var byLang map[string][]post
 		if err := json.Unmarshal(data, &byLang); err == nil {
@@ -251,8 +250,8 @@ func collectPostJobs() []job {
 
 func collectWikiJobs() []job {
 	var jobs []job
-	for _, rel := range []string{"data/smp_files.json", "data/odyssey_files.json", "data/wiki_extra_files.json"} {
-		data, err := os.ReadFile(dataPath(filepath.Base(rel)))
+	for _, rel := range []string{"smp_files.json", "odyssey_files.json", "wiki_extra_files.json"} {
+		data, err := readRecord(rel)
 		if err != nil {
 			continue
 		}

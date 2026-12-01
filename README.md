@@ -21,7 +21,7 @@ come from `edit-summaries.yaml`.
 | `stickers/uploads/` | Sticker pack uploads |
 | `tools/sigmatch/` | Go perceptual-signature matcher (SQLite store) |
 | `one_shots/` | Dated one-shot scripts, kept for provenance, not re-run routinely |
-| `data/` | Generated state: `signatures.db` + pipeline JSON (Git LFS) |
+| `data/` | Pipeline and signature databases, plus JSON artifacts (Git LFS) |
 
 Each subfolder has its own README.
 
@@ -32,7 +32,7 @@ Requires [uv](https://docs.astral.sh/uv) and Git LFS.
 ```bash
 git clone https://github.com/StellaSoraWiki/ssab.git
 cd ssab
-git lfs pull            # signatures.db + data/*.json
+git lfs pull            # data/*.db and data/*.json
 uv sync --frozen        # pinned Python + dependencies from uv.lock
 cp .env.example .env    # fill in wiki user, accounts, feed settings
 ```
@@ -109,6 +109,6 @@ EN post; series searches are incremental only.
 
 ## Data & LFS
 
-`data/signatures.db` and the non-one-shot pipeline JSON in `data/` are
-tracked with Git LFS. Images, zips, sticker packs and caches are never
-committed.
+`data/ssab.db`, `data/signatures.db`, and pipeline JSON in `data/` use
+Git LFS. See the [database format and migration instructions](data/README.md).
+Images, zips, sticker packs, and caches are never committed.

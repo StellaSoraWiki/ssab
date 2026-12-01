@@ -71,7 +71,7 @@ func usage() {
   sigmatch ingest [--posts] [--wiki] [--stickers] [--workers N]   (default: all)
   sigmatch match (--image PATH | --post POST_ID [--index N]) [--corpus CORPUS] [--around TS_MS] [--window-h HOURS] [--limit N]
   sigmatch validate
-  sigmatch cnmatch        (full CN match -> data/cn_match.json; requires validation to have passed)
+  sigmatch cnmatch        (full CN match -> ssab.db; requires validation to have passed)
   sigmatch stats`)
 }
 
@@ -107,6 +107,18 @@ func cmdIngest(args []string) error {
 		return fmt.Errorf("workers must be positive")
 	}
 	all := !*posts && !*wiki && !*stickers
+	if all || *posts || *wiki {
+		db, err := openRecords("ro")
+		if err != nil {
+			return err
+		}
+		var count int
+		err = db.QueryRow("SELECT count(*) FROM records").Scan(&count)
+		db.Close()
+		if err != nil {
+			return fmt.Errorf("read ssab.db: %w", err)
+		}
+	}
 	db, err := openStore()
 	if err != nil {
 		return err

@@ -7,7 +7,7 @@
 - `wiki.py` provides MediaWiki queries, bot login, and edit summaries.
 - `media.py` caches downloads and computes image and video signatures.
 - `matching.py` compares legacy image signatures.
-- `storage.py` reads and writes local JSON state.
+- `storage.py` reads and writes pipeline records in SQLite and standalone JSON artifacts.
 - `sticker_names.py` parses sticker filenames and provides language categories.
 
 `legacy_matcher.py` contains the Python Social Media Posts matching workflow.

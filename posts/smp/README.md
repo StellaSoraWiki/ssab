@@ -12,4 +12,4 @@ EN/JP/KR. Steps, in order:
 5. `smp_step5_apply` — upload files, update the table
 6. `smp_step6_verify` — verify live state
 
-Run: `uv run -m posts.smp.smp_step1_inventory` etc. State in `data/smp_*.json`.
+Run: `uv run -m posts.smp.smp_step1_inventory` etc. Pools and match records are in `data/ssab.db`. The plan is in `data/smp_plan.json`.

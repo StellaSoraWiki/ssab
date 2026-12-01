@@ -1,7 +1,7 @@
 package main
 
 // Validation gate: reproduce the Python matcher's RECORDED verdicts
-// (data/smp_match.json, data/odyssey_match.json, data/cn_match.json)
+// in ssab.db
 // from the signatures in this store. The Python matcher is not run.
 // For every recorded pair the Go engine must return the same
 // accept/reject call; distances are compared for numeric drift.
@@ -11,7 +11,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
-	"os"
 	"strings"
 )
 
@@ -216,9 +215,9 @@ func runValidate(db *sql.DB) (*valReport, error) {
 		}
 	}
 	for _, fname := range []string{"smp_match.json", "odyssey_match.json", "cn_match.json"} {
-		data, err := os.ReadFile(dataPath(fname))
+		data, err := readRecord("baseline/" + fname)
 		if err != nil {
-			continue
+			return nil, err
 		}
 		var mf struct {
 			Rows []mRow `json:"rows"`

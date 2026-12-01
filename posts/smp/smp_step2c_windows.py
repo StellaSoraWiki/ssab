@@ -2,15 +2,12 @@
 
 To fill gaps left by timeline and unwindowed searches, use
 monthly since:/until: search slices per series term and account.
-Merges everything found into data/smp_posts_windows_<LANG>.json
-(checkpointed; safe to re-run). A slice whose first page cannot be
+Merges results into per-language window pools in ssab.db. A slice whose first page cannot be
 fetched is left un-done (a later re-run retries it) instead of
 stalling the whole run.
 
 Usage: python3 smp_step2c_windows.py
 """
-import json
-import os
 import time
 
 from shared.pacchi import (
@@ -20,7 +17,7 @@ from shared.pacchi import (
     parse_items,
     search_url,
 )
-from shared.storage import DATA
+from shared.storage import load_json, save_json
 
 from shared.config import load_flags
 
@@ -57,22 +54,21 @@ def hunt_slice(lang, term, since, until):
 def main():
     pools, done = {}, set()
     for lang in ACCOUNTS:
-        path = os.path.join(DATA, f'smp_posts_windows_{lang}.json')
+        name = f'smp_posts_windows_{lang}.json'
         pools[lang] = {}
-        if os.path.exists(path):
-            with open(path, encoding='utf-8') as fh:
-                saved = json.load(fh)
-            pools[lang] = {p['id']: p for p in saved['posts']}
-            done |= set(saved['done'])
-            print(f'{lang}: resuming, {len(pools[lang])} posts', flush=True)
+        try:
+            saved = load_json(name)
+        except FileNotFoundError:
+            continue
+        pools[lang] = {p['id']: p for p in saved['posts']}
+        done |= set(saved['done'])
+        print(f'{lang}: resuming, {len(pools[lang])} posts', flush=True)
 
     def checkpoint(lang):
-        path = os.path.join(DATA, f'smp_posts_windows_{lang}.json')
-        with open(path, 'w', encoding='utf-8') as fh:
-            json.dump({'posts': sorted(pools[lang].values(),
-                                       key=lambda p: p['timestamp_ms']),
-                       'done': sorted(done)}, fh, indent=1,
-                      ensure_ascii=False)
+        name = f'smp_posts_windows_{lang}.json'
+        save_json(name, {'posts': sorted(pools[lang].values(),
+                                         key=lambda p: p['timestamp_ms']),
+                         'done': sorted(done)})
 
     failed = []
     for lang, term, since, until in SLICES:
