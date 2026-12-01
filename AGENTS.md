@@ -21,8 +21,8 @@
     and verify the generated copies offline with
     `uv run python tools/style-guides/refresh_google_styleguides.py --check`.
 *   Write brief, clear code. Use comments to explain behavior and constraints.
-    Keep conversation reasoning and requests out of source code, documentation,
-    and commit messages.
+    Omit the final period in code comments. Keep conversation reasoning and
+    requests out of source code, documentation, and commit messages.
 *   Keep code and documentation evergreen. Keep personal names, dates,
     provenance, and operator-specific values out of source and documentation.
     Keep credentials, operator identity, site settings, and machine paths in
