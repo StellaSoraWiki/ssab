@@ -13,5 +13,5 @@ if __name__ == '__main__':
     if '--dry-run' in sys.argv:
         print('main: dry run, nothing applied')
     else:
-        import step3_apply
+        from stickers.audit_fix import step3_apply
         step3_apply.main()

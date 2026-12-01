@@ -28,21 +28,17 @@ from collections import Counter
 from shared.common import load_summaries  # noqa: E402
 from shared.common import api_get, load_json, save_json  # noqa: E402
 
-PREFIX = {
-    'Trekker Tidbits': 'Trekker Tidbits',
-    'Nova Manga': 'Nova Manga',
-    'Nova Doodles': 'Nova Doodles',
-    'Client Observation Report': 'Client Observation Report',
-    "Misti's Investigation Journal": 'Misti Investigation Journal',
-}
-PREFIX_VARIANTS = {
-    "Misti's Investigation Journal": ['Misti Investigation Journal',
-                                      "Misti's Investigation Journal"],
-}
-LANGS = ('EN', 'JP', 'KR')
-LANG_CAT = {'EN': 'English images', 'JP': 'Japanese images',
-            'KR': 'Korean images'}
-VIDEO_EXTS = ('mp4',)
+from shared.config import load_flags
+
+_COMMON = load_flags('common')
+
+_FLAGS = load_flags('posts')
+
+PREFIX = _FLAGS['filename_prefixes']
+PREFIX_VARIANTS = _FLAGS['prefix_variants']
+LANGS = tuple(_FLAGS['languages'])
+LANG_CAT = _FLAGS['language_categories']
+VIDEO_EXTS = tuple(_FLAGS['video_extensions'])
 
 
 def split_base(fname, series):
@@ -88,7 +84,7 @@ def other_lines(text, drop_retrieved_urls=()):
 def fetch_file_state(title):
     r = api_get({'action': 'query', 'prop': 'revisions|categories',
                  'titles': 'File:' + title, 'rvprop': 'content',
-                 'rvslots': 'main', 'rvlimit': '1', 'cllimit': '500'})
+                 'rvslots': 'main', 'rvlimit': '1', 'cllimit': str(_COMMON['wiki_list_limit'])})
     page = r['query']['pages'][0]
     if 'missing' in page:
         return None, []
@@ -99,8 +95,8 @@ def fetch_file_state(title):
 
 def check_existence(titles):
     out = {}
-    for i in range(0, len(titles), 50):
-        chunk = titles[i:i + 50]
+    for i in range(0, len(titles), _COMMON['wiki_batch_size']):
+        chunk = titles[i:i + _COMMON['wiki_batch_size']]
         r = api_get({'action': 'query', 'prop': 'info',
                      'titles': '|'.join('File:' + t for t in chunk)})
         for page in r['query']['pages']:

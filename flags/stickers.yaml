@@ -1,0 +1,42 @@
+# Enable or disable each operation.
+switches:
+  # Run sticker image matching.
+  match: true
+  # Allow the sticker upload pipeline to write files.
+  upload: true
+  # Allow the sticker audit to apply its proposed fixes.
+  audit_apply: true
+# Width and height of a sticker wavelet hash.
+hash_size: 16
+# Maximum Hamming distance for a sticker match.
+hash_max_distance: 64
+# Width and height of a sticker pack comparison signature.
+pack_signature_size: 16
+# Maximum file results to request per wiki API call.
+image_limit: 100
+# Maximum seconds to wait for a request.
+timeout_seconds: 60
+# Wiki categories that identify the language of an image.
+language_categories:
+  # Wiki category for English files.
+  EN: English stickers
+  # Wiki category for Japanese files.
+  JP: Japanese stickers
+  # Wiki category for Korean files.
+  KR: Korean stickers
+  # Wiki category for Chinese files.
+  CN: Chinese stickers
+# Base wiki category for sticker files.
+category: Stickers
+# File name prefix used to find stickers during an audit.
+audit_prefix: Sticker
+# Category name template for files in a sticker pack.
+pack_category: Pack {pack} stickers
+# Languages to compare against the English sticker pack.
+counterpart_languages: [JP, KR, CN]
+# Number of columns on a standard sticker sheet.
+sheet_columns: 4
+# Number of columns on a wide sticker sheet.
+sheet_wide_columns: 5
+# Width and height of a sticker sheet cell, in pixels.
+sheet_cell_pixels: 260

@@ -1,42 +1,52 @@
-"""Shared code for ssab (Stella Sora Wiki automation).
-
-Single source of truth for: wiki API access, edit summaries, language /
-account / feed constants, HTTP downloads, JSON state I/O, X snowflake
-decoding, and sticker file-name parsing. Configuration comes from the
-environment (see .env.example); nothing here is user-specific.
-
-Deterministic: same inputs in -> same outputs out. All edit summaries
-come from edit-summaries.yaml at the repository root and nowhere else.
-"""
+"""Shared wiki, post, download, and sticker helpers."""
 import json, os, re, subprocess, sys, time
 from datetime import datetime, timezone
 from pathlib import Path
 
 import requests
 
-try:
-    from dotenv import load_dotenv
-    load_dotenv()
-except ImportError:
-    pass
+from shared.config import ROOT, load_flags
 
-ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / 'data'
-CACHE = Path(os.environ.get('SSAB_CACHE', ROOT / 'cache'))
+_COMMON = load_flags('common')
+_STICKERS = load_flags('stickers')
+_POSTS = load_flags('posts')
+DATA = Path(os.getenv('SSAB_DATA') or ROOT / 'data')
+CACHE = Path(os.getenv('SSAB_CACHE') or ROOT / 'cache')
 SUMMARIES_PATH = ROOT / 'edit-summaries.yaml'
-os.environ.setdefault('PYWIKIBOT_DIR', str(ROOT))
+API = os.getenv('WIKI_API', '')
+WIKI_USERNAME = os.getenv('WIKI_USERNAME', '')
+UA = os.getenv('USER_AGENT', '')
+PACCHI = os.getenv('PACCHI_BASE', '').rstrip('/')
+BILIBILI_MID = os.getenv('BILIBILI_MID', '')
 
-# --- configuration (.env) -------------------------------------------------
-API = os.environ.get('WIKI_API', 'https://stellasora.miraheze.org/w/api.php')
-WIKI_USERNAME = os.environ.get('WIKI_USERNAME', '<username>')
-# First-party UA (Pacchi + every other ssab fetch). Pacchi only accepts
-# requests whose UA contains "ssab/1.0" (2026-11-30); the contact is the
-# an example contact page. No "Stella Sora Wiki automation;" segment.
-UA = os.environ.get(
-    'USER_AGENT',
-    'ssab/1.0 (https://example.invalid/contact)')
-PACCHI = os.environ.get('PACCHI_BASE', 'https://pacchi.yuri.foundation')
-BILIBILI_MID = os.environ.get('BILIBILI_MID', '3546645778139206')
+
+def wiki_client():
+    """Import Pywikibot when a command needs write access."""
+    import pywikibot
+    return pywikibot
+
+
+def login_wiki(site):
+    """Log in using the operator's bot password or Pywikibot password file."""
+    password = os.getenv('WIKI_BOT_PASSWORD')
+    if not password:
+        site.login()
+        return
+
+    from pywikibot.login import ClientLoginManager
+
+    name = os.environ['WIKI_BOT_PASSWORD_NAME']
+    site.login(cookie_only=True)
+    if site.logged_in():
+        return
+    manager = ClientLoginManager(password=password, site=site,
+                                 user=site.username())
+    manager.login_name = f'{manager.username}@{name}'
+    if not manager.login():
+        raise RuntimeError('Wiki bot login failed')
+    site.login(cookie_only=True)
+    if not site.logged_in():
+        raise RuntimeError('Wiki bot login did not authenticate the site')
 
 
 def browser_ua():
@@ -64,12 +74,10 @@ def bilibili_ua():
 
 BILIBILI_UA = bilibili_ua()
 ACCOUNTS = {
-    'EN': os.environ.get('X_ACCOUNT_EN', 'StellaSoraEN'),
-    'JP': os.environ.get('X_ACCOUNT_JP', 'StellaSoraJP'),
-    'KR': os.environ.get('X_ACCOUNT_KR', 'StellaSoraKR'),
+    language: os.getenv(f'X_ACCOUNT_{language}', '')
+    for language in _POSTS['languages']
 }
-LANG = {'EN': 'English stickers', 'JP': 'Japanese stickers',
-        'KR': 'Korean stickers', 'CN': 'Chinese stickers'}
+LANG = _STICKERS['language_categories']
 WORK = str(ROOT)  # legacy alias used by pipeline modules
 
 # --- wiki API ---------------------------------------------------------------
@@ -82,15 +90,17 @@ def session():
         _session.headers.update({'User-Agent': UA})
     return _session
 
-def api_get(params, tries=4):
+def api_get(params, tries=_COMMON['wiki_attempts']):
+    if not API:
+        raise RuntimeError('Set WIKI_API to use the wiki API')
     for i in range(tries):
         try:
             return session().get(API, params={**params, 'format': 'json',
-                                 'formatversion': '2'}, timeout=30).json()
+                                 'formatversion': '2'}, timeout=_COMMON['wiki_timeout_seconds']).json()
         except Exception:
             if i == tries - 1:
                 raise
-            time.sleep(4)
+            time.sleep(_COMMON['retry_pause_seconds'])
 
 def load_summaries():
     out = {}
@@ -102,7 +112,7 @@ def load_summaries():
 
 # --- JSON state ---------------------------------------------------------------
 def save_json(name, obj):
-    DATA.mkdir(exist_ok=True)
+    DATA.mkdir(parents=True, exist_ok=True)
     path = DATA / name
     with open(path, 'w', encoding='utf-8') as fh:
         json.dump(obj, fh, indent=1, ensure_ascii=False)
@@ -114,24 +124,13 @@ def load_json(name):
         return json.load(fh)
 
 # --- HTTP downloads (curl: requests is proxy-blocked on some feeds) ---------
-# Pacchi backoff budget (2026-11-30): on a transport failure, an empty
-# body, HTTP 429 or HTTP 5xx, the SAME request is retried after waits of
-# 15, 30, 60, 120, 240, 480, 600 s (doubling, capped at 600 s, in the
-# style of the Bilibili hunt) -- 7 retries, 8 attempts, at most 1545 s
-# of waiting -- then PacchiError is raised so the caller can record an
-# exception and continue on other nets instead of hanging forever.
-PACCHI_BACKOFF_START_S = 15
-PACCHI_BACKOFF_MAX_S = 600
-PACCHI_BACKOFF_RETRIES = 7
-
-
 class PacchiError(RuntimeError):
-    """Pacchi stayed unreachable / rate-limited past the backoff budget."""
+    """Pacchi is unavailable to the HTTP client."""
 
 
 def _curl_once(url):
     """One curl GET -> (returncode, body_bytes, http_status|None)."""
-    r = subprocess.run(['curl', '-s', '-m', '60', '-A', UA,
+    r = subprocess.run(['curl', '-s', '-m', str(_COMMON['curl_timeout_seconds']), '-A', UA,
                         '-w', '\n%{http_code}', url], capture_output=True)
     body, _, status = r.stdout.rpartition(b'\n')
     try:
@@ -144,38 +143,42 @@ def _curl_once(url):
 def curl_pacchi(url):
     """GET a Pacchi URL with capped exponential backoff (budget above).
     Returns the body bytes on any non-retryable response; raises
-    PacchiError when the budget is exhausted."""
-    wait = PACCHI_BACKOFF_START_S
+    PacchiError for a browser challenge or when the budget is exhausted."""
+    backoff = _COMMON['pacchi_backoff_seconds']
+    retries = len(backoff)
     last = 'no attempt made'
-    for attempt in range(PACCHI_BACKOFF_RETRIES + 1):
+    for attempt in range(retries + 1):
         rc, body, status = _curl_once(url)
+        if rc == 0 and b'id="anubis_challenge"' in body:
+            raise PacchiError(f'Anubis browser challenge at {url}; '
+                              'use a feed that allows automated requests')
         if rc == 0 and body and status is not None \
                 and status != 429 and status < 500:
             return body
         last = f'rc={rc} http={status} bytes={len(body)}'
-        if attempt == PACCHI_BACKOFF_RETRIES:
+        if attempt == retries:
             break
+        wait = backoff[attempt]
         print(f'  pacchi fetch failed ({last}); backoff {wait}s, '
-              f'retry {attempt + 1}/{PACCHI_BACKOFF_RETRIES}: {url[:80]}',
+              f'retry {attempt + 1}/{retries}: {url[:80]}',
               flush=True)
         time.sleep(wait)
-        wait = min(wait * 2, PACCHI_BACKOFF_MAX_S)
     raise PacchiError(f'pacchi fetch failed after '
-                      f'{PACCHI_BACKOFF_RETRIES} retries ({last}): {url}')
+                      f'{retries} retries ({last}): {url}')
 
 
-def curl_bytes(url, tries=3):
-    if url.startswith(PACCHI):
+def curl_bytes(url, tries=_COMMON['curl_attempts']):
+    if PACCHI and url.startswith(PACCHI + '/'):
         return curl_pacchi(url)
     for i in range(tries):
-        r = subprocess.run(['curl', '-s', '-m', '60', '-A', UA, url],
+        r = subprocess.run(['curl', '-s', '-m', str(_COMMON['curl_timeout_seconds']), '-A', UA, url],
                            capture_output=True)
         if r.returncode == 0 and r.stdout:
             return r.stdout
         if i == tries - 1:
             raise RuntimeError(f'curl failed {url}: rc={r.returncode} '
                                f'{r.stderr[:200]!r}')
-        time.sleep(4)
+        time.sleep(_COMMON['retry_pause_seconds'])
     raise AssertionError('unreachable')
 
 def curl_cached(url, name):
@@ -183,15 +186,15 @@ def curl_cached(url, name):
     CACHE.mkdir(parents=True, exist_ok=True)
     dest = CACHE / name
     if not (dest.exists() and dest.stat().st_size > 0):
-        r = subprocess.run(['curl', '-s', '-m', '120', '-A', UA, '-o', str(dest), url],
+        r = subprocess.run(['curl', '-s', '-m', str(_COMMON['download_timeout_seconds']), '-A', UA, '-o', str(dest), url],
                            capture_output=True)
         if r.returncode != 0 or not dest.exists() or dest.stat().st_size == 0:
             raise RuntimeError(f'download failed {url}: rc={r.returncode}')
     return str(dest)
 
-# --- X snowflakes -------------------------------------------------------------
+# --- Pacchi post identifiers -------------------------------------------------------------
 def snowflake_ms(post_id):
-    """X snowflake -> epoch milliseconds."""
+    """Convert a post identifier to epoch milliseconds."""
     return (int(post_id) >> 22) + 1288834974657
 
 def snowflake_iso(post_id):
@@ -199,7 +202,8 @@ def snowflake_iso(post_id):
                                   tz=timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 
 def post_url(account, post_id):
-    return f'https://x.com/{account}/status/{post_id}'
+    base = os.getenv('PACCHI_POST_BASE') or PACCHI
+    return f"{base.rstrip('/')}/{account}/status/{post_id}"
 
 # --- sticker file names ---------------------------------------------------------
 NAME1 = re.compile(r'^Sticker (EN|JP|KR|CN) Pack (\S+) (.+) (\d+)\.(png|gif)$', re.I)

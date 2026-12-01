@@ -19,24 +19,21 @@ edit-summaries.yaml, loaded fresh.
 Phases: inventory -> classify -> apply -> verify. Checkpointed in
 data/summary_restructure_state.json; resumable.
 """
-import json
 import os
 import re
 import sys
 import time
 
-import requests
+from shared.common import API, SUMMARIES_PATH, load_json, save_json, session
+from shared.config import load_flags
 
-BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA = os.path.join(BASE, "data")
-API = "https://stellasora.miraheze.org/w/api.php"
-UA = "ssab/1.0 (Stella Sora Wiki automation; +https://stellasora.miraheze.org)"
-SUMMARIES_YAML = os.path.expanduser(
-    "/path/to/stella-sora-stickers/edit-summaries.yaml")
-STATE_PATH = os.path.join(DATA, "summary_restructure_state.json")
-PLAN_PATH = os.path.join(DATA, "summary_restructure_plan.json")
+_COMMON = load_flags("common")
+_SETTINGS = _COMMON["summary_restructure"]
+_POSTS = load_flags("posts")
+STATE_NAME = "summary_restructure_state.json"
+PLAN_NAME = "summary_restructure_plan.json"
 
-VIDEO_EXTS = {".mp4", ".webm", ".ogv", ".mov"}
+VIDEO_EXTS = set(_SETTINGS["video_extensions"])
 LANG_RE = re.compile(r"\b(EN|JP|KR|CN)\.[^.]+$")
 TEMPLATE_RE = re.compile(r"^\{\{Sticker(\|[^{}]*)?\}\}$")
 RETRIEVED_RE = re.compile(r"^Retrieved from \S+.*$")
@@ -46,21 +43,15 @@ MSUPLOAD_RE = re.compile(
 REDIRECT_RE = re.compile(r"^#REDIRECT\s*\[\[(?:File|Image):([^\]|]+)",
                          re.IGNORECASE)
 
-S = requests.Session()
-S.headers.update({"User-Agent": UA})
+S = session()
 
 
 def load_summary():
-    text = open(SUMMARIES_YAML).read()
+    text = SUMMARIES_PATH.read_text(encoding="utf-8")
     m = re.search(r'^file_move_source_under_summary:\s*"([^"]+)"',
                   text, re.M)
     assert m, "file_move_source_under_summary missing from yaml"
     return m.group(1)
-
-
-def load_json(name):
-    with open(os.path.join(DATA, name)) as f:
-        return json.load(f)
 
 
 def norm(title):
@@ -123,7 +114,7 @@ def build_inventory():
                 add(item.get("file") or item.get("title"))
 
     # Confirm against the live wiki: file links on the two tables.
-    for page in ("Social Media Posts", "Stella Odyssey"):
+    for page in (_POSTS["smp_page"], *_POSTS["series_pages"].values()):
         text = fetch_page_text(page)
         assert text is not None, f"could not fetch {page}"
         for m in re.finditer(r"\[\[(?:File|Image):([^\]|]+)", text):
@@ -136,7 +127,7 @@ def fetch_page_text(title):
     r = S.get(API, params={
         "action": "query", "prop": "revisions", "rvprop": "content",
         "rvslots": "main", "titles": title, "format": "json",
-        "formatversion": "2"}, timeout=60)
+        "formatversion": "2"}, timeout=_SETTINGS["page_timeout_seconds"])
     r.raise_for_status()
     pages = r.json()["query"]["pages"]
     if not pages or pages[0].get("missing"):
@@ -151,13 +142,14 @@ def fetch_texts(titles):
     """titles: bare file names -> {title: text or None}"""
     out = {}
     titles = list(titles)
-    for i in range(0, len(titles), 50):
-        batch = titles[i:i + 50]
+    batch_size = _COMMON["wiki_batch_size"]
+    for i in range(0, len(titles), batch_size):
+        batch = titles[i:i + batch_size]
         r = S.get(API, params={
             "action": "query", "prop": "revisions", "rvprop": "content",
             "rvslots": "main",
             "titles": "|".join("File:" + t for t in batch),
-            "format": "json", "formatversion": "2"}, timeout=120)
+            "format": "json", "formatversion": "2"}, timeout=_SETTINGS["batch_timeout_seconds"])
         r.raise_for_status()
         q = r.json()["query"]
         normalized = {n["from"].removeprefix("File:"): n["to"].removeprefix("File:")
@@ -279,7 +271,7 @@ def phase_inventory_classify():
             status, expected, detail = classify(t, etexts.get(t))
             plan[t] = {"status": status, "detail": detail,
                        "expected": expected}
-    json.dump(plan, open(PLAN_PATH, "w"), indent=1, ensure_ascii=False)
+    save_json(PLAN_NAME, plan)
     counts = {}
     for t, p in plan.items():
         counts[p["status"]] = counts.get(p["status"], 0) + 1
@@ -291,19 +283,20 @@ def phase_inventory_classify():
 
 
 def load_state():
-    if os.path.exists(STATE_PATH):
-        return json.load(open(STATE_PATH))
-    return {}
+    try:
+        return load_json(STATE_NAME)
+    except FileNotFoundError:
+        return {}
 
 
 def save_state(state):
-    json.dump(state, open(STATE_PATH, "w"), indent=1, ensure_ascii=False)
+    save_json(STATE_NAME, state)
 
 
 def phase_apply():
     import pywikibot
     summary = load_summary()
-    plan = json.load(open(PLAN_PATH))
+    plan = load_json(PLAN_NAME)
     state = load_state()
     site = pywikibot.Site()
     todo = [t for t, p in sorted(plan.items())
@@ -339,12 +332,12 @@ def phase_apply():
             state[title] = f"failed: save error {e}"
             save_state(state)
             print(f"FAIL save {title}: {e}", flush=True)
-            time.sleep(2)
+            time.sleep(_SETTINGS["save_retry_pause_seconds"])
             continue
         state[title] = "done"
         save_state(state)
         print(f"[{n}/{len(todo)}] SAVED {title}", flush=True)
-        time.sleep(1.0)  # pace under the 90 edits / 60 s server cap
+        time.sleep(_SETTINGS["write_pause_seconds"])  # pace under the 90 edits / 60 s server cap
     done = sum(1 for v in state.values() if v.startswith("done"))
     failed = {t: v for t, v in state.items() if v.startswith("failed")}
     print(f"apply finished: done={done} failed={len(failed)}")
@@ -353,7 +346,7 @@ def phase_apply():
 
 
 def phase_verify():
-    plan = json.load(open(PLAN_PATH))
+    plan = load_json(PLAN_NAME)
     titles = [t for t, p in plan.items()
               if p["status"] in ("needs_edit", "in_shape")]
     texts = fetch_texts(titles)

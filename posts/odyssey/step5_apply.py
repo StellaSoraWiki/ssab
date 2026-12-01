@@ -27,11 +27,12 @@ import json, os, sys, time
 os.chdir('.')
 from shared.common import load_summaries, api_get
 from shared.common import load_json, curl_cached
-import pywikibot
+from shared.common import login_wiki, wiki_client
+from shared.config import load_flags
 
 WORK = '.'
 LOG_PATH = os.path.join(WORK, 'pilot-apply.log')
-DRY = '--dry-run' in sys.argv
+DRY = '--dry-run' in sys.argv or not load_flags('posts')['switches']['wiki_writes']
 
 REQUIRED_KEYS = ('file_move_series', 'post_add_template_and_source',
                  'file_add_template_and_categories', 'post_upload',
@@ -147,9 +148,9 @@ def main():
     log('=== step5 apply start (dry-run=%s) ===' % DRY)
     log('ep17 categories used: ' + ' + '.join(EP17_CATS))
 
-    site = pywikibot.Site('en', 'stellasora')
+    site = wiki_client().Site()
     if not DRY:
-        site.login()
+        login_wiki(site)
     results = {'moves': [], 'en_edits': [], 'standardized': [],
                'uploads': [], 'fills': [], 'fix': [], 'problems': []}
 
@@ -178,8 +179,8 @@ def main():
                 problem(tag, 'unexpected state src=%s dst=%s'
                         % (src_live is not None, dst_live is not None))
             continue
-        src = pywikibot.FilePage(site, mv['from'])
-        dst = pywikibot.FilePage(site, mv['to'])
+        src = wiki_client().FilePage(site, mv['from'])
+        dst = wiki_client().FilePage(site, mv['to'])
         try:
             if src.exists() and not dst.exists():
                 # the API move action needs the full title incl. the
@@ -229,7 +230,7 @@ def main():
             results['en_edits'].append((tag, 'would-' + action))
             continue
         try:
-            page = pywikibot.FilePage(site, e['file'])
+            page = wiki_client().FilePage(site, e['file'])
             page.text = e['final']
             page.save(summary=summaries[key])
             log('DONE %s %s' % (action, tag))
@@ -263,7 +264,7 @@ def main():
             results['standardized'].append((tag, 'would-' + action))
             continue
         try:
-            page = pywikibot.FilePage(site, name)
+            page = wiki_client().FilePage(site, name)
             page.text = u['final']
             page.save(summary=summaries['post_add_template_and_source'])
             log('DONE %s %s' % (action, tag))
@@ -289,7 +290,7 @@ def main():
                 results['uploads'].append((tag, 'would-fixed-up'))
                 continue
             try:
-                page = pywikibot.FilePage(site, name)
+                page = wiki_client().FilePage(site, name)
                 page.text = u['final']
                 page.save(summary=summaries['post_add_template_and_source'])
                 log('DONE fixed-up ' + tag)
@@ -308,7 +309,7 @@ def main():
         try:
             path = curl_cached(u['source_image'], name)
             assert os.path.getsize(path) > 0, 'empty download'
-            page = pywikibot.FilePage(site, name)
+            page = wiki_client().FilePage(site, name)
             page.upload(path, comment=summaries['post_upload'],
                         text=u['final'], ignore_warnings=True)
             log('DONE ' + tag)
@@ -362,7 +363,7 @@ def main():
             results['fills'].append((tag, 'would-edit'))
             continue
         try:
-            page = pywikibot.Page(site, 'Stella Odyssey')
+            page = wiki_client().Page(site, 'Stella Odyssey')
             text = page.text
             old_block = links_line + '\n' + lines[i]
             new_block = filled + '\n' + lines[i]
@@ -398,7 +399,7 @@ def main():
             results['fix'].append((tag, 'would-edit'))
         else:
             try:
-                page = pywikibot.Page(site, 'Stella Odyssey')
+                page = wiki_client().Page(site, 'Stella Odyssey')
                 text = page.text
                 old_block = links_line + '\n' + lines[i]
                 new_block = (links_line.replace(wrong, right) + '\n'

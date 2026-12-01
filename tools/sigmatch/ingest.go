@@ -2,7 +2,7 @@ package main
 
 // Ingest: adds images to the signature store, skipping identities
 // already present. Sources:
-//   posts   — the X post pools (timeline/windows/extra/search JSON),
+//   posts   — the Pacchi post pools (timeline, window, extra, and search JSON),
 //             odyssey_posts.json, cn_posts_bilibili.json
 //   wiki    — smp_files.json + odyssey_files.json preview files
 //   stickers— local files under the stickers workspace
@@ -21,13 +21,11 @@ import (
 	"sync"
 )
 
-const ua = "ssab/1.0 (Stella Sora Wiki automation; +https://stellasora.miraheze.org)"
-
 var postsDir = "."
-var stickersDir = "."
 
-func cachePath(name string) string { return filepath.Join(postsDir, "cache", name) }
-
+func cachePath(name string) string {
+	return filepath.Join(envOr("SSAB_CACHE", filepath.Join(postsDir, "cache")), name)
+}
 
 // download fetches url to dest via curl — the transfer path the
 // Python pipeline proved against this proxy (Go's http client reads
@@ -38,9 +36,9 @@ func download(url, dest string) error {
 	}
 	tmp := dest + ".part"
 	var lastErr error
-	for try := 0; try < 3; try++ {
+	for try := 0; try < matcherConfig.IngestAttempts; try++ {
 		os.Remove(tmp)
-		cmd := exec.Command("curl", "-s", "-m", "120", "-A", ua, "-o", tmp, url)
+		cmd := exec.Command("curl", "-s", "-m", fmt.Sprint(commonConfig.DownloadTimeoutSeconds), "-A", os.Getenv("USER_AGENT"), "-o", tmp, url)
 		err := cmd.Run()
 		if err == nil {
 			if st, serr := os.Stat(tmp); serr == nil && st.Size() > 0 {
@@ -61,14 +59,15 @@ func urlBaseName(u string) string {
 }
 
 type post struct {
-	ID          string   `json:"id"`
-	TSms        int64    `json:"timestamp_ms"`
-	Images      []string `json:"images"`
-	Videos      []string `json:"videos"`
-	URL         string   `json:"url"`
-	Text        string   `json:"text"`
-	Account     string   `json:"account"`
-	DateUTC     string   `json:"date_utc"`
+	ID      string   `json:"id"`
+	TSms    int64    `json:"timestamp_ms"`
+	Images  []string `json:"images"`
+	Videos  []string `json:"videos"`
+	URL     string   `json:"url"`
+	Text    string   `json:"text"`
+	Account string   `json:"account"`
+	DateUTC string   `json:"date_utc"`
+	corpus  string
 }
 
 type job struct {
@@ -99,7 +98,10 @@ func loadPostsFile(path string) ([]post, error) {
 			var searches map[string]map[string][]post
 			if err := json.Unmarshal(raw, &searches); err == nil {
 				for _, perLang := range searches {
-					for _, posts := range perLang {
+					for language, posts := range perLang {
+						for i := range posts {
+							posts[i].corpus = "X-" + language
+						}
 						out = append(out, posts...)
 					}
 				}
@@ -136,7 +138,7 @@ func loadPostsFile(path string) ([]post, error) {
 func referencedPostIDs() map[string]bool {
 	set := map[string]bool{}
 	for _, name := range []string{"smp_match.json", "odyssey_match.json", "cn_match.json"} {
-		data, err := os.ReadFile(filepath.Join(postsDir, "data", name))
+		data, err := os.ReadFile(dataPath(name))
 		if err != nil {
 			continue
 		}
@@ -184,11 +186,14 @@ func collectPostJobs() []job {
 		"data/smp_posts_search.json":      "", // corpus from account below
 		"data/cn_posts_bilibili.json":     "CN",
 	}
-	accountCorpus := map[string]string{
-		"StellaSoraEN": "X-EN", "StellaSoraJP": "X-JP", "StellaSoraKR": "X-KR",
+	accountCorpus := make(map[string]string)
+	for _, language := range postsConfig.Languages {
+		if account := os.Getenv("X_ACCOUNT_" + language); account != "" {
+			accountCorpus[account] = "X-" + language
+		}
 	}
 	for rel, corpus := range files {
-		posts, err := loadPostsFile(filepath.Join(postsDir, rel))
+		posts, err := loadPostsFile(dataPath(filepath.Base(rel)))
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "ingest: skip %s: %v\n", rel, err)
 			continue
@@ -196,7 +201,10 @@ func collectPostJobs() []job {
 		for _, p := range posts {
 			c := corpus
 			if c == "" {
-				c = accountCorpus[p.Account]
+				c = p.corpus
+				if c == "" {
+					c = accountCorpus[p.Account]
+				}
 			}
 			if c == "" || p.ID == "" {
 				continue
@@ -218,7 +226,7 @@ func collectPostJobs() []job {
 		}
 	}
 	// odyssey pools: corpus per language key
-	data, err := os.ReadFile(filepath.Join(postsDir, "data/odyssey_posts.json"))
+	data, err := os.ReadFile(dataPath("odyssey_posts.json"))
 	if err == nil {
 		var byLang map[string][]post
 		if err := json.Unmarshal(data, &byLang); err == nil {
@@ -244,7 +252,7 @@ func collectPostJobs() []job {
 func collectWikiJobs() []job {
 	var jobs []job
 	for _, rel := range []string{"data/smp_files.json", "data/odyssey_files.json", "data/wiki_extra_files.json"} {
-		data, err := os.ReadFile(filepath.Join(postsDir, rel))
+		data, err := os.ReadFile(dataPath(filepath.Base(rel)))
 		if err != nil {
 			continue
 		}
@@ -277,7 +285,10 @@ func collectStickerJobs() []job {
 	roots := []string{"unpacked", "KR-packs", "EN", "JP", "final"}
 	exts := map[string]bool{".png": true, ".gif": true, ".jpg": true, ".jpeg": true}
 	for _, root := range roots {
-		base := filepath.Join(stickersDir, root)
+		base := filepath.Join(postsDir, root)
+		if root == "unpacked" {
+			base = envOr("SSAB_STICKER_DIR", base)
+		}
 		filepath.Walk(base, func(path string, info os.FileInfo, err error) error {
 			if err != nil || info.IsDir() {
 				return nil
@@ -286,12 +297,15 @@ func collectStickerJobs() []job {
 			if !exts[ext] {
 				return nil
 			}
-			rel, _ := filepath.Rel(stickersDir, path)
+			rel, err := filepath.Rel(base, path)
+			if err != nil {
+				return err
+			}
 			kind := "image"
 			if ext == ".gif" {
 				kind = "gif"
 			}
-			jobs = append(jobs, job{corpus: "stickers", postID: rel, idx: 0, kind: kind, source: path})
+			jobs = append(jobs, job{corpus: "stickers", postID: filepath.Join(root, rel), idx: 0, kind: kind, source: path})
 			return nil
 		})
 	}
@@ -309,7 +323,7 @@ func videoFrame(videoPath, tag string) (string, error) {
 		cmd := exec.Command("ffmpeg", args...)
 		return cmd.Run() == nil && fileExists(out)
 	}
-	if !run("-y", "-loglevel", "error", "-ss", "1", "-i", videoPath, "-frames:v", "1", out) {
+	if !run("-y", "-loglevel", "error", "-ss", fmt.Sprint(postsConfig.FrameOffsetSeconds), "-i", videoPath, "-frames:v", "1", out) {
 		run("-y", "-loglevel", "error", "-i", videoPath, "-frames:v", "1", out)
 	}
 	if !fileExists(out) {

@@ -8,12 +8,17 @@ Writes inventory.json: {title: {text, categories}}.
 """
 import json, sys, os
 from shared.common import api_get, WORK
+from shared.config import load_flags
+
+_COMMON = load_flags('common')
+_FLAGS = load_flags('stickers')
+
 
 def category_files():
     titles, cont = [], {}
     while True:
-        d = api_get({'action': 'query', 'list': 'categorymembers', 'cmtitle': 'Category:Stickers',
-                     'cmtype': 'file', 'cmlimit': '500', **cont})
+        d = api_get({'action': 'query', 'list': 'categorymembers', 'cmtitle': 'Category:' + _FLAGS['category'],
+                     'cmtype': 'file', 'cmlimit': str(_COMMON['wiki_list_limit']), **cont})
         titles += [m['title'] for m in d['query']['categorymembers']]
         if 'continue' in d:
             cont = d['continue']
@@ -23,7 +28,7 @@ def category_files():
 def prefix_files():
     titles, cont = [], {}
     while True:
-        d = api_get({'action': 'query', 'list': 'allimages', 'aiprefix': 'Sticker', 'ailimit': '500', **cont})
+        d = api_get({'action': 'query', 'list': 'allimages', 'aiprefix': _FLAGS['audit_prefix'], 'ailimit': str(_COMMON['wiki_list_limit']), **cont})
         titles += ['File:' + m['name'].replace('_', ' ') for m in d['query']['allimages']]
         if 'continue' in d:
             cont = d['continue']
@@ -32,9 +37,9 @@ def prefix_files():
 
 def fetch_pages(titles):
     pages = {}
-    for i in range(0, len(titles), 50):
+    for i in range(0, len(titles), _COMMON['wiki_batch_size']):
         d = api_get({'action': 'query', 'prop': 'revisions|categories|imageinfo', 'iiprop': 'size', 'rvprop': 'content',
-                     'rvslots': 'main', 'cllimit': '500', 'titles': '|'.join(titles[i:i + 50])})
+                     'rvslots': 'main', 'cllimit': str(_COMMON['wiki_list_limit']), 'titles': '|'.join(titles[i:i + _COMMON['wiki_batch_size']])})
         for p in d.get('query', {}).get('pages', []):
             rev = (p.get('revisions') or [{}])[0]
             ii = (p.get('imageinfo') or [{}])[0]
@@ -49,7 +54,7 @@ def character_roster():
     """Every existing '<Name> images' category -> canonical category title."""
     roster, cont = {}, {}
     while True:
-        d = api_get({'action': 'query', 'list': 'allcategories', 'aclimit': '500', **cont})
+        d = api_get({'action': 'query', 'list': 'allcategories', 'aclimit': str(_COMMON['wiki_list_limit']), **cont})
         for c in d['query']['allcategories']:
             t = c['category']
             if t.endswith(' images'):

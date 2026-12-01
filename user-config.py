@@ -1,12 +1,13 @@
-# Pywikibot configuration template for ssab.
-# Copy your real values in, then keep git from tracking your edits:
-#   git update-index --skip-worktree user-config.py
-# Generate a bot password at Special:BotPasswords on the wiki and put it
-# in user-passwords.py (see README), chmod 600, never commit it.
-family = 'stellasora'
-mylang = 'en'
-usernames['stellasora']['en'] = '<username>'
-user_agent_format = 'ssab/1.0 (Stella Sora Wiki automation; User:<username>)'
-password_file = 'user-passwords.py'
-put_throttle = 0
-get_throttle = 0
+"""Configure Pywikibot with the operator's local settings."""
+
+import os
+
+from shared.config import load_flags as _load_flags
+
+family = 'ssab'
+family_files[family] = os.environ['WIKI_API']
+mylang = family
+usernames[family][mylang] = os.environ['WIKI_USERNAME']
+user_agent_format = os.environ['USER_AGENT'].replace('{', '{{').replace('}', '}}')
+password_file = None if os.getenv('WIKI_BOT_PASSWORD') else 'user-passwords.py'
+put_throttle = _load_flags('common')['bot_put_throttle_seconds']

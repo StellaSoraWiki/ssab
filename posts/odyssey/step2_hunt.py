@@ -1,4 +1,4 @@
-"""Step 2: hunt the Stella Odyssey posts on the pacchi Nitter mirror.
+"""Step 2: hunt the Stella Odyssey posts on the pacchi service.
 
 Pages the pacchi SEARCH PAGES (HTML) to exhaustion for the three Odyssey
 feeds from Stella_Sora_Hotlinks.opml -- EN search "Stella Odyssey",
@@ -20,7 +20,11 @@ from shared.common import ACCOUNTS, PACCHI, PacchiError, curl_bytes, post_url, s
 # NOTE: the OPML's JP query is ステラぱれぼだ, but the JP posts actually use
 # ステラぱれーど！ (long-vowel mark) -- the OPML query matches nothing.
 # Hunt JP with the posts' real series name; flagged in the run report.
-QUERIES = {'EN': 'Stella Odyssey', 'JP': 'ステラぱれーど', 'KR': '스텔라 퍼레이드'}
+from shared.config import load_flags
+
+_FLAGS = load_flags('posts')
+
+QUERIES = _FLAGS['odyssey_queries']
 MAX_PAGES = 40
 
 

@@ -15,13 +15,17 @@ import re, sys, os
 
 from shared.common import api_get, save_json  # noqa: E402
 
-PAGE = 'Social Media Posts'
-ACCOUNT_LANG = {'StellaSoraEN': 'EN', 'StellaSoraJP': 'JP', 'StellaSoraKR': 'KR'}
-SECTION_SERIES = {
-    'Client Observation Report': 'Client Observation Report',
-    "Misti's Investigation Journal": "Misti's Investigation Journal",
-    'Official Manga': None,
-}
+from shared.config import load_flags
+
+_COMMON = load_flags('common')
+
+_FLAGS = load_flags('posts')
+
+PAGE = _FLAGS['smp_page']
+from shared.common import ACCOUNTS
+
+ACCOUNT_LANG = {account: lang for lang, account in ACCOUNTS.items() if account}
+SECTION_SERIES = _FLAGS['section_series']
 
 
 def fetch_wikitext(title):
@@ -121,11 +125,11 @@ def parse_section_rows(section, text):
 def fetch_files(names):
     out = {}
     info = {}
-    for i in range(0, len(names), 50):
-        chunk = names[i:i + 50]
+    for i in range(0, len(names), _COMMON['wiki_batch_size']):
+        chunk = names[i:i + _COMMON['wiki_batch_size']]
         titles = '|'.join('File:' + n for n in chunk)
         r = api_get({'action': 'query', 'prop': 'categories|imageinfo',
-                     'titles': titles, 'cllimit': '500',
+                     'titles': titles, 'cllimit': str(_COMMON['wiki_list_limit']),
                      'iiprop': 'url|size|mime'})
         for page in r['query']['pages']:
             name = page['title'][len('File:'):].replace('_', ' ')

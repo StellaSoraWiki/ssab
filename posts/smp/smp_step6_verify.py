@@ -16,8 +16,11 @@ import os, sys
 from shared.common import api_get, load_json  # noqa: E402
 from posts.smp.smp_step1_inventory import fetch_wikitext, parse_section_rows, split_sections  # noqa: E402
 
-SERIES_ORDER = ['Trekker Tidbits', 'Nova Manga', 'Nova Doodles',
-                'Client Observation Report', "Misti's Investigation Journal"]
+from shared.config import load_flags
+
+_FLAGS = load_flags('posts')
+
+SERIES_ORDER = _FLAGS['smp_series_order']
 
 
 def live_text(title):

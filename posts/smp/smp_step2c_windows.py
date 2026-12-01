@@ -1,7 +1,6 @@
-"""SMP step 2c: deepen the 2025 post pools with windowed searches.
+"""SMP step 2c: deepen historical post pools with windowed searches.
 
-The profile timelines cap out around Jan-May 2026 and the unwindowed
-searches are lossy, so the months before that are filled in with
+To fill gaps left by timeline and unwindowed searches, use
 monthly since:/until: search slices per series term and account.
 Merges everything found into data/smp_posts_windows_<LANG>.json
 (checkpointed; safe to re-run). A slice whose first page cannot be
@@ -18,57 +17,29 @@ from shared import common as posts_common  # noqa: E402
 from shared.common import ACCOUNTS, DATA, PACCHI, curl_bytes  # noqa: E402
 from posts.odyssey.step2_hunt import parse_items  # noqa: E402
 
-MAX_PAGES = 30
+from shared.config import load_flags
+
+_FLAGS = load_flags('posts')
+
+MAX_PAGES = _FLAGS['smp_window_pages']
 
 
 def fetch_page(url):
     """Light fetch: 3 attempts, modest backoff; '' on failure."""
     raw = ''
-    for i in range(3):
+    for i in range(_FLAGS['window_fetch_attempts']):
         try:
             raw = curl_bytes(url).decode('utf-8', 'replace')
         except RuntimeError:
-            time.sleep(10 * (i + 1))
+            time.sleep(_FLAGS['window_transport_backoff_seconds'] * (i + 1))
             continue
         if 'timeline-item' in raw or 'show-more' in raw:
             return raw
-        time.sleep(5 * (i + 1))
+        time.sleep(_FLAGS['window_empty_backoff_seconds'] * (i + 1))
     return raw
 
 
-def months(y0, m0, y1, m1):
-    y, m = y0, m0
-    while (y, m) <= (y1, m1):
-        since = f'{y:04d}-{m:02d}-01'
-        ny, nm = (y + 1, 1) if m == 12 else (y, m + 1)
-        yield since, f'{ny:04d}-{nm:02d}-01'
-        y, m = ny, nm
-
-
-SLICES = []
-for s, u in months(2024, 12, 2026, 4):
-    SLICES.append(('JP', '4コマ漫画', s, u))
-for s, u in months(2025, 1, 2026, 4):
-    SLICES.append(('JP', 'ゆるソラ', s, u))
-for s, u in months(2025, 10, 2026, 1):
-    SLICES.append(('JP', 'ミスティの調査日記', s, u))
-for s, u in months(2024, 12, 2025, 7):
-    SLICES.append(('JP', '紹介漫画', s, u))
-SLICES.append(('JP', '派遣', '2025-09-01', '2025-11-01'))
-SLICES.append(('JP', '報告書', '2025-09-01', '2025-11-01'))
-for s, u in months(2025, 4, 2025, 12):
-    SLICES.append(('KR', '노바 낙서장', s, u))
-for s, u in months(2024, 12, 2025, 10):
-    SLICES.append(('KR', '여행가 낙서장', s, u))
-for s, u in months(2025, 10, 2026, 1):
-    SLICES.append(('KR', '미스티의 취재 일기', s, u))
-SLICES.append(('KR', '관찰 보고서', '2025-09-01', '2025-10-01'))
-SLICES.append(('KR', '관찰 보고서', '2025-10-01', '2025-11-01'))
-for s, u in months(2025, 4, 2025, 12):
-    SLICES.append(('EN', 'Nova Manga', s, u))
-    SLICES.append(('EN', 'Nova Doodles', s, u))
-for s, u in months(2025, 10, 2026, 1):
-    SLICES.append(('EN', "Misti's Investigation Journal", s, u))
+SLICES = _FLAGS['smp_window_queries']
 
 
 def hunt_slice(lang, term, since, until):
@@ -91,7 +62,7 @@ def hunt_slice(lang, term, since, until):
         if not m or not items:
             break
         url = urllib.parse.urljoin(url, html_mod.unescape(m.group(1)))
-        time.sleep(1)
+        time.sleep(_FLAGS['page_spacing_seconds'])
     return posts
 
 

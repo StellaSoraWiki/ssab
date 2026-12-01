@@ -5,6 +5,11 @@ binary owns a SQLite store of 64×64 RGB perceptual signatures for
 **all** images in the Stella Sora pipelines; Python keeps
 orchestration and wiki work and calls this for matching.
 
+This README describes the matcher as it exists today. The refactor
+brief at the repository root (`2026-11-30-dec2-handoff-refactor.md`)
+is the authority for planned work; where the two conflict, the brief
+wins.
+
 ## Toolchain
 
 Go was not installed on this machine. Go 1.23.4 (linux/amd64) was
@@ -14,7 +19,7 @@ installed into the workspace so it survives VM replacements:
 
 Rebuild:
 
-    cd /path/to/stella-sora-posts/tools/sigmatch
+    cd /path/to/ssab/tools/sigmatch
     PATH=/path/to/tools/go/bin:$PATH GOPATH=/path/to/tools/gopath \
     GOCACHE=/path/to/tools/gocache CGO_ENABLED=1 go build -o sigmatch .
 
@@ -22,7 +27,7 @@ Dependencies: github.com/mattn/go-sqlite3 (cgo), golang.org/x/image.
 
 ## Store
 
-`/path/to/stella-sora-posts/data/signatures.db` (SQLite, WAL).
+`/path/to/ssab/data/signatures.db` (SQLite, WAL).
 Per image: 64×64 RGB signature blob, 64×64 grayscale blob, an 8×8
 grayscale block-average stored for narrowing, mean-luminance index
 column, and metadata (corpus, post/file id, image index, kind,

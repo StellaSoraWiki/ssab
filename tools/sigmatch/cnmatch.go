@@ -22,19 +22,10 @@ import (
 	"fmt"
 	"math"
 	"os"
-	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
 )
-
-var cnHeaderSeries = map[string]string{
-	"旅人涂鸦":       "Trekker Tidbits",
-	"诺瓦涂鸦":       "NOVA",
-	"雾语的调查日记": "Misti's Investigation Journal",
-	"星塔巡游":       "Stella Odyssey",
-	"客户观察报告":     "Client Observation Report",
-}
 
 var headerRe = regexp.MustCompile(`✧\s*([^丨|]+?)\s*[丨|]`)
 var opusRe = regexp.MustCompile(`opus/(\d+)`)
@@ -47,7 +38,7 @@ func cnHeader(text string) (string, string, bool) {
 	for _, ln := range lines {
 		if m := headerRe.FindStringSubmatch(ln); m != nil {
 			name := strings.TrimSpace(m[1])
-			if s, ok := cnHeaderSeries[name]; ok {
+			if s, ok := postsConfig.CNHeaderSeries[name]; ok {
 				return name, s, true
 			}
 			return name, "OTHER:" + name, true
@@ -98,7 +89,7 @@ func cmdCNMatch(args []string) error {
 }
 
 func loadJSONFile(name string, v any) error {
-	data, err := os.ReadFile(filepath.Join(postsDir, "data", name))
+	data, err := os.ReadFile(dataPath(name))
 	if err != nil {
 		return err
 	}
@@ -248,7 +239,7 @@ func cnMatch(db *sql.DB) error {
 	}
 	fmt.Printf("cn work list: %d rows\n", len(work))
 
-	const windowMs = 72 * 3600 * 1000
+	windowMs := int64(postsConfig.Match.WindowHours * 3600 * 1000)
 	var rowsOut []map[string]any
 	var exceptions []map[string]any
 
@@ -378,15 +369,15 @@ func cnMatch(db *sql.DB) error {
 				entry := cnCand{p: ap, dist: d, imgIx: bi, delta: (ap.TSms - enTS) / 1000}
 				rec["candidates"] = candRecs([]cnCand{entry}, 3)
 				var shifted *float64
-				verified := d <= 30
-				if !verified && d <= 45 {
+				verified := d <= postsConfig.Match.MediumDistance
+				if !verified && d <= postsConfig.Match.RescueDistance {
 					sd := shiftedTo(ref, ap)
 					shifted = &sd
-					verified = sd <= 38
+					verified = sd <= postsConfig.Match.ShiftedDistance
 				}
 				if verified {
 					conf := "medium"
-					if d <= 20 {
+					if d <= postsConfig.Match.HighDistance {
 						conf = "high"
 					}
 					fillCN(entry, conf, "table link, image-verified", shifted)
@@ -406,7 +397,7 @@ func cnMatch(db *sql.DB) error {
 					}
 					alt := candList(ref, enTS, window)
 					rec["fallback_candidates"] = candRecs(alt, 3)
-					if len(alt) > 0 && alt[0].dist <= 20 {
+					if len(alt) > 0 && alt[0].dist <= postsConfig.Match.HighDistance {
 						notes = append(notes, fmt.Sprintf(
 							"strong alternative in window: %s distance %.3f (image index %d)",
 							alt[0].p.ID, alt[0].dist, alt[0].imgIx))
@@ -461,23 +452,23 @@ func cnMatch(db *sql.DB) error {
 					margin = &m
 				}
 				switch {
-				case best.dist > 30:
-					if abs64(best.delta) <= 10800 && best.dist <= 45 &&
+				case best.dist > postsConfig.Match.MediumDistance:
+					if abs64(best.delta) <= postsConfig.Match.RescueSeconds && best.dist <= postsConfig.Match.RescueDistance &&
 						(second == nil || *second >= best.dist+8) {
 						sd := shiftedTo(ref, best.p)
-						if sd <= 38 {
+						if sd <= postsConfig.Match.ShiftedDistance {
 							wStatus, chosen, wHow = "matched", &best, "simultaneity rescue"
 							rescueShift = &sd
 						}
 					}
 					if wStatus != "matched" {
 						wStatus = "rejected"
-						wHow = fmt.Sprintf("best candidate %s distance %.3f (> 30)", best.p.ID, best.dist)
+						wHow = fmt.Sprintf("best candidate %s distance %.3f (> %g)", best.p.ID, best.dist, postsConfig.Match.MediumDistance)
 					}
-				case margin != nil && *margin < 3 && best.dist > 20:
+				case margin != nil && *margin < postsConfig.Match.Margin && best.dist > postsConfig.Match.HighDistance:
 					wStatus = "ambiguous"
 					wHow = fmt.Sprintf("best %s distance %.3f, margin %.3f", best.p.ID, best.dist, *margin)
-				case best.dist <= 20 && (margin == nil || *margin >= 3):
+				case best.dist <= postsConfig.Match.HighDistance && (margin == nil || *margin >= postsConfig.Match.Margin):
 					wStatus, chosen, wHow = "matched", &best, "pool match (high)"
 				default:
 					wStatus, chosen, wHow = "matched", &best, "pool match (medium)"
@@ -485,7 +476,7 @@ func cnMatch(db *sql.DB) error {
 			}
 			blocked := false
 			if wStatus == "matched" && incompatBest != nil &&
-				incompatBest.dist <= 20 && incompatBest.dist <= chosen.dist {
+				incompatBest.dist <= postsConfig.Match.HighDistance && incompatBest.dist <= chosen.dist {
 				status = "ambiguous"
 				blocked = true
 				note := fmt.Sprintf("header-incompatible candidate %s (%s) distance %.3f rivals the series match",
@@ -500,7 +491,7 @@ func cnMatch(db *sql.DB) error {
 				}
 				fillCN(*chosen, conf, wHow, rescueShift)
 				status = "matched"
-				if incompatBest != nil && incompatBest.dist <= 30 {
+				if incompatBest != nil && incompatBest.dist <= postsConfig.Match.MediumDistance {
 					notes = append(notes, fmt.Sprintf(
 						"note: header-incompatible candidate %s (%s) at distance %.3f was passed over",
 						incompatBest.p.ID, incompatBest.p.HeaderSeries, incompatBest.dist))
@@ -530,17 +521,17 @@ func cnMatch(db *sql.DB) error {
 						margin = &m
 					}
 					switch {
-					case b.dist <= 20 && (margin == nil || *margin >= 8):
+					case b.dist <= postsConfig.Match.HighDistance && (margin == nil || *margin >= postsConfig.Match.RescueMargin):
 						fillCN(b, "high", "extended window (image-verified, series header agrees)", nil)
 						fbMatched = true
-					case b.dist <= 45 && (margin == nil || *margin >= 8):
+					case b.dist <= postsConfig.Match.RescueDistance && (margin == nil || *margin >= postsConfig.Match.RescueMargin):
 						sd := shiftedTo(ref, b.p)
-						if sd <= 38 {
+						if sd <= postsConfig.Match.ShiftedDistance {
 							fillCN(b, "high", "extended window + shifted-grayscale rescue (no time constraint)", &sd)
 							fbMatched = true
 						}
 					}
-					if !fbMatched && b.dist <= 30 && (margin == nil || *margin < 8) {
+					if !fbMatched && b.dist <= postsConfig.Match.MediumDistance && (margin == nil || *margin < postsConfig.Match.RescueMargin) {
 						status = "ambiguous"
 						note := fmt.Sprintf("fallback best %s distance %.3f, margin %v", b.p.ID, b.dist, ptrOrNil(margin))
 						notes = append(notes, note)
@@ -589,9 +580,9 @@ func cnMatch(db *sql.DB) error {
 		return err
 	}
 	// preserve the Python prep's partial file before overwriting
-	_ = os.WriteFile(filepath.Join(postsDir, "data", "cn_match_prep_partial.json"),
-		mustRead(filepath.Join(postsDir, "data", "cn_match.json")), 0o664)
-	if err := os.WriteFile(filepath.Join(postsDir, "data", "cn_match.json"), data, 0o664); err != nil {
+	_ = os.WriteFile(dataPath("cn_match_prep_partial.json"),
+		mustRead(dataPath("cn_match.json")), 0o664)
+	if err := os.WriteFile(dataPath("cn_match.json"), data, 0o664); err != nil {
 		return err
 	}
 	counts := map[string]int{}

@@ -1,0 +1,30 @@
+# Enable or disable each operation.
+switches:
+  # Allow the ingest command to build the signature store.
+  ingest: true
+  # Allow the match command to find similar images.
+  match: true
+  # Allow the cnmatch command to compare Chinese posts.
+  cnmatch: true
+  # Allow the validate command to compare scores against stored verdicts.
+  validate: true
+  # Allow the hash command to generate image signatures.
+  hash: true
+  # Allow the stats command to report signature store counts.
+  stats: true
+# Maximum attempts to download an image during ingestion.
+ingest_attempts: 3
+# Number of workers that process images during ingestion.
+workers: 8
+# Maximum matches to include in a result.
+result_limit: 5
+# Maximum candidates to score after the first comparison.
+prefilter_limit: 200
+# Number of frames to sample from an animated image.
+gif_frames: 8
+# Maximum milliseconds to wait for a SQLite lock.
+busy_timeout_ms: 30000
+# Maximum allowed difference between standard validation scores.
+validation_drift: 1.0
+# Maximum allowed difference between shifted validation scores.
+shifted_validation_drift: 2.0

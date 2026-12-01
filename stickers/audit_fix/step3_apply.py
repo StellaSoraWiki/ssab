@@ -8,19 +8,25 @@ no longer match the plan's "old" text / source titles and are skipped.
 import json, sys, os
 os.chdir('.')
 from shared.common import load_summaries, WORK
-import pywikibot
+from shared.common import login_wiki, wiki_client
+from shared.config import load_flags
 
 SUMMARY_FOR_KIND = {'template': 'file_add_template', 'categories': 'file_add_categories',
                     'both': 'file_add_template_and_categories'}
 
 def main():
+    if not load_flags('stickers')['switches']['audit_apply']:
+        return
+    if '--dry-run' in sys.argv or not load_flags('posts')['switches']['wiki_writes']:
+        print('step3: dry run, nothing applied')
+        return
     summaries = load_summaries()
     plan = json.load(open(f'{WORK}/plan.json'))
-    site = pywikibot.Site('en', 'stellasora')
-    site.login()
+    site = wiki_client().Site()
+    login_wiki(site)
     done = {'creates': 0, 'moves': 0, 'edits': 0, 'skipped': 0}
     for c in plan['category_creates']:
-        page = pywikibot.Page(site, c['title'])
+        page = wiki_client().Page(site, c['title'])
         if page.exists():
             done['skipped'] += 1
             continue
@@ -28,15 +34,15 @@ def main():
         page.save(summary=summaries['category_create_pack'])
         done['creates'] += 1
     for mv in plan['moves']:
-        src = pywikibot.FilePage(site, mv['from'])
-        dst = pywikibot.FilePage(site, mv['to'])
+        src = wiki_client().FilePage(site, mv['from'])
+        dst = wiki_client().FilePage(site, mv['to'])
         if not src.exists() or dst.exists():
             done['skipped'] += 1
             continue
         src.move(mv['to'], reason=summaries['file_move_rename'], noredirect=False)
         done['moves'] += 1
     for e in plan['edits']:
-        page = pywikibot.FilePage(site, e['post_move_title'])
+        page = wiki_client().FilePage(site, e['post_move_title'])
         if not page.exists() or (page.text or '') == e['new']:
             done['skipped'] += 1
             continue

@@ -13,17 +13,24 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 	"time"
 )
 
-func dbPath() string { return filepath.Join(postsDir, "data", "signatures.db") }
+func dbPath() string { return envOr("SSAB_SIGNATURE_DB", dataPath("signatures.db")) }
 
 func main() {
 	if len(os.Args) < 2 {
 		usage()
 		os.Exit(2)
+	}
+	if err := loadConfig(); err != nil {
+		fmt.Fprintln(os.Stderr, "sigmatch:", err)
+		os.Exit(1)
+	}
+	if enabled, known := matcherConfig.Switches[os.Args[1]]; known && !enabled {
+		fmt.Fprintln(os.Stderr, "sigmatch:", os.Args[1], "is disabled")
+		os.Exit(1)
 	}
 	var err error
 	switch os.Args[1] {
@@ -62,7 +69,7 @@ func main() {
 func usage() {
 	fmt.Fprintln(os.Stderr, `usage:
   sigmatch ingest [--posts] [--wiki] [--stickers] [--workers N]   (default: all)
-  sigmatch match (--image PATH | --post POST_ID [--index N]) [--corpus X-JP] [--around TS_MS] [--window-h 72] [--limit 5]
+  sigmatch match (--image PATH | --post POST_ID [--index N]) [--corpus CORPUS] [--around TS_MS] [--window-h HOURS] [--limit N]
   sigmatch validate
   sigmatch cnmatch        (full CN match -> data/cn_match.json; requires validation to have passed)
   sigmatch stats`)
@@ -94,8 +101,11 @@ func cmdIngest(args []string) error {
 	posts := fs.Bool("posts", false, "post pools only")
 	wiki := fs.Bool("wiki", false, "wiki preview files only")
 	stickers := fs.Bool("stickers", false, "sticker sets only")
-	workers := fs.Int("workers", 8, "download/hash workers")
+	workers := fs.Int("workers", matcherConfig.Workers, "download/hash workers")
 	fs.Parse(args)
+	if *workers < 1 {
+		return fmt.Errorf("workers must be positive")
+	}
 	all := !*posts && !*wiki && !*stickers
 	db, err := openStore()
 	if err != nil {
@@ -127,8 +137,8 @@ func cmdMatch(args []string) error {
 	index := fs.Int("index", 0, "image index for --post")
 	corpus := fs.String("corpus", "", "candidate corpus filter")
 	around := fs.Int64("around", 0, "reference timestamp ms (window centre)")
-	windowH := fs.Float64("window-h", 72, "window half-width in hours")
-	limit := fs.Int("limit", 5, "candidates to return")
+	windowH := fs.Float64("window-h", postsConfig.Match.WindowHours, "window half-width in hours")
+	limit := fs.Int("limit", matcherConfig.ResultLimit, "candidates to return")
 	fs.Parse(args)
 	db, err := openStore()
 	if err != nil {

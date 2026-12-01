@@ -40,7 +40,12 @@ from shared.common import (ACCOUNTS, PACCHI, curl_bytes, curl_cached,  # noqa: E
                           snowflake_ms)
 from posts.odyssey.step2_hunt import content_to_text  # noqa: E402
 
-WINDOW_MS = 72 * 3600 * 1000
+from shared.config import load_flags
+
+_FLAGS = load_flags('posts')
+_MATCH = _FLAGS['match']
+WINDOW_MS = _MATCH['window_hours'] * 3600 * 1000
+_SIGNATURE_SIZE = _MATCH['signature_size']
 SERIES_NAMES = ('Trekker Tidbits', 'Nova Manga', 'Nova Doodles')
 
 
@@ -73,7 +78,7 @@ def fetch_post_direct(account, pid):
     """Fetch one post (text, images, videos) from its pacchi post page,
     retrying until the main tweet's attachments show up."""
     text, images, videos = '', [], []
-    for _ in range(4):
+    for _ in range(_FLAGS['direct_attempts']):
         raw = curl_bytes(f'{PACCHI}/{account}/status/{pid}').decode('utf-8', 'replace')
         start = raw.find('main-tweet')
         seg = raw[start:] if start >= 0 else raw
@@ -90,7 +95,7 @@ def fetch_post_direct(account, pid):
                       re.findall(r'<source src="([^"]+)"', block)]
         if images or videos:
             break
-        time.sleep(5)
+        time.sleep(_FLAGS['direct_retry_seconds'])
     return {'account': account, 'id': pid,
             'timestamp_ms': snowflake_ms(pid), 'date_utc': snowflake_iso(pid),
             'text': text, 'images': images, 'videos': videos,
@@ -99,7 +104,7 @@ def fetch_post_direct(account, pid):
 
 # ------------------------------------------------------------ signatures
 def signature(path):
-    return Image.open(path).convert('RGB').resize((64, 64)).tobytes()
+    return Image.open(path).convert('RGB').resize((_SIGNATURE_SIZE, _SIGNATURE_SIZE)).tobytes()
 
 
 def distance(a, b):
@@ -110,23 +115,23 @@ def argmin(vals):
     return min(range(len(vals)), key=lambda i: vals[i])
 
 
-def shifted_gray_distance(path_a, path_b, max_shift=5):
+def shifted_gray_distance(path_a, path_b, max_shift=_MATCH['maximum_shift']):
     """Geometry-tolerant comparison: min mean abs diff of the 64x64
     grayscale images over small shifts. The JP (and some KR) Nova Manga
     pages are recomposed at a different aspect ratio, so the plain RGB
     signature scores 30-40 for the SAME artwork. Calibrated on
     confirmed pairs: same artwork 22-35, different episodes >= 43."""
-    a = Image.open(path_a).convert('L').resize((64, 64))
-    b = Image.open(path_b).convert('L').resize((64, 64))
+    a = Image.open(path_a).convert('L').resize((_SIGNATURE_SIZE, _SIGNATURE_SIZE))
+    b = Image.open(path_b).convert('L').resize((_SIGNATURE_SIZE, _SIGNATURE_SIZE))
     pa, pb = a.load(), b.load()
     best = None
     for dx in range(-max_shift, max_shift + 1):
         for dy in range(-max_shift, max_shift + 1):
             tot, n = 0, 0
-            for y in range(64):
-                for x in range(64):
+            for y in range(_SIGNATURE_SIZE):
+                for x in range(_SIGNATURE_SIZE):
                     x2, y2 = x + dx, y + dy
-                    if 0 <= x2 < 64 and 0 <= y2 < 64:
+                    if 0 <= x2 < _SIGNATURE_SIZE and 0 <= y2 < _SIGNATURE_SIZE:
                         tot += abs(pa[x, y] - pb[x2, y2])
                         n += 1
             d = tot / n
@@ -148,10 +153,11 @@ def image_sig(url):
 
 def frame_signature(video_path, tag):
     """Signature of a video frame ~1s in (poster frame fallback)."""
-    out = f'./cache/frame_{tag}.png'
+    posts_common.CACHE.mkdir(parents=True, exist_ok=True)
+    out = posts_common.CACHE / f'frame_{tag}.png'
     if not os.path.exists(out):
         r = subprocess.run(['ffmpeg', '-y', '-loglevel', 'error',
-                            '-ss', '1', '-i', video_path,
+                            '-ss', str(_FLAGS['frame_offset_seconds']), '-i', video_path,
                             '-frames:v', '1', out], capture_output=True)
         if r.returncode != 0 or not os.path.exists(out):
             r = subprocess.run(['ffmpeg', '-y', '-loglevel', 'error',
@@ -370,7 +376,7 @@ def main():
                             for u in p['images'])
                 scored.append((d, p))
             scored.sort(key=lambda x: x[0])
-            if scored and scored[0][0] <= 30:
+            if scored and scored[0][0] <= _MATCH['medium_distance']:
                 en_post = scored[0][1]
                 en_source = (f'found in timeline by title + image '
                              f'(distance {scored[0][0]})')
@@ -399,7 +405,7 @@ def main():
             if cp['images']:
                 cd = min(distance(wiki_sig, image_sig(u))
                          for u in cp['images'])
-                if cd <= 10:
+                if cd <= _MATCH['identical_distance']:
                     exceptions.append({
                         'row_id': rid, 'kind': 'table_link',
                         'detail': f"table EN link {en_post['id']} is not "
@@ -423,7 +429,7 @@ def main():
             en_entry['image_url'] = en_post['images'][bi]
             en_entry['distance'] = dists[bi]
             en_entry['all_distances'] = dists
-            if dists[bi] > 10:
+            if dists[bi] > _MATCH['identical_distance']:
                 exceptions.append({
                     'row_id': rid, 'kind': 'en_image',
                     'detail': f'EN post image distance to wiki file is '
@@ -495,7 +501,7 @@ def main():
                 if ep is None:
                     ep = fetch_post_direct(ACCOUNTS[lang], ev['post_id'])
                 d, extra = score_candidate(ep)
-                if d is not None and d <= 30:
+                if d is not None and d <= _MATCH['medium_distance']:
                     chosen, conf, how = ep, 'high', 'wiki-file citation'
                     chosen_extra = extra
                     ev_file, ev_dist = ev['file'], d
@@ -512,7 +518,7 @@ def main():
                 if tp is None:
                     tp = fetch_post_direct(ACCOUNTS[lang], table_id)
                 d, extra = score_candidate(tp)
-                if d is not None and d <= 30:
+                if d is not None and d <= _MATCH['medium_distance']:
                     chosen, conf, how = tp, 'high', 'table link, image-verified'
                     chosen_extra = extra
                 else:
@@ -521,7 +527,7 @@ def main():
                         'detail': f'table {lang} link {table_id} fails image '
                                   f'verification (distance {d}); falling '
                                   f'back to pool match'})
-                    if pool_cands and pool_cands[0]['distance'] <= 20:
+                    if pool_cands and pool_cands[0]['distance'] <= _MATCH['high_distance']:
                         chosen = pool_cands[0]['post']
                         chosen_extra = pool_cands[0]['extra']
                         conf, how = 'high', 'pool match (table link rejected)'
@@ -530,7 +536,7 @@ def main():
                 second = pool_cands[1]['distance'] if len(pool_cands) > 1 else None
                 margin = (second - best['distance']
                           if second is not None else None)
-                if best['distance'] > 30:
+                if best['distance'] > _MATCH['medium_distance']:
                     # Simultaneity rescue: the sister accounts post
                     # within seconds of EN; if the best candidate is
                     # near-simultaneous, clearly ahead of the runner-up,
@@ -538,10 +544,10 @@ def main():
                     # counterpart whose page geometry differs (JP/KR
                     # Nova Manga recomposition).
                     if (not is_video and local is not None
-                            and abs(best['delta_seconds']) <= 10800
-                            and best['distance'] <= 45
+                            and abs(best['delta_seconds']) <= _MATCH['rescue_seconds']
+                            and best['distance'] <= _MATCH['rescue_distance']
                             and (second is None
-                                 or second >= best['distance'] + 8)):
+                                 or second >= best['distance'] + _MATCH['rescue_margin'])):
                         sd = min(
                             shifted_gray_distance(
                                 local,
@@ -549,7 +555,7 @@ def main():
                                     u, 'img_' + u.split('/')[-1]
                                     .split('?')[0]))
                             for u in best['post']['images'])
-                        if sd <= 38:
+                        if sd <= _MATCH['shifted_distance']:
                             chosen, conf, how = (
                                 best['post'], 'high',
                                 'simultaneity rescue (geometry-tolerant '
@@ -563,14 +569,14 @@ def main():
                             'detail': f"best {lang} candidate "
                                       f"{best['post_id']} distance "
                                       f"{best['distance']} (> 30)"})
-                elif margin is not None and margin < 3:
+                elif margin is not None and margin < _MATCH['margin']:
                     conf = 'ambiguous'
                     exceptions.append({
                         'row_id': rid, 'kind': f'{lang.lower()}_match',
                         'detail': f'{lang} match ambiguous: best '
                                   f"{best['post_id']} distance "
                                   f"{best['distance']}, margin {margin}"})
-                elif best['distance'] <= 20 and (margin is None or margin >= 3):
+                elif best['distance'] <= _MATCH['high_distance'] and (margin is None or margin >= _MATCH['margin']):
                     chosen, conf, how = best['post'], 'high', 'pool match'
                     chosen_extra = best['extra']
                 else:

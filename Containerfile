@@ -8,11 +8,12 @@ RUN CGO_ENABLED=1 go build -o /out/sigmatch .
 
 FROM python:3.15-slim
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
-RUN apt-get update && apt-get install -y --no-install-recommends curl git git-lfs && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends curl ffmpeg git git-lfs && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY pyproject.toml uv.lock .python-version ./
-RUN uv sync --frozen --no-dev
+RUN uv sync --frozen --no-dev --no-install-project
 COPY . .
+RUN uv sync --frozen --no-dev
 COPY --from=gobuild /out/sigmatch tools/sigmatch/sigmatch
 ENV PYWIKIBOT_DIR=/app
 CMD ["sleep", "infinity"]

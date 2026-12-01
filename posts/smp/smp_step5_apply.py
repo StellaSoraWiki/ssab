@@ -22,13 +22,17 @@ import os, sys, time
 os.chdir('.')
 from shared.common import load_summaries, api_get  # noqa: E402
 from shared.common import load_json, curl_cached  # noqa: E402
-import pywikibot  # noqa: E402
+from shared.common import login_wiki, wiki_client
+from shared.config import load_flags
 
 WORK = '.'
 LOG_PATH = os.path.join(WORK, 'smp-apply.log')
-DRY = '--dry-run' in sys.argv
-SERIES_ORDER = ['Trekker Tidbits', 'Nova Manga', 'Nova Doodles',
-                'Client Observation Report', "Misti's Investigation Journal"]
+
+_COMMON = load_flags('common')
+
+_FLAGS = load_flags('posts')
+DRY = '--dry-run' in sys.argv or not _FLAGS['switches']['wiki_writes']
+SERIES_ORDER = _FLAGS['smp_series_order']
 ONLY = None
 if '--series' in sys.argv:
     i = sys.argv.index('--series')
@@ -38,7 +42,7 @@ REQUIRED_KEYS = ('file_move_series', 'post_upload',
                  'post_add_template_and_source',
                  'file_add_template_and_categories', 'file_add_categories',
                  'page_add_links', 'page_fix_link')
-MOVE_PAUSE = 8.0  # seconds between moves: stays under the 8/min cap
+MOVE_PAUSE = _FLAGS['smp_move_pause_seconds']
 
 _log_fh = open(LOG_PATH, 'a', encoding='utf-8')
 
@@ -133,9 +137,9 @@ def main():
     rows_by_id = {r['row_id']: r for r in load_json('smp_rows.json')}
     log('=== smp step5 apply start (dry-run=%s) ===' % DRY)
 
-    site = pywikibot.Site('en', 'stellasora')
+    site = wiki_client().Site()
     if not DRY:
-        site.login()
+        login_wiki(site)
     results = {'moves': [], 'en_edits': [], 'standardized': [],
                'uploads': [], 'fills': [], 'fixes': [], 'problems': []}
 
@@ -190,8 +194,8 @@ def main():
                 time.sleep(MOVE_PAUSE)
             first_move = False
             try:
-                src = pywikibot.FilePage(site, mv['from'])
-                dst = pywikibot.FilePage(site, mv['to'])
+                src = wiki_client().FilePage(site, mv['from'])
+                dst = wiki_client().FilePage(site, mv['to'])
                 if src.exists() and not dst.exists():
                     src.move('File:' + mv['to'],
                              reason=summaries['file_move_series'],
@@ -229,7 +233,7 @@ def main():
                 results['en_edits'].append((tag, 'would-edit'))
                 continue
             try:
-                page = pywikibot.FilePage(site, e['file'])
+                page = wiki_client().FilePage(site, e['file'])
                 page.text = e['planned_text']
                 page.save(summary=summaries[e['summary_key']])
                 log('DONE ' + tag)
@@ -258,7 +262,7 @@ def main():
                 results['standardized'].append((tag, 'would-edit'))
                 continue
             try:
-                page = pywikibot.FilePage(site, e['file'])
+                page = wiki_client().FilePage(site, e['file'])
                 page.text = e['planned_text']
                 page.save(summary=summaries[e['summary_key']])
                 log('DONE ' + tag)
@@ -290,7 +294,7 @@ def main():
                 path = curl_cached(u['source_media'], name)
                 size = os.path.getsize(path)
                 assert size > 0, 'empty download'
-                page = pywikibot.FilePage(site, name)
+                page = wiki_client().FilePage(site, name)
                 page.upload(path, comment=summaries['post_upload'],
                             text=u['planned_text'], ignore_warnings=True)
                 log('DONE %s (%d bytes)' % (tag, size))
@@ -331,7 +335,7 @@ def main():
                     (tag, 'would-edit'))
                 return
             try:
-                page = pywikibot.Page(site, 'Social Media Posts')
+                page = wiki_client().Page(site, _FLAGS['smp_page'])
                 fresh = page.text
                 if fresh.count(old_chunk) != 1:
                     problem(tag, 'row chunk not unique in fresh page text')
@@ -390,9 +394,9 @@ def main():
         if not DRY and touched:
             titles = list(dict.fromkeys(touched))
             try:
-                for j in range(0, len(titles), 50):
+                for j in range(0, len(titles), _COMMON['wiki_batch_size']):
                     req = site.simple_request(
-                        action='purge', titles='|'.join(titles[j:j + 50]))
+                        action='purge', titles='|'.join(titles[j:j + _COMMON['wiki_batch_size']]))
                     req.submit()
                 log(f'purged {len(titles)} titles for {series} (batched)')
             except Exception as ex:

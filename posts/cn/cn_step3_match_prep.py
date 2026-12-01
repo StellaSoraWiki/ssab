@@ -28,30 +28,27 @@ never silently overridden.
 
 Writes data/cn_match.json, checkpointed after every row.
 """
-import json, os, re, sys
+import re
 from collections import Counter, defaultdict
 
-from shared import common as posts_common  # noqa: E402
-from shared.common import load_json, save_json, curl_cached  # noqa: E402
-from shared.legacy_matcher import (signature, distance, shifted_gray_distance,  # noqa: E402
-                             image_sig, frame_signature)
+from shared.common import CACHE, DATA, load_json, save_json, curl_cached
+from shared.config import load_flags
+from shared.legacy_matcher import (distance, frame_signature, image_sig,
+                                   shifted_gray_distance)
 
-WINDOW_MS = 72 * 3600 * 1000
+_FLAGS = load_flags('posts')
+_MATCH = _FLAGS['match']
+
+WINDOW_MS = _MATCH['window_hours'] * 3600 * 1000
 OUT = 'cn_match.json'
 
-CN_HEADER_SERIES = {
-    '旅人涂鸦': 'Trekker Tidbits',
-    '诺瓦涂鸦': 'NOVA',
-    '雾语的调查日记': "Misti's Investigation Journal",
-    '星塔巡游': 'Stella Odyssey',
-    '客户观察报告': 'Client Observation Report',
-}
+CN_HEADER_SERIES = _FLAGS['cn_header_series']
 HEADER_RE = re.compile(r'✧\s*([^丨|]+?)\s*[丨|]')
 
 
 def cn_header(text):
     """(header_name, mapped_series) from the post's own first lines."""
-    for ln in (text or '').split('\n')[:3]:
+    for ln in (text or '').split('\n')[:_FLAGS['cn_header_lines']]:
         m = HEADER_RE.search(ln)
         if m:
             name = m.group(1).strip()
@@ -93,9 +90,7 @@ class Ref:
             vp = curl_cached(vurl, 'vid_' + vurl.split('/')[-1]
                              .split('?')[0])
             self.frame_sig = frame_signature(vp, 'cnref_' + en['post_id'])
-            self.path = os.path.join(
-                './cache',
-                'frame_cnref_' + en['post_id'] + '.png')
+            self.path = CACHE / f"frame_cnref_{en['post_id']}.png"
         else:
             url = en.get('image_url') or en['images'][en.get('image_index', 0)]
             self.sig = sig_of(url)
@@ -121,19 +116,22 @@ def apply_rules(ref, en_ts, cand, allow_rescue=True):
     best = cand[0]
     second = cand[1]['distance'] if len(cand) > 1 else None
     margin = (second - best['distance']) if second is not None else None
-    if best['distance'] > 30:
-        if (allow_rescue and abs(best['delta_s']) <= 10800
-                and best['distance'] <= 45
-                and (second is None or second >= best['distance'] + 8)):
+    if best['distance'] > _MATCH['medium_distance']:
+        if (allow_rescue and abs(best['delta_s']) <= _MATCH['rescue_seconds']
+                and best['distance'] <= _MATCH['rescue_distance']
+                and (second is None
+                     or second >= best['distance'] + _MATCH['rescue_margin'])):
             sd = ref.shifted_to(best['post'])
-            if sd <= 38:
+            if sd <= _MATCH['shifted_distance']:
                 return 'matched', best, 'simultaneity rescue', sd
         return 'rejected', None, (f"best candidate {best['post']['id']} "
-                                  f"distance {best['distance']} (> 30)"), None
-    if margin is not None and margin < 3 and best['distance'] > 20:
+                                  f"distance {best['distance']} (> {_MATCH['medium_distance']})"), None
+    if (margin is not None and margin < _MATCH['margin']
+            and best['distance'] > _MATCH['high_distance']):
         return 'ambiguous', None, (f"best {best['post']['id']} distance "
                                    f"{best['distance']}, margin {margin}"), None
-    if best['distance'] <= 20 and (margin is None or margin >= 3):
+    if (best['distance'] <= _MATCH['high_distance']
+            and (margin is None or margin >= _MATCH['margin'])):
         return 'matched', best, 'pool match (high)', None
     return 'matched', best, 'pool match (medium)', None
 
@@ -167,7 +165,7 @@ def main():
                      'table_cn': r.get('links', {}).get('CN')})
 
     done = {}
-    if os.path.exists(os.path.join(posts_common.DATA, OUT)):
+    if (DATA / OUT).exists():
         prev = load_json(OUT)
         done = {r['row_id']: r for r in prev.get('rows', [])
                 if r.get('status') not in (None, 'error')}
@@ -207,7 +205,7 @@ def main():
             out.sort(key=lambda c: c['distance'])
             return out
 
-        def cand_recs(cands, n=3):
+        def cand_recs(cands, n=_MATCH['reported_candidates']):
             return [{'post_id': c['post']['id'],
                      'distance': c['distance'],
                      'delta_seconds': c['delta_s'],
@@ -242,12 +240,12 @@ def main():
             entry = {'post': ap, 'distance': d, 'image_index': bi,
                      'delta_s': round((ap['timestamp_ms'] - en_ts) / 1000)}
             shifted = None
-            verified = d <= 30
-            if not verified and d <= 45:
+            verified = d <= _MATCH['medium_distance']
+            if not verified and d <= _MATCH['rescue_distance']:
                 shifted = ref.shifted_to(ap)
-                verified = shifted <= 38
+                verified = shifted <= _MATCH['shifted_distance']
             if verified:
-                conf = 'high' if d <= 20 else 'medium'
+                conf = 'high' if d <= _MATCH['high_distance'] else 'medium'
                 fill_cn(entry, conf, 'table link, image-verified', shifted)
                 rec['candidates'] = cand_recs([entry])
             else:
@@ -265,7 +263,7 @@ def main():
                           and p['id'] != anchor_id]
                 alt = cand_list(window)
                 rec['fallback_candidates'] = cand_recs(alt)
-                if alt and alt[0]['distance'] <= 20:
+                if alt and alt[0]['distance'] <= _MATCH['high_distance']:
                     rec['notes'].append(
                         f"strong alternative in window: "
                         f"{alt[0]['post']['id']} distance "
@@ -295,7 +293,7 @@ def main():
                     incompat_best = ic[0]
             status, chosen, how, shifted = apply_rules(ref, en_ts, cands)
             if (status == 'matched' and incompat_best is not None
-                    and incompat_best['distance'] <= 20
+                    and incompat_best['distance'] <= _MATCH['high_distance']
                     and incompat_best['distance'] <= chosen['distance']):
                 rec['status'] = 'ambiguous'
                 rec['notes'].append(
@@ -310,7 +308,7 @@ def main():
                 conf = ('high' if how.endswith('(high)') or how == 'simultaneity rescue'
                         else 'medium')
                 fill_cn(chosen, conf, how, shifted)
-                if incompat_best is not None and incompat_best['distance'] <= 30:
+                if incompat_best is not None and incompat_best['distance'] <= _MATCH['medium_distance']:
                     rec['notes'].append(
                         f"note: header-incompatible candidate "
                         f"{incompat_best['post']['id']} "
@@ -328,20 +326,21 @@ def main():
                     b = fc[0]
                     second = fc[1]['distance'] if len(fc) > 1 else None
                     margin = (second - b['distance']) if second is not None else None
-                    if b['distance'] <= 20 and (margin is None or margin >= 8):
+                    clear_margin = margin is None or margin >= _MATCH['rescue_margin']
+                    if b['distance'] <= _MATCH['high_distance'] and clear_margin:
                         fill_cn(b, 'high',
                                 'extended window (image-verified, '
                                 'series header agrees)')
                         fb_status = 'matched'
-                    elif b['distance'] <= 45 and (margin is None or margin >= 8):
+                    elif b['distance'] <= _MATCH['rescue_distance'] and clear_margin:
                         sd = ref.shifted_to(b['post'])
-                        if sd <= 38:
+                        if sd <= _MATCH['shifted_distance']:
                             fill_cn(b, 'high',
                                     'extended window + shifted-grayscale '
                                     'rescue (no time constraint)', sd)
                             fb_status = 'matched'
-                    if fb_status != 'matched' and b['distance'] <= 30 \
-                            and (margin is None or margin < 8):
+                    if fb_status != 'matched' and b['distance'] <= _MATCH['medium_distance'] \
+                            and (margin is None or margin < _MATCH['rescue_margin']):
                         rec['status'] = 'ambiguous'
                         rec['notes'].append(
                             f"fallback best {b['post']['id']} distance "

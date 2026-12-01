@@ -17,7 +17,7 @@ row (mirroring the EN numbering; an EN extra with no CN counterpart
 image is skipped and noted, as the KR leg did in the backdate). File
 text: "{{Sticker}}\n\n== Summary ==\nRetrieved from <opus link>" + the
 EN file's categories with the language category swapped (source line
-under a == Summary == heading, the project format rule of 2026-11-29). Images come from the
+under a == Summary == heading). Images come from the
 workspace cache (pool downloads named img_<url basename>) and every
 file's identity is verified against the Go sigmatch store
 (signatures.db) before upload -- the Python matcher is retired and is
@@ -33,19 +33,17 @@ is skipped and reported, never overwritten.
 Usage: python3 cn_step5_apply.py [--dry-run] [--verify-only]
 """
 import json, os, re, subprocess, sys, time
-os.chdir('.')
 from shared.common import BILIBILI_UA, load_summaries, api_get  # noqa: E402
-from shared.common import load_json  # noqa: E402
-import pywikibot  # noqa: E402
+from shared.common import CACHE, ROOT, load_json, save_json
+from shared.common import login_wiki, wiki_client
 
-WORK = '.'
-DATA = os.path.join(WORK, 'data')
-CACHE = os.path.join(WORK, 'cache')
-LOG_PATH = os.path.join(WORK, 'cn-apply.log')
-PLAN_PATH = os.path.join(DATA, 'cn_plan.json')
-STATE_PATH = os.path.join(DATA, 'cn_apply_state.json')
-SIGMATCH = os.path.join(WORK, 'tools', 'sigmatch', 'sigmatch')
-DRY = '--dry-run' in sys.argv
+from shared.config import load_flags
+
+LOG_PATH = 'cn-apply.log'
+PLAN_NAME = 'cn_plan.json'
+STATE_NAME = 'cn_apply_state.json'
+SIGMATCH = ROOT / 'tools' / 'sigmatch' / 'sigmatch'
+DRY = '--dry-run' in sys.argv or not load_flags('posts')['switches']['wiki_writes']
 VERIFY_ONLY = '--verify-only' in sys.argv
 REQUIRED_KEYS = ('post_upload', 'page_add_links', 'page_fix_link')
 EN_LANG_CAT = '[[Category:English images]]'
@@ -231,10 +229,9 @@ def build_plan():
                           'touched (unexpected)' % (table, cn['url'])))
 
     plan = {'uploads': uploads, 'page_edits': edits, 'notes': notes}
-    with open(PLAN_PATH, 'w', encoding='utf-8') as fh:
-        json.dump(plan, fh, indent=1, ensure_ascii=False)
+    plan_path = save_json(PLAN_NAME, plan)
     log('plan built: %d uploads, %d page edits, %d notes -> %s'
-        % (len(uploads), len(edits), len(notes), PLAN_PATH))
+        % (len(uploads), len(edits), len(notes), plan_path))
     for rid, what in notes:
         log('NOTE %s: %s' % (rid, what))
     return plan
@@ -246,7 +243,8 @@ def media_path(image_url):
     """Local path of a pool image in the workspace cache; download with
     Bilibili headers if the Go ingest did not already fetch it."""
     name = 'img_' + image_url.rsplit('/', 1)[-1]
-    dest = os.path.join(CACHE, name)
+    CACHE.mkdir(parents=True, exist_ok=True)
+    dest = str(CACHE / name)
     if os.path.exists(dest) and os.path.getsize(dest) > 0:
         return dest
     r = subprocess.run(
@@ -336,15 +334,14 @@ def rebuild_block(block, links):
 # ---------------------------------------------------------------- state
 
 def load_state():
-    if os.path.exists(STATE_PATH):
-        with open(STATE_PATH, encoding='utf-8') as fh:
-            return json.load(fh)
-    return {'uploads': {}, 'edits': {}}
+    try:
+        return load_json(STATE_NAME)
+    except FileNotFoundError:
+        return {'uploads': {}, 'edits': {}}
 
 
 def save_state(state):
-    with open(STATE_PATH, 'w', encoding='utf-8') as fh:
-        json.dump(state, fh, indent=1, ensure_ascii=False)
+    save_json(STATE_NAME, state)
 
 
 # ---------------------------------------------------------------- apply
@@ -414,7 +411,7 @@ def apply_smp_edit(site, edit, summaries, results, problem, touched):
         results['edits'].append((tag, 'would-edit'))
         return True
     try:
-        page = pywikibot.Page(site, 'Social Media Posts')
+        page = wiki_client().Page(site, 'Social Media Posts')
         fresh = page.text
         if fresh.count(old_chunk) != 1:
             problem(tag, 'row chunk not unique in fresh page text')
@@ -476,7 +473,7 @@ def apply_ody_edit(site, edit, summaries, results, problem, touched):
         results['edits'].append((tag, 'would-edit'))
         return True
     try:
-        page = pywikibot.Page(site, 'Stella Odyssey')
+        page = wiki_client().Page(site, 'Stella Odyssey')
         fresh = page.text
         if fresh.count(old_chunk) != 1:
             problem(tag, 'row chunk not unique in fresh page text')
@@ -523,7 +520,7 @@ def apply_upload(site, u, summaries, results, problem, touched):
         results['uploads'].append((tag, 'would-upload'))
         return True
     try:
-        page = pywikibot.FilePage(site, name)
+        page = wiki_client().FilePage(site, name)
         page.upload(path, comment=summaries['post_upload'],
                     text=u['planned_text'], ignore_warnings=True)
         log('DONE %s (%d bytes)' % (tag, size))
@@ -620,9 +617,9 @@ def main():
         return 0 if not results['problems'] else 2
 
     log('=== cn step5 apply start (dry-run=%s) ===' % DRY)
-    site = pywikibot.Site('en', 'stellasora')
+    site = wiki_client().Site()
     if not DRY:
-        site.login()
+        login_wiki(site)
     state = load_state()
     touched = []
 

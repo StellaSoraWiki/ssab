@@ -29,9 +29,9 @@ type candidate struct {
 }
 
 type verdict struct {
-	Confidence string  `json:"confidence"` // high|medium|ambiguous|rejected|missing
-	How        string  `json:"how"`
-	Best       float64 `json:"best,omitempty"`
+	Confidence string   `json:"confidence"` // high|medium|ambiguous|rejected|missing
+	How        string   `json:"how"`
+	Best       float64  `json:"best,omitempty"`
 	Margin     *float64 `json:"margin,omitempty"`
 	Shifted    *float64 `json:"shifted_distance,omitempty"`
 }
@@ -47,28 +47,28 @@ func judge(ref *imageRow, cands []*candidate) verdict {
 		margin = &m
 	}
 	v := verdict{Best: best.Distance, Margin: margin}
-	if best.Distance > 30 {
+	if best.Distance > postsConfig.Match.MediumDistance {
 		// simultaneity rescue
-		if best.DeltaSec != nil && abs64(*best.DeltaSec) <= 10800 &&
-			best.Distance <= 45 && (margin == nil || *margin >= 8) {
+		if best.DeltaSec != nil && abs64(*best.DeltaSec) <= postsConfig.Match.RescueSeconds &&
+			best.Distance <= postsConfig.Match.RescueDistance && (margin == nil || *margin >= postsConfig.Match.RescueMargin) {
 			sd := shiftedGrayDistance(ref.Gray64, best.row.Gray64)
 			v.Shifted = &sd
-			if sd <= 38 {
+			if sd <= postsConfig.Match.ShiftedDistance {
 				v.Confidence = "high"
 				v.How = "simultaneity rescue (geometry-tolerant image check)"
 				return v
 			}
 		}
 		v.Confidence = "rejected"
-		v.How = fmt.Sprintf("best candidate %s distance %.3f (> 30)", best.PostID, best.Distance)
+		v.How = fmt.Sprintf("best candidate %s distance %.3f (> %g)", best.PostID, best.Distance, postsConfig.Match.MediumDistance)
 		return v
 	}
-	if margin != nil && *margin < 3 {
+	if margin != nil && *margin < postsConfig.Match.Margin {
 		v.Confidence = "ambiguous"
-		v.How = fmt.Sprintf("margin %.3f < 3", *margin)
+		v.How = fmt.Sprintf("margin %.3f < %g", *margin, postsConfig.Match.Margin)
 		return v
 	}
-	if best.Distance <= 20 {
+	if best.Distance <= postsConfig.Match.HighDistance {
 		v.Confidence = "high"
 		v.How = "pool match"
 		return v
@@ -111,8 +111,8 @@ func rankCandidates(db *sql.DB, ref *imageRow, corpus string, aroundMs *int64, w
 		pool = append(pool, scored{r, distance(ref.Gray8, r.Gray8)})
 	}
 	sort.Slice(pool, func(i, j int) bool { return pool[i].g8 < pool[j].g8 })
-	if len(pool) > 200 {
-		pool = pool[:200]
+	if len(pool) > matcherConfig.PrefilterLimit {
+		pool = pool[:matcherConfig.PrefilterLimit]
 	}
 	var out []*candidate
 	for _, s := range pool {

@@ -3,8 +3,7 @@
 Another uploader already added some JP/KR versions under underscore
 names (e.g. "Nova_Manga_One_Slip_in_a_Hundred_JP.jpg",
 "Misti_Investigstion_Journal_Karin_JP.jpg" -- note the typo). Each such
-file's page cites its source post ("== Summary == Retrieved from
-https://x.com/StellaSoraXX/status/<id>"). This step enumerates those
+file's page cites its source post. This step enumerates those
 files, parses (series, title, lang) from the name, extracts the cited
 post, and maps it to the matching Social Media Posts row.
 
@@ -16,21 +15,20 @@ import re, sys, os
 
 from shared.common import api_get, load_json, save_json  # noqa: E402
 
-PREFIXES = [
-    ('Nova_Manga_', 'Nova Manga'),
-    ('Nova_Doodles_', 'Nova Doodles'),
-    ('Misti_Investigation_Journal_', "Misti's Investigation Journal"),
-    ('Misti_Investigstion_Journal_', "Misti's Investigation Journal"),
-    ('Trekker_Tidbits_', 'Trekker Tidbits'),
-    ('Client_Observation_Report_', 'Client Observation Report'),
-]
+from shared.config import load_flags
+
+_COMMON = load_flags('common')
+
+_FLAGS = load_flags('posts')
+
+PREFIXES = _FLAGS['evidence_prefixes']
 
 
 def allimages(prefix):
     out, cont = [], {}
     while True:
         p = {'action': 'query', 'list': 'allimages', 'aiprefix': prefix,
-             'ailimit': '500'}
+             'ailimit': str(_COMMON['wiki_list_limit'])}
         p.update(cont)
         r = api_get(p)
         out += [im['name'] for im in r['query']['allimages']]

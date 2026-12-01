@@ -1,0 +1,715 @@
+# Enable or disable each operation.
+switches:
+  # Run the incremental tracker.
+  tracker: true
+  # Fetch recent posts from configured searches.
+  search: true
+  # Fetch recent posts from account timelines.
+  timeline: true
+  # Fetch recent Chinese posts from Bilibili.
+  bilibili_poll: true
+  # Allow post pipelines to update the wiki.
+  wiki_writes: true
+# Maximum pages to fetch per incremental search.
+search_pages: 20
+# Maximum pages to fetch per incremental timeline poll.
+timeline_pages: 15
+# Seconds to wait between tracker page requests.
+page_spacing_seconds: 1
+# Maximum attempts to fetch an individual post.
+direct_attempts: 4
+# Seconds to wait between individual post attempts.
+direct_retry_seconds: 5
+# Seconds into a video at which to sample a frame.
+frame_offset_seconds: 1
+# Seconds to wait between Social Media Posts file moves.
+smp_move_pause_seconds: 8.0
+# Settings for matching posts across languages.
+match:
+  # Maximum time difference between candidate posts, in hours.
+  window_hours: 72
+  # Maximum image distance for a high-confidence match.
+  high_distance: 20
+  # Maximum image distance for a medium-confidence match.
+  medium_distance: 30
+  # Maximum original image distance for a rescue candidate.
+  rescue_distance: 45
+  # Maximum shifted-grayscale distance for a rescue match.
+  shifted_distance: 38
+  # Minimum lead over the next candidate for an unambiguous match.
+  margin: 3
+  # Minimum lead over the next candidate for a rescue match.
+  rescue_margin: 8
+  # Maximum time difference for a rescue match, in seconds.
+  rescue_seconds: 10800
+  # Maximum distance for images treated as identical.
+  identical_distance: 10
+  # Width and height of a full image signature, in pixels.
+  signature_size: 64
+  # Maximum pixel offset to check during shifted comparison.
+  maximum_shift: 5
+  # Maximum candidates to include in match results.
+  reported_candidates: 3
+  # Minimum lead for the Odyssey high-confidence margin check.
+  odyssey_high_margin: 5
+# Number of opening lines to scan for a Chinese series heading.
+cn_header_lines: 3
+# Maximum attempts to fetch an individual Odyssey post.
+odyssey_direct_attempts: 3
+# Maximum characters to scan near a video attachment.
+odyssey_attachment_scan_chars: 4000
+# Queries used by the incremental tracker, by series and language.
+tracker_searches:
+  # Search for Nova Manga.
+  nova_manga:
+    # Queries for the English account.
+    EN:
+    - Nova Manga
+    # Queries for the Japanese account.
+    JP:
+    - 4コマ漫画
+    # Skip searches for the Korean account.
+    KR: []
+  # Search for Nova Doodles.
+  nova_doodles:
+    # Queries for the English account.
+    EN:
+    - Nova Doodles
+    # Queries for the Japanese account.
+    JP:
+    - ゆるソラ★
+    # Queries for the Korean account.
+    KR:
+    - 노바 낙서장
+  # Search for Misti’s Investigation Journal.
+  misti:
+    # Queries for the English account.
+    EN:
+    - Misti's Investigation Journal
+    # Queries for the Japanese account.
+    JP:
+    - ミスティの調査日記
+    # Queries for the Korean account.
+    KR:
+    - 미스티의 취재 일기
+    - 미스티 취재 일기
+    - 취재 일기
+  # Search for Trekker Tidbits.
+  trekker_tidbits:
+    # Queries for the English account.
+    EN:
+    - Trekker Tidbits
+    # Queries for the Japanese account.
+    JP:
+    - 紹介漫画
+    # Queries for the Korean account.
+    KR:
+    - 여행가 낙서장
+  # Search for Client Observation Report.
+  client_observation:
+    # Queries for the English account.
+    EN:
+    - Client Observation Report
+    # Skip searches for the Japanese account.
+    JP: []
+    # Skip searches for the Korean account.
+    KR: []
+  # Search for the combined Nova series.
+  nova_combined_kr:
+    # Queries for the Korean account.
+    KR:
+    - 노바 낙서장
+  # Search for sticker packs.
+  stickers:
+    # Queries for the English account.
+    EN:
+    - Stella Sora Stickers Pack
+    # Queries for the Japanese account.
+    JP:
+    - スタンプ
+    # Queries for the Korean account.
+    KR:
+    - 이모티콘
+# Wiki categories used for Stella Odyssey images.
+odyssey_categories:
+- '[[Category:Stella Odyssey images]]'
+- '[[Category:English images]]'
+# File naming prefixes by series.
+filename_prefixes:
+  # Use this file name prefix for Trekker Tidbits.
+  Trekker Tidbits: Trekker Tidbits
+  # Use this file name prefix for Nova Manga.
+  Nova Manga: Nova Manga
+  # Use this file name prefix for Nova Doodles.
+  Nova Doodles: Nova Doodles
+  # Use this file name prefix for Client Observation Report.
+  Client Observation Report: Client Observation Report
+  # Use this file name prefix for Misti's Investigation Journal.
+  Misti's Investigation Journal: Misti Investigation Journal
+  # Use this file name prefix for Stella Odyssey.
+  Stella Odyssey: Stella Odyssey
+# Wiki sections that contain each Social Media Posts series.
+smp_sections:
+  # Look for Trekker Tidbits in this wiki section.
+  Trekker Tidbits: Official Manga
+  # Look for Nova Manga in this wiki section.
+  Nova Manga: Official Manga
+  # Look for Nova Doodles in this wiki section.
+  Nova Doodles: Official Manga
+  # Look for Client Observation Report in this wiki section.
+  Client Observation Report: Client Observation Report
+  # Look for Misti's Investigation Journal in this wiki section.
+  Misti's Investigation Journal: Misti's Investigation Journal
+# Wiki page titles for standalone series.
+series_pages:
+  # Use this wiki page for Stella Odyssey.
+  Stella Odyssey: Stella Odyssey
+# Wiki categories that identify the language of an image.
+language_categories:
+  # Wiki category for English files.
+  EN: English images
+  # Wiki category for Japanese files.
+  JP: Japanese images
+  # Wiki category for Korean files.
+  KR: Korean images
+# Account languages to include in post polling.
+languages:
+- EN
+- JP
+- KR
+# Stella Odyssey search terms by account language.
+odyssey_queries:
+  # Search term for the English account.
+  EN: Stella Odyssey
+  # Search term for the Japanese account.
+  JP: ステラぱれーど
+  # Search term for the Korean account.
+  KR: 스텔라 퍼레이드
+# Mappings from Chinese post headings to series names.
+cn_header_series:
+  # Assign this series to posts headed 旅人涂鸦.
+  旅人涂鸦: Trekker Tidbits
+  # Assign this series to posts headed 诺瓦涂鸦.
+  诺瓦涂鸦: NOVA
+  # Assign this series to posts headed 雾语的调查日记.
+  雾语的调查日记: Misti's Investigation Journal
+  # Assign this series to posts headed 星塔巡游.
+  星塔巡游: Stella Odyssey
+  # Assign this series to posts headed 客户观察报告.
+  客户观察报告: Client Observation Report
+# Mappings from wiki section titles to series names.
+section_series:
+  # Use this default series for the Client Observation Report section.
+  Client Observation Report: Client Observation Report
+  # Use this default series for the Misti's Investigation Journal section.
+  Misti's Investigation Journal: Misti's Investigation Journal
+  # Identify the series from the individual manga entry.
+  Official Manga: null
+# Title of the Social Media Posts wiki page.
+smp_page: Social Media Posts
+# Queries used to backfill Social Media Posts, by series and language.
+smp_searches:
+  # Search for Nova Manga.
+  nova_manga:
+    # Queries for the English account.
+    EN:
+    - Nova Manga
+    # Queries for the Japanese account.
+    JP:
+    - 4コマ漫画
+    # Skip searches for the Korean account.
+    KR: []
+  # Search for Nova Doodles.
+  nova_doodles:
+    # Queries for the English account.
+    EN:
+    - Nova Doodles
+    # Queries for the Japanese account.
+    JP:
+    - ゆるソラ★
+    # Queries for the Korean account.
+    KR:
+    - 노바 낙서장
+  # Search for Misti’s Investigation Journal.
+  misti:
+    # Queries for the English account.
+    EN:
+    - Misti's Investigation Journal
+    # Queries for the Japanese account.
+    JP:
+    - ミスティの調査日記
+    # Queries for the Korean account.
+    KR:
+    - 미스티인 취재 일기
+    - 미스티의 취재 일기
+    - 미스티 취재 일기
+    - 취재 일기
+  # Search for Trekker Tidbits.
+  trekker_tidbits:
+    # Queries for the English account.
+    EN:
+    - Trekker Tidbits
+    # Queries for the Japanese account.
+    JP:
+    - 紹介漫画
+    # Queries for the Korean account.
+    KR:
+    - 여행가 낙서장
+  # Search for Client Observation Report.
+  client_observation:
+    # Queries for the English account.
+    EN:
+    - Client Observation Report
+    # Skip searches for the Japanese account.
+    JP: []
+    # Skip searches for the Korean account.
+    KR: []
+  # Search for the combined Nova series.
+  nova_combined_kr:
+    # Queries for the Korean account.
+    KR:
+    - 노바 낙서장
+# Maximum pages per Social Media Posts backfill search.
+smp_search_pages: 60
+# Maximum pages per account timeline backfill.
+smp_timeline_pages: 400
+# Maximum pages to fetch per date-window search.
+smp_window_pages: 30
+# Additional backfill searches as language and query pairs.
+smp_extra_queries:
+- - KR
+  - 관찰 보고서
+- - JP
+  - 観察レポート
+- - JP
+  - クライアント
+- - JP
+  - 報告書
+- - JP
+  - 派遣
+# File name prefixes and series used to identify wiki evidence.
+evidence_prefixes:
+- - Nova_Manga_
+  - Nova Manga
+- - Nova_Doodles_
+  - Nova Doodles
+- - Misti_Investigation_Journal_
+  - Misti's Investigation Journal
+- - Misti_Investigstion_Journal_
+  - Misti's Investigation Journal
+- - Trekker_Tidbits_
+  - Trekker Tidbits
+- - Client_Observation_Report_
+  - Client Observation Report
+# File extensions that identify videos.
+video_extensions:
+- mp4
+# Alternate file prefixes accepted for a series.
+prefix_variants:
+  # Accept these alternate prefixes for Misti's Investigation Journal.
+  Misti's Investigation Journal:
+  - Misti Investigation Journal
+  - Misti's Investigation Journal
+# Order in which to process Social Media Posts series.
+smp_series_order:
+- Trekker Tidbits
+- Nova Manga
+- Nova Doodles
+- Client Observation Report
+- Misti's Investigation Journal
+# Maximum attempts to fetch a search or timeline page.
+page_fetch_attempts: 6
+# Base delay between page transport retries, in seconds.
+page_transport_backoff_seconds: 20
+# Base delay before retrying an empty page, in seconds.
+page_empty_backoff_seconds: 8
+# Maximum attempts to fetch a date-window search page.
+window_fetch_attempts: 3
+# Base delay between date-window transport retries, in seconds.
+window_transport_backoff_seconds: 10
+# Base delay before retrying an empty date-window page, in seconds.
+window_empty_backoff_seconds: 5
+# Backfill searches as language, query, start date, and end date.
+smp_window_queries:
+- - JP
+  - 4コマ漫画
+  - '2024-12-01'
+  - '2025-01-01'
+- - JP
+  - 4コマ漫画
+  - '2025-01-01'
+  - '2025-02-01'
+- - JP
+  - 4コマ漫画
+  - '2025-02-01'
+  - '2025-03-01'
+- - JP
+  - 4コマ漫画
+  - '2025-03-01'
+  - '2025-04-01'
+- - JP
+  - 4コマ漫画
+  - '2025-04-01'
+  - '2025-05-01'
+- - JP
+  - 4コマ漫画
+  - '2025-05-01'
+  - '2025-06-01'
+- - JP
+  - 4コマ漫画
+  - '2025-06-01'
+  - '2025-07-01'
+- - JP
+  - 4コマ漫画
+  - '2025-07-01'
+  - '2025-08-01'
+- - JP
+  - 4コマ漫画
+  - '2025-08-01'
+  - '2025-09-01'
+- - JP
+  - 4コマ漫画
+  - '2025-09-01'
+  - '2025-10-01'
+- - JP
+  - 4コマ漫画
+  - '2025-10-01'
+  - '2025-11-01'
+- - JP
+  - 4コマ漫画
+  - '2025-11-01'
+  - '2025-12-01'
+- - JP
+  - 4コマ漫画
+  - '2025-12-01'
+  - '2026-01-01'
+- - JP
+  - 4コマ漫画
+  - '2026-01-01'
+  - '2026-02-01'
+- - JP
+  - 4コマ漫画
+  - '2026-02-01'
+  - '2026-03-01'
+- - JP
+  - 4コマ漫画
+  - '2026-03-01'
+  - '2026-04-01'
+- - JP
+  - 4コマ漫画
+  - '2026-04-01'
+  - '2026-05-01'
+- - JP
+  - ゆるソラ
+  - '2025-01-01'
+  - '2025-02-01'
+- - JP
+  - ゆるソラ
+  - '2025-02-01'
+  - '2025-03-01'
+- - JP
+  - ゆるソラ
+  - '2025-03-01'
+  - '2025-04-01'
+- - JP
+  - ゆるソラ
+  - '2025-04-01'
+  - '2025-05-01'
+- - JP
+  - ゆるソラ
+  - '2025-05-01'
+  - '2025-06-01'
+- - JP
+  - ゆるソラ
+  - '2025-06-01'
+  - '2025-07-01'
+- - JP
+  - ゆるソラ
+  - '2025-07-01'
+  - '2025-08-01'
+- - JP
+  - ゆるソラ
+  - '2025-08-01'
+  - '2025-09-01'
+- - JP
+  - ゆるソラ
+  - '2025-09-01'
+  - '2025-10-01'
+- - JP
+  - ゆるソラ
+  - '2025-10-01'
+  - '2025-11-01'
+- - JP
+  - ゆるソラ
+  - '2025-11-01'
+  - '2025-12-01'
+- - JP
+  - ゆるソラ
+  - '2025-12-01'
+  - '2026-01-01'
+- - JP
+  - ゆるソラ
+  - '2026-01-01'
+  - '2026-02-01'
+- - JP
+  - ゆるソラ
+  - '2026-02-01'
+  - '2026-03-01'
+- - JP
+  - ゆるソラ
+  - '2026-03-01'
+  - '2026-04-01'
+- - JP
+  - ゆるソラ
+  - '2026-04-01'
+  - '2026-05-01'
+- - JP
+  - ミスティの調査日記
+  - '2025-10-01'
+  - '2025-11-01'
+- - JP
+  - ミスティの調査日記
+  - '2025-11-01'
+  - '2025-12-01'
+- - JP
+  - ミスティの調査日記
+  - '2025-12-01'
+  - '2026-01-01'
+- - JP
+  - ミスティの調査日記
+  - '2026-01-01'
+  - '2026-02-01'
+- - JP
+  - 紹介漫画
+  - '2024-12-01'
+  - '2025-01-01'
+- - JP
+  - 紹介漫画
+  - '2025-01-01'
+  - '2025-02-01'
+- - JP
+  - 紹介漫画
+  - '2025-02-01'
+  - '2025-03-01'
+- - JP
+  - 紹介漫画
+  - '2025-03-01'
+  - '2025-04-01'
+- - JP
+  - 紹介漫画
+  - '2025-04-01'
+  - '2025-05-01'
+- - JP
+  - 紹介漫画
+  - '2025-05-01'
+  - '2025-06-01'
+- - JP
+  - 紹介漫画
+  - '2025-06-01'
+  - '2025-07-01'
+- - JP
+  - 紹介漫画
+  - '2025-07-01'
+  - '2025-08-01'
+- - JP
+  - 派遣
+  - '2025-09-01'
+  - '2025-11-01'
+- - JP
+  - 報告書
+  - '2025-09-01'
+  - '2025-11-01'
+- - KR
+  - 노바 낙서장
+  - '2025-04-01'
+  - '2025-05-01'
+- - KR
+  - 노바 낙서장
+  - '2025-05-01'
+  - '2025-06-01'
+- - KR
+  - 노바 낙서장
+  - '2025-06-01'
+  - '2025-07-01'
+- - KR
+  - 노바 낙서장
+  - '2025-07-01'
+  - '2025-08-01'
+- - KR
+  - 노바 낙서장
+  - '2025-08-01'
+  - '2025-09-01'
+- - KR
+  - 노바 낙서장
+  - '2025-09-01'
+  - '2025-10-01'
+- - KR
+  - 노바 낙서장
+  - '2025-10-01'
+  - '2025-11-01'
+- - KR
+  - 노바 낙서장
+  - '2025-11-01'
+  - '2025-12-01'
+- - KR
+  - 노바 낙서장
+  - '2025-12-01'
+  - '2026-01-01'
+- - KR
+  - 여행가 낙서장
+  - '2024-12-01'
+  - '2025-01-01'
+- - KR
+  - 여행가 낙서장
+  - '2025-01-01'
+  - '2025-02-01'
+- - KR
+  - 여행가 낙서장
+  - '2025-02-01'
+  - '2025-03-01'
+- - KR
+  - 여행가 낙서장
+  - '2025-03-01'
+  - '2025-04-01'
+- - KR
+  - 여행가 낙서장
+  - '2025-04-01'
+  - '2025-05-01'
+- - KR
+  - 여행가 낙서장
+  - '2025-05-01'
+  - '2025-06-01'
+- - KR
+  - 여행가 낙서장
+  - '2025-06-01'
+  - '2025-07-01'
+- - KR
+  - 여행가 낙서장
+  - '2025-07-01'
+  - '2025-08-01'
+- - KR
+  - 여행가 낙서장
+  - '2025-08-01'
+  - '2025-09-01'
+- - KR
+  - 여행가 낙서장
+  - '2025-09-01'
+  - '2025-10-01'
+- - KR
+  - 여행가 낙서장
+  - '2025-10-01'
+  - '2025-11-01'
+- - KR
+  - 미스티의 취재 일기
+  - '2025-10-01'
+  - '2025-11-01'
+- - KR
+  - 미스티의 취재 일기
+  - '2025-11-01'
+  - '2025-12-01'
+- - KR
+  - 미스티의 취재 일기
+  - '2025-12-01'
+  - '2026-01-01'
+- - KR
+  - 미스티의 취재 일기
+  - '2026-01-01'
+  - '2026-02-01'
+- - KR
+  - 관찰 보고서
+  - '2025-09-01'
+  - '2025-10-01'
+- - KR
+  - 관찰 보고서
+  - '2025-10-01'
+  - '2025-11-01'
+- - EN
+  - Nova Manga
+  - '2025-04-01'
+  - '2025-05-01'
+- - EN
+  - Nova Doodles
+  - '2025-04-01'
+  - '2025-05-01'
+- - EN
+  - Nova Manga
+  - '2025-05-01'
+  - '2025-06-01'
+- - EN
+  - Nova Doodles
+  - '2025-05-01'
+  - '2025-06-01'
+- - EN
+  - Nova Manga
+  - '2025-06-01'
+  - '2025-07-01'
+- - EN
+  - Nova Doodles
+  - '2025-06-01'
+  - '2025-07-01'
+- - EN
+  - Nova Manga
+  - '2025-07-01'
+  - '2025-08-01'
+- - EN
+  - Nova Doodles
+  - '2025-07-01'
+  - '2025-08-01'
+- - EN
+  - Nova Manga
+  - '2025-08-01'
+  - '2025-09-01'
+- - EN
+  - Nova Doodles
+  - '2025-08-01'
+  - '2025-09-01'
+- - EN
+  - Nova Manga
+  - '2025-09-01'
+  - '2025-10-01'
+- - EN
+  - Nova Doodles
+  - '2025-09-01'
+  - '2025-10-01'
+- - EN
+  - Nova Manga
+  - '2025-10-01'
+  - '2025-11-01'
+- - EN
+  - Nova Doodles
+  - '2025-10-01'
+  - '2025-11-01'
+- - EN
+  - Nova Manga
+  - '2025-11-01'
+  - '2025-12-01'
+- - EN
+  - Nova Doodles
+  - '2025-11-01'
+  - '2025-12-01'
+- - EN
+  - Nova Manga
+  - '2025-12-01'
+  - '2026-01-01'
+- - EN
+  - Nova Doodles
+  - '2025-12-01'
+  - '2026-01-01'
+- - EN
+  - Misti's Investigation Journal
+  - '2025-10-01'
+  - '2025-11-01'
+- - EN
+  - Misti's Investigation Journal
+  - '2025-11-01'
+  - '2025-12-01'
+- - EN
+  - Misti's Investigation Journal
+  - '2025-12-01'
+  - '2026-01-01'
+- - EN
+  - Misti's Investigation Journal
+  - '2026-01-01'
+  - '2026-02-01'
+# Oldest timeline date to backfill, in Unix milliseconds.
+smp_timeline_cutoff_ms: 1733011200000

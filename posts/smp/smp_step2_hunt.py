@@ -18,6 +18,10 @@ from shared import common as posts_common  # noqa: E402
 from shared.common import ACCOUNTS, DATA, PACCHI, PacchiError, curl_bytes, save_json  # noqa: E402
 from posts.odyssey.step2_hunt import parse_items  # noqa: E402
 
+from shared.config import load_flags
+
+_FLAGS = load_flags('posts')
+
 
 def fetch_page(url):
     """Search-page fetch tolerant of pacchi flakiness: retry empty pages
@@ -26,40 +30,25 @@ def fetch_page(url):
     PacchiError (curl_bytes' capped exponential-backoff budget
     exhausted) propagates: the caller records it and moves on."""
     raw = ''
-    for i in range(6):
+    for i in range(_FLAGS['page_fetch_attempts']):
         try:
             raw = curl_bytes(url).decode('utf-8', 'replace')
         except PacchiError:
             raise
         except RuntimeError as ex:
             print(f'  curl failed ({ex}); retry {i + 1}', flush=True)
-            time.sleep(20 * (i + 1))
+            time.sleep(_FLAGS['page_transport_backoff_seconds'] * (i + 1))
             continue
         if 'timeline-item' in raw or 'show-more' in raw:
             return raw
         print(f'  empty page, retry {i + 1}: {url[:80]}', flush=True)
-        time.sleep(8 * (i + 1))
+        time.sleep(_FLAGS['page_empty_backoff_seconds'] * (i + 1))
     return raw
 
-MAX_PAGES = 60
+MAX_PAGES = _FLAGS['smp_search_pages']
 
 # label -> (lang, [queries in try order]); first non-empty wins.
-SEARCHES = {
-    'nova_manga': {'EN': ['Nova Manga'], 'JP': ['4コマ漫画'], 'KR': []},
-    'nova_doodles': {'EN': ['Nova Doodles'], 'JP': ['ゆるソラ★'],
-                     'KR': ['노바 낙서장']},
-    'misti': {'EN': ["Misti's Investigation Journal"],
-              'JP': ['ミスティの調査日記'],
-              'KR': ['미스티인 취재 일기', '미스티의 취재 일기',
-                     '미스티 취재 일기', '취재 일기']},
-    'trekker_tidbits': {'EN': ['Trekker Tidbits'],
-                        'JP': ['紹介漫画'],
-                        'KR': ['여행가 낙서장']},
-    'client_observation': {'EN': ['Client Observation Report'],
-                           'JP': [], 'KR': []},
-    # the KR combined Nova feed (Doodles+Manga share the 낙서장 brand)
-    'nova_combined_kr': {'KR': ['노바 낙서장']},
-}
+SEARCHES = _FLAGS['smp_searches']
 
 
 def hunt_query(lang, query):
@@ -81,7 +70,7 @@ def hunt_query(lang, query):
         if not m or not items:
             break
         url = urllib.parse.urljoin(url, html_mod.unescape(m.group(1)))
-        time.sleep(1)
+        time.sleep(_FLAGS['page_spacing_seconds'])
     posts.sort(key=lambda p: p['timestamp_ms'])
     return posts
 

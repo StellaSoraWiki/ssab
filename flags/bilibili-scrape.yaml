@@ -1,0 +1,39 @@
+# Base URL for feed and post detail requests.
+api_base: https://api.bilibili.com/x/polymer/web-dynamic/v1
+# API path for an account's feed.
+feed_path: /opus/feed/space
+# API path for a single post.
+detail_path: /detail
+# Base URL for Bilibili account pages.
+space_base: https://space.bilibili.com
+# Base URL for links to Bilibili posts.
+post_base: https://www.bilibili.com/opus
+# Seconds to wait between Bilibili requests.
+spacing_seconds: 1.2
+# Maximum attempts for a Bilibili request.
+transport_attempts: 3
+# Seconds to wait between transport retries.
+transport_retry_seconds: 4
+# Maximum seconds to wait for a request.
+timeout_seconds: 60
+# API response codes that indicate an access block.
+block_codes:
+- -412
+- -352
+# API response codes that trigger a retry.
+retry_codes:
+- -412
+- -352
+- -799
+# Initial delay after a retryable API response, in seconds.
+backoff_start_seconds: 15
+# Maximum delay between API retries, in seconds.
+backoff_cap_seconds: 600
+# Maximum retries during an incremental poll.
+poll_retries: 7
+# Maximum feed pages to fetch in an incremental poll.
+poll_pages: 20
+# Stop polling after this many blocked detail requests.
+blocked_detail_limit: 2
+# Maximum feed pages to fetch in a historical backfill.
+backfill_pages: 1000

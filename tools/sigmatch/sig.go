@@ -33,7 +33,6 @@ import (
 
 const sigSize = 64
 const sigBytes = sigSize * sigSize * 3
-const gifFrames = 8
 
 func luma(r, g, b uint32) uint8 {
 	// PIL libImaging integer ITU-R 601-2 luma.
@@ -226,7 +225,7 @@ type sigSet struct {
 	Sig      []byte // 64x64 RGB, frame 0 for GIFs
 	Gray64   []byte
 	Gray8    []byte
-	FrameSig []byte // GIF only: gifFrames * sigBytes
+	FrameSig []byte // GIF only: matcherConfig.GIFFrames * sigBytes
 	Width    int
 	Height   int
 	IsGIF    bool
@@ -273,10 +272,10 @@ func gifSignature(g *gif.GIF) (*sigSet, error) {
 	// sampled frames are snapshotted; a long GIF's full frame stack
 	// would be gigabytes).
 	targets := map[int]int{} // frame index -> sample slot
-	for s := 0; s < gifFrames; s++ {
+	for s := 0; s < matcherConfig.GIFFrames; s++ {
 		idx := 0
 		if n > 1 {
-			idx = int(math.Round(float64(s) * float64(n-1) / float64(gifFrames-1)))
+			idx = int(math.Round(float64(s) * float64(n-1) / float64(matcherConfig.GIFFrames-1)))
 		}
 		if _, dup := targets[idx]; !dup {
 			targets[idx] = s
@@ -308,12 +307,12 @@ func gifSignature(g *gif.GIF) (*sigSet, error) {
 			sampled[i] = snap
 		}
 	}
-	frames := make([]byte, 0, gifFrames*sigBytes)
+	frames := make([]byte, 0, matcherConfig.GIFFrames*sigBytes)
 	var first *sigSet
-	for s := 0; s < gifFrames; s++ {
+	for s := 0; s < matcherConfig.GIFFrames; s++ {
 		idx := 0
 		if n > 1 {
-			idx = int(math.Round(float64(s) * float64(n-1) / float64(gifFrames-1)))
+			idx = int(math.Round(float64(s) * float64(n-1) / float64(matcherConfig.GIFFrames-1)))
 		}
 		small := premultRGB64(sampled[idx])
 		if s == 0 {
@@ -390,14 +389,15 @@ func frameDistance(a, b *imageRow) float64 {
 	return distance(a.Sig, b.Sig)
 }
 
-// shiftedGrayDistance ports shifted_gray_distance (max_shift 5).
+// shiftedGrayDistance compares grayscale signatures across small shifts.
 func shiftedGrayDistance(a, b []byte) float64 {
 	if len(a) != sigSize*sigSize || len(b) != sigSize*sigSize {
 		return math.NaN()
 	}
 	best := math.Inf(1)
-	for dx := -5; dx <= 5; dx++ {
-		for dy := -5; dy <= 5; dy++ {
+	shift := postsConfig.Match.MaximumShift
+	for dx := -shift; dx <= shift; dx++ {
+		for dy := -shift; dy <= shift; dy++ {
 			tot, n := 0, 0
 			for y := 0; y < 64; y++ {
 				for x := 0; x < 64; x++ {

@@ -6,7 +6,7 @@ Rules :
 - Character categories use the wiki's established spelling (roster),
   e.g. "Female tyrant images" with a small t.
 - Combined characters split into individual categories.
-- "Doodles X" in the Nova pack means character X.
+- Drop the Doodles prefix when matching a character name.
 - Template: EN files plain {{Sticker}}; a non-EN file whose EN
   counterpart exists gets {{Sticker|parent=File:<EN file>}}; a non-EN
   file with no EN counterpart gets plain {{Sticker}}.
@@ -17,6 +17,11 @@ Writes plan.json: {edits, moves, category_creates, report_only}.
 """
 import json, sys, os
 from shared.common import parse_name, rename_target, LANG, WORK, api_get
+from shared.config import load_flags
+
+_COMMON = load_flags('common')
+_FLAGS = load_flags('stickers')
+
 
 def split_characters(char, roster):
     """Greedy longest-match split of a character string using the roster."""
@@ -68,7 +73,10 @@ def main():
         if chars is None:
             report_only.append({'file': title, 'why': f"cannot split character string: {parsed['character']}"})
             continue
-        wants = ['Stickers', LANG[parsed['region']], f"Pack {parsed['pack']} stickers"] + [c for c in chars]
+        wants = [
+            _FLAGS['category'], LANG[parsed['region']],
+            _FLAGS['pack_category'].format(pack=parsed['pack']),
+        ] + chars
         has_template = '{{sticker' in text.lower().replace(' ', '')
         missing = [w for w in wants if w not in cats]
         if not has_template or missing:
@@ -89,7 +97,7 @@ def main():
                     tline = '{{Sticker}}'
                 else:
                     best, best_key = None, None
-                    for region in ('JP', 'KR', 'CN'):
+                    for region in _FLAGS['counterpart_languages']:
                         for ext in ('gif', 'png'):
                             cand = 'File:' + version_name(region, ext)
                             if cand in titles:
@@ -112,13 +120,18 @@ def main():
                           'post_move_title': 'File:' + (rename_target(title.split(':', 1)[1]) or title.split(':', 1)[1])})
     # pack category pages to create: wanted pack cats with no page
     existing_cats = set()
-    want_packs = sorted({f"Pack {p['pack']} stickers" for p in final_state.values()})
-    for i in range(0, len(want_packs), 50):
-        d = api_get({'action': 'query', 'titles': '|'.join('Category:' + c for c in want_packs[i:i + 50])})
+    want_packs = sorted({
+        _FLAGS['pack_category'].format(pack=parsed['pack'])
+        for parsed in final_state.values()
+    })
+    for i in range(0, len(want_packs), _COMMON['wiki_batch_size']):
+        d = api_get({'action': 'query', 'titles': '|'.join('Category:' + c for c in want_packs[i:i + _COMMON['wiki_batch_size']])})
         for pg in d['query']['pages']:
             if 'missing' not in pg:
                 existing_cats.add(pg['title'].split(':', 1)[1])
-    creates = [{'title': 'Category:' + c, 'text': '{{Catnav|Stickers}}\n[[Category:Stickers]]'}
+    category = _FLAGS['category']
+    creates = [{'title': 'Category:' + c,
+                'text': f'{{{{Catnav|{category}}}}}\n[[Category:{category}]]'}
                for c in want_packs if c not in existing_cats]
     plan = {'edits': edits, 'moves': moves, 'category_creates': creates, 'report_only': report_only}
     json.dump(plan, open(f'{WORK}/plan.json', 'w'), indent=1, ensure_ascii=False)

@@ -1,0 +1,39 @@
+# Maximum attempts for a wiki API request.
+wiki_attempts: 4
+# Maximum seconds to wait for a wiki API request.
+wiki_timeout_seconds: 30
+# Seconds to wait between ordinary request retries.
+retry_pause_seconds: 4
+# Maximum attempts for an ordinary curl request.
+curl_attempts: 3
+# Maximum seconds to wait for a curl request.
+curl_timeout_seconds: 60
+# Maximum seconds to wait for a media download.
+download_timeout_seconds: 120
+# Delay before each pacchi retry, in seconds.
+pacchi_backoff_seconds:
+- 15
+- 30
+- 60
+- 120
+- 240
+- 480
+- 600
+# Minimum seconds between bot writes.
+bot_put_throttle_seconds: 0
+# Maximum titles to include in a batched wiki request.
+wiki_batch_size: 50
+# Maximum results to request per wiki list call.
+wiki_list_limit: 500
+# Settings for restructuring historical file summaries.
+summary_restructure:
+  # Maximum seconds to wait for an individual page request.
+  page_timeout_seconds: 60
+  # Maximum seconds to wait for a batched request.
+  batch_timeout_seconds: 120
+  # Seconds to wait before retrying a save.
+  save_retry_pause_seconds: 2
+  # Seconds to wait between file summary updates.
+  write_pause_seconds: 1.0
+  # File extensions that identify videos.
+  video_extensions: [.mp4, .webm, .ogv, .mov]

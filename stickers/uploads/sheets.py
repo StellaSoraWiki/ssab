@@ -1,6 +1,12 @@
 import os, glob, sys
 from PIL import Image, ImageDraw
-def sheet(files, out, cols=4, cell=260):
+from shared.config import load_flags
+
+_FLAGS = load_flags('stickers')
+
+
+def sheet(files, out, cols=_FLAGS['sheet_columns'],
+          cell=_FLAGS['sheet_cell_pixels']):
     rows = (len(files) + cols - 1) // cols
     img = Image.new('RGB', (cols * cell, rows * (cell + 22)), 'white')
     d = ImageDraw.Draw(img)
@@ -18,8 +24,17 @@ def sheet(files, out, cols=4, cell=260):
         d.text((x + 6, y + cell), os.path.basename(f)[:38], fill='black')
     img.save(out)
     print(out, img.size)
-base = sys.argv[1]
-en = sorted(glob.glob(base + '/en/**/*.*', recursive=True))
-jp = sorted(glob.glob(base + '/jp/**/*.*', recursive=True))
-kr = sorted(glob.glob(base + '/kr/*'))
-sheet(en, base + '/sheet-en.png'); sheet(jp, base + '/sheet-jp.png'); sheet(kr, base + '/sheet-kr.png', cols=5)
+
+
+def main():
+    base = sys.argv[1]
+    en = sorted(glob.glob(base + '/en/**/*.*', recursive=True))
+    jp = sorted(glob.glob(base + '/jp/**/*.*', recursive=True))
+    kr = sorted(glob.glob(base + '/kr/*'))
+    sheet(en, base + '/sheet-en.png')
+    sheet(jp, base + '/sheet-jp.png')
+    sheet(kr, base + '/sheet-kr.png', cols=_FLAGS['sheet_wide_columns'])
+
+
+if __name__ == '__main__':
+    main()

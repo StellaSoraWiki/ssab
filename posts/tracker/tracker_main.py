@@ -21,7 +21,7 @@ One pass:
      "<Series> <Title> <LANG>", "{{Sticker}}" + blank line +
      "== Summary ==" + "Retrieved from <per-language link>" + mirrored
      categories (the source line sits under a == Summary == heading,
-     the project format rule of 2026-11-29; language category follows the
+     the shared file format. The language category follows the
      file; videos: heading + source line only, no template; Client
      Observation Report files carry no categories),
      a new row on the right page with the English Description copied
@@ -41,16 +41,8 @@ Writes data/tracker_state.json and data/tracker_report.json.
 import json, os, re, sys, time
 from collections import Counter
 
-os.chdir('.')
-
-from shared import common as posts_common  # noqa: E402
-# NOTE: merged shared/common.py already defaults CACHE to <repo>/cache,
-# which is ./cache when run from the repo root; the old
-# `common.CACHE = './cache'` line was removed — it referenced a bare
-# `common` name (imported here as posts_common) and a str would also
-# break Path arithmetic in curl_cached.
 from shared.common import ACCOUNTS, DATA, PACCHI, PacchiError, curl_cached, load_json, post_url, save_json  # noqa: E402
-from shared.common import api_get, load_summaries  # noqa: E402
+from shared.common import api_get, load_summaries, login_wiki, wiki_client  # noqa: E402
 from posts.odyssey.step2_hunt import parse_items  # noqa: E402
 from posts.odyssey import step2_hunt as odyssey_hunt  # noqa: E402
 from posts.smp import smp_step2_hunt as smp_hunt  # noqa: E402
@@ -60,53 +52,29 @@ from shared.legacy_matcher import (distance, fetch_post_direct, frame_signature,
                              image_sig, post_body as smp_body,
                              shifted_gray_distance, signature)
 from posts.odyssey.step3_match import post_body as odyssey_body  # noqa: E402
-import pywikibot  # noqa: E402
 
-DRY = '--dry-run' in sys.argv
+from shared.config import load_flags
+
+_COMMON = load_flags('common')
+_FLAGS = load_flags('posts')
+_MATCH = _FLAGS['match']
+_SWITCHES = _FLAGS['switches']
+_BILIBILI = load_flags('bilibili-scrape')
+
+DRY = '--dry-run' in sys.argv or not _SWITCHES['wiki_writes']
 WORK = '.'
 LOG_PATH = os.path.join(WORK, 'tracker.log')
-WINDOW_MS = 72 * 3600 * 1000
-LANGS = ('EN', 'JP', 'KR')
-LANG_CAT = {'EN': 'English images', 'JP': 'Japanese images',
-            'KR': 'Korean images'}
-SERIES_PAGE = {'Stella Odyssey': 'Stella Odyssey'}
-SMP_SECTION = {'Trekker Tidbits': 'Official Manga',
-               'Nova Manga': 'Official Manga',
-               'Nova Doodles': 'Official Manga',
-               'Client Observation Report': 'Client Observation Report',
-               "Misti's Investigation Journal": "Misti's Investigation Journal"}
-PREFIX = {'Trekker Tidbits': 'Trekker Tidbits',
-          'Nova Manga': 'Nova Manga',
-          'Nova Doodles': 'Nova Doodles',
-          'Client Observation Report': 'Client Observation Report',
-          "Misti's Investigation Journal": 'Misti Investigation Journal',
-          'Stella Odyssey': 'Stella Odyssey'}
-# Odyssey EN category set per the pilot's ep-17 ruling (the set carried
-# by eps 9, 10, 12-16); the language category swaps per file language.
-ODYSSEY_CATS = ['[[Category:Stella Odyssey images]]',
-                '[[Category:English images]]']
+WINDOW_MS = _MATCH['window_hours'] * 3600 * 1000
+LANGS = tuple(_FLAGS['languages'])
+COUNTERPART_LANGS = tuple(lang for lang in ('JP', 'KR') if lang in LANGS)
+LANG_CAT = _FLAGS['language_categories']
+SERIES_PAGE = _FLAGS['series_pages']
+SMP_SECTION = _FLAGS['smp_sections']
+PREFIX = _FLAGS['filename_prefixes']
+ODYSSEY_CATS = _FLAGS['odyssey_categories']
 
-# Corrected search table (first non-empty query wins). Corrections vs
-# the OPML / backdate hunt: JP Odyssey uses the posts' real series name
-# (in step2_hunt.QUERIES already), KR Misti leads with the corrected
-# query 미스티의 취재 일기 (the OPML's 미스티인 취재 일기 matches little).
-TRACKER_SEARCHES = {
-    'nova_manga': {'EN': ['Nova Manga'], 'JP': ['4コマ漫画'], 'KR': []},
-    'nova_doodles': {'EN': ['Nova Doodles'], 'JP': ['ゆるソラ★'],
-                     'KR': ['노바 낙서장']},
-    'misti': {'EN': ["Misti's Investigation Journal"],
-              'JP': ['ミスティの調査日記'],
-              'KR': ['미스티의 취재 일기', '미스티 취재 일기', '취재 일기']},
-    'trekker_tidbits': {'EN': ['Trekker Tidbits'], 'JP': ['紹介漫画'],
-                        'KR': ['여행가 낙서장']},
-    'client_observation': {'EN': ['Client Observation Report'],
-                           'JP': [], 'KR': []},
-    'nova_combined_kr': {'KR': ['노바 낙서장']},
-    'stickers': {'EN': ['Stella Sora Stickers Pack'], 'JP': ['スタンプ'],
-                 'KR': ['이모티콘']},
-}
+TRACKER_SEARCHES = _FLAGS['tracker_searches']
 
-_log_fh = open(LOG_PATH, 'a', encoding='utf-8')
 REPORT = {'fetched': {}, 'processed': [], 'exceptions': [],
           'oddballs': [], 'sticker_heads_up': [], 'late_counterparts': [],
           'stale_unprocessed': [], 'verification': []}
@@ -115,8 +83,8 @@ REPORT = {'fetched': {}, 'processed': [], 'exceptions': [],
 def log(msg):
     line = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()) + ' ' + msg
     print(line, flush=True)
-    _log_fh.write(line + '\n')
-    _log_fh.flush()
+    with open(LOG_PATH, 'a', encoding='utf-8') as stream:
+        stream.write(line + '\n')
 
 
 def exception(kind, detail, **kw):
@@ -152,6 +120,8 @@ def build_pool(search_store, odyssey_store, timelines):
     pool = {lang: {} for lang in LANGS}
     for label, per_lang in (search_store.get('searches') or {}).items():
         for lang, posts in per_lang.items():
+            if lang not in pool:
+                continue
             for p in posts:
                 pool[lang][p['id']] = p
     for lang in LANGS:
@@ -186,13 +156,10 @@ def merge_posts(existing, fetched):
 # ------------------------------------------------------------------ fetch
 # Pacchi outage latch: the first PacchiError of the run is recorded as
 # an exception and every later Pacchi fetch short-circuits to '' (the
-# callers treat that as an empty page and stop paging), so a Pacchi
-# outage costs one backoff budget per run, not one per search.
+# callers treat that as an empty page and stop paging).
 _PACCHI_DOWN = [False]
 
-# Bilibili budget for the CN poll: same 15 s -> 600 s capped doubling
-# as Pacchi (7 retries, at most 1545 s of waiting per request).
-CN_BACKOFF_RETRIES = 7
+CN_BACKOFF_RETRIES = _BILIBILI['poll_retries']
 
 
 def _fetch_page(fetch_fn, url, net):
@@ -204,8 +171,8 @@ def _fetch_page(fetch_fn, url, net):
     except PacchiError as ex:
         _PACCHI_DOWN[0] = True
         exception('pacchi_unavailable',
-                  f'{net}: pacchi backoff budget exhausted; pacchi net '
-                  f'skipped for the rest of this run ({ex})')
+                  f'{net}: skipping pacchi fetches for the rest of this '
+                  f'run ({ex})')
         return ''
 
 
@@ -219,11 +186,13 @@ def hunt_incremental(lang, query, known_ids):
     import html as html_mod
     import urllib.parse
     account = ACCOUNTS[lang]
+    if not PACCHI or not account:
+        raise RuntimeError(f'Set PACCHI_BASE and X_ACCOUNT_{lang} for this search')
     q = urllib.parse.urlencode({'f': 'tweets', 'q': query})
     url = f'{PACCHI}/{account}/search?{q}'
     seen, posts = set(), []
     pages = 0
-    for page_no in range(1, 21):  # runaway guard only; stop rule rules
+    for page_no in range(1, _FLAGS['search_pages'] + 1):
         raw = _fetch_page(smp_hunt.fetch_page, url, 'search')
         pages += 1
         items = parse_items(raw, account)
@@ -240,7 +209,7 @@ def hunt_incremental(lang, query, known_ids):
         if not m:
             break
         url = urllib.parse.urljoin(url, html_mod.unescape(m.group(1)))
-        time.sleep(1)
+        time.sleep(_FLAGS['page_spacing_seconds'])
     posts.sort(key=lambda p: p['timestamp_ms'])
     return posts, pages
 
@@ -254,7 +223,8 @@ def fetch_searches(search_store, odyssey_store, timelines):
     known = {lang: {p['id'] for p in timelines[lang]} for lang in LANGS}
     for per_lang in (search_store.get('searches') or {}).values():
         for lang, posts in per_lang.items():
-            known[lang].update(p['id'] for p in posts)
+            if lang in known:
+                known[lang].update(p['id'] for p in posts)
     for lang in LANGS:
         known[lang].update(p['id'] for p in odyssey_store.get(lang, []))
     new_ids = set()
@@ -277,6 +247,8 @@ def fetch_searches(search_store, odyssey_store, timelines):
     for label, per_lang in TRACKER_SEARCHES.items():
         searches.setdefault(label, {})
         for lang, queries in per_lang.items():
+            if lang not in known:
+                continue
             got = []
             for query in queries:
                 got, pages = hunt_incremental(lang, query, known[lang])
@@ -306,11 +278,14 @@ def fetch_timeline_heads(timelines):
     new_ids = set()
     for lang in LANGS:
         account = ACCOUNTS[lang]
+        if not PACCHI or not account:
+            raise RuntimeError(
+                f'Set PACCHI_BASE and X_ACCOUNT_{lang} for this timeline')
         known = {p['id'] for p in timelines[lang]}
         url = f'{PACCHI}/{account}'
         fresh_all = []
         import html as html_mod
-        for page_no in range(1, 16):
+        for page_no in range(1, _FLAGS['timeline_pages'] + 1):
             raw = _fetch_page(timeline_mod.fetch_page, url, 'timeline')
             items = parse_items(raw, account)
             fresh = [p for p in items if p['id'] not in known]
@@ -324,7 +299,7 @@ def fetch_timeline_heads(timelines):
                 break
             import urllib.parse
             url = urllib.parse.urljoin(url, html_mod.unescape(m.group(1)))
-            time.sleep(1)
+            time.sleep(_FLAGS['page_spacing_seconds'])
         if fresh_all:
             merged, fresh = merge_posts(timelines[lang], fresh_all)
             timelines[lang] = merged
@@ -339,7 +314,7 @@ def fetch_cn_incremental(out_name='cn_posts_bilibili.json', meta_name=None):
     posts are all already in the CN pool (the pool is backfilled, so
     anything older is already stored). One detail call per new post;
     records land in data/cn_posts_bilibili.json in the same shape as
-    the X pools, so the CN matching/filing path consumes them exactly
+    the Pacchi pools, so the CN matching/filing path consumes them exactly
     like the backdate pool. Risk / rate codes (-412/-352/-799) retry
     with the bounded backoff (CN_BACKOFF_RETRIES); a net that stays
     blocked is exceptioned and the run continues. 图文 only: video
@@ -371,7 +346,7 @@ def fetch_cn_incremental(out_name='cn_posts_bilibili.json', meta_name=None):
         })
 
     offset = None
-    for page_no in range(1, 21):  # runaway guard only; stop rule rules
+    for page_no in range(1, _BILIBILI['poll_pages'] + 1):
         try:
             items, offset, has_more = bili.fetch_feed_page(
                 offset, max_retries=CN_BACKOFF_RETRIES)
@@ -392,7 +367,7 @@ def fetch_cn_incremental(out_name='cn_posts_bilibili.json', meta_name=None):
             except bili.BiliBlocked as ex:
                 blocked_details += 1
                 exception('cn_detail_blocked', f'CN post {pid}: {ex}')
-                if blocked_details >= 2:
+                if blocked_details >= _BILIBILI['blocked_detail_limit']:
                     break
                 continue
             except bili.DetailFailed as ex:
@@ -404,7 +379,7 @@ def fetch_cn_incremental(out_name='cn_posts_bilibili.json', meta_name=None):
             f'{len(new_ids)} new to pool so far')
         if new_ids:
             checkpoint()
-        if blocked_details >= 2:
+        if blocked_details >= _BILIBILI['blocked_detail_limit']:
             log('CN poll aborted: repeated blocked detail calls')
             break
         if not items or not has_more:
@@ -478,7 +453,7 @@ def build_index(pool):
                 frontiers.get('Stella Odyssey', 0), en['timestamp_ms'])
     # live page links (authoritative for what's on the wiki)
     page_texts = {}
-    for page in ('Social Media Posts', 'Stella Odyssey'):
+    for page in (_FLAGS['smp_page'], *SERIES_PAGE.values()):
         text = live_wikitext(page)
         page_texts[page] = text
         for pid in re.findall(r'status/(\d+)', text or ''):
@@ -642,14 +617,14 @@ def match_counterpart(en_post, lang, pool_list, is_video, en_sig,
     second = cands[1]['distance'] if len(cands) > 1 else None
     margin = (second - best['distance']) if second is not None else None
     chosen, conf, how, rescue_sd = None, None, None, None
-    if best['distance'] > 30:
+    if best['distance'] > _MATCH['medium_distance']:
         if (not is_video and en_img_path is not None
-                and abs(best['delta_s']) <= 10800
-                and best['distance'] <= 45
-                and (second is None or second >= best['distance'] + 8)):
+                and abs(best['delta_s']) <= _MATCH['rescue_seconds']
+                and best['distance'] <= _MATCH['rescue_distance']
+                and (second is None or second >= best['distance'] + _MATCH['rescue_margin'])):
             sd = min(shifted_gray_distance(
                 en_img_path, _img_path(u)) for u in best['post']['images'])
-            if sd <= 38:
+            if sd <= _MATCH['shifted_distance']:
                 chosen, conf, how = (best['post'], 'high',
                                      'simultaneity rescue '
                                      '(geometry-tolerant image check)')
@@ -659,14 +634,14 @@ def match_counterpart(en_post, lang, pool_list, is_video, en_sig,
                      'candidates': cand_recs,
                      'detail': f"best {lang} candidate "
                                f"{best['post']['id']} distance "
-                               f"{best['distance']} (> 30)"}, None)
-    elif margin is not None and margin < 3 and best['distance'] > 20:
+                               f"{best['distance']} (> {_MATCH['medium_distance']})"}, None)
+    elif margin is not None and margin < _MATCH['margin'] and best['distance'] > _MATCH['high_distance']:
         return ({'post_id': None, 'confidence': 'ambiguous',
                  'candidates': cand_recs,
                  'detail': f'{lang} match ambiguous: best '
                            f"{best['post']['id']} distance "
                            f"{best['distance']}, margin {margin}"}, None)
-    elif best['distance'] <= 20 and (margin is None or margin >= 3):
+    elif best['distance'] <= _MATCH['high_distance'] and (margin is None or margin >= _MATCH['margin']):
         chosen, conf, how = best['post'], 'high', 'pool match'
     else:
         chosen, conf, how = best['post'], 'medium', 'pool match'
@@ -719,8 +694,8 @@ def sibling_categories():
     modes = {}
     for series, names in targets.items():
         texts = {}
-        for i in range(0, len(names), 50):
-            chunk = names[i:i + 50]
+        for i in range(0, len(names), _COMMON['wiki_batch_size']):
+            chunk = names[i:i + _COMMON['wiki_batch_size']]
             r = api_get({'action': 'query', 'prop': 'revisions',
                          'titles': '|'.join('File:' + n for n in chunk),
                          'rvprop': 'content', 'rvslots': 'main'})
@@ -741,8 +716,6 @@ def sibling_categories():
 
 
 def build_file_text(is_video, retrieved_url, cats):
-    # the project all-posts format rule (2026-11-29): the "Retrieved from"
-    # line sits under a == Summary == heading.
     lines = []
     if not is_video:
         lines.append('{{Sticker}}')
@@ -845,10 +818,13 @@ def block_links(block):
     for url, label in re.findall(r'\[(https?://[^\s\]]+)(?:\s+([^\]]+))?\]',
                                  text):
         label = (label or '').strip()
-        if label in ('EN', 'JP', 'KR', 'CN'):
-            links[label] = url
-        elif 'bilibili.com' in url:
+        if (label in ('CN', '中文')
+                or url.startswith(_BILIBILI['post_base'].rstrip('/') + '/')
+                or re.match(r'https?://(?:[\w-]+\.)*bilibili\.com(?::\d+)?/opus/',
+                            url, re.I)):
             links['CN'] = url
+        elif label in ('EN', 'JP', 'KR'):
+            links[label] = url
     return links
 
 
@@ -876,8 +852,8 @@ class Applier:
         self.site = None
         self.touched = []
         if not DRY:
-            self.site = pywikibot.Site('en', 'stellasora')
-            self.site.login()
+            self.site = wiki_client().Site()
+            login_wiki(self.site)
 
     def upload(self, name, source_url, text):
         """Born-compliant upload; returns status string. A file that
@@ -907,7 +883,7 @@ class Applier:
             path = curl_cached(source_url, name)
             if os.path.getsize(path) == 0:
                 raise RuntimeError('empty download')
-            page = pywikibot.FilePage(self.site, name)
+            page = wiki_client().FilePage(self.site, name)
             page.upload(path, comment=self.summaries['post_upload'],
                         text=text, ignore_warnings=True)
             log('DONE ' + tag)
@@ -932,7 +908,7 @@ class Applier:
                       f'{tag} stopped')
             return 'problem'
         try:
-            page = pywikibot.FilePage(self.site, name)
+            page = wiki_client().FilePage(self.site, name)
             page.text = text
             page.save(summary=self.summaries[
                 'post_add_template_and_source'])
@@ -957,7 +933,7 @@ class Applier:
             log('DRY would edit page ' + tag)
             return True
         try:
-            page = pywikibot.Page(self.site, title)
+            page = wiki_client().Page(self.site, title)
             if page.text != base_text:
                 exception('page_changed',
                           f'{title} changed under the run; {tag} aborted')
@@ -976,9 +952,9 @@ class Applier:
             return
         titles = list(dict.fromkeys(self.touched))
         try:
-            for j in range(0, len(titles), 50):
+            for j in range(0, len(titles), _COMMON['wiki_batch_size']):
                 req = self.site.simple_request(
-                    action='purge', titles='|'.join(titles[j:j + 50]))
+                    action='purge', titles='|'.join(titles[j:j + _COMMON['wiki_batch_size']]))
                 req.submit()
             log(f'purged {len(titles)} titles (batched)')
         except Exception as ex:
@@ -1017,6 +993,8 @@ def en_entry_of(post, image_index=None):
 
 
 def main():
+    if not _SWITCHES['tracker']:
+        return
     summaries = load_summaries()
     for key in ('post_upload', 'page_add_post', 'page_add_links'):
         if key not in summaries:
@@ -1034,9 +1012,11 @@ def main():
     # genuinely new posts; the incremental series searches and the CN
     # opus poll follow) ------------------------------------------------
     new_ids = set()
-    new_ids |= fetch_timeline_heads(timelines)
-    new_ids |= fetch_searches(search_store, odyssey_store, timelines)
-    cn_new_ids = fetch_cn_incremental()
+    if _SWITCHES['timeline']:
+        new_ids |= fetch_timeline_heads(timelines)
+    if _SWITCHES['search']:
+        new_ids |= fetch_searches(search_store, odyssey_store, timelines)
+    cn_new_ids = fetch_cn_incremental() if _SWITCHES['bilibili_poll'] else set()
     REPORT['fetched'] = {'new_post_ids': sorted(new_ids),
                          'count': len(new_ids),
                          'cn_new_post_ids': sorted(cn_new_ids),
@@ -1062,7 +1042,7 @@ def main():
 
     stale_reported = set(state.get('stale_reported', []))
     anchors = []
-    for p in pool['EN']:
+    for p in pool.get('EN', []):
         c = classified['EN'].get(p['id'])
         if not c or c == 'STICKERS':
             continue
@@ -1136,7 +1116,7 @@ def main():
             en_img_path = _img_path(en_post['images'][0])
             en_sig = signature(en_img_path)
         matched = {}
-        for lang in ('JP', 'KR'):
+        for lang in COUNTERPART_LANGS:
             entry, used = match_counterpart(en_post, lang, pool[lang],
                                             is_video, en_sig, en_img_path,
                                             en_frame_sig)
@@ -1153,7 +1133,7 @@ def main():
         # sub-series resolution for the 🌟Comic🌟 header form
         first_line = (en_post['text'] or '').split('\n')[0].strip()
         if series == 'Nova Manga' and first_line == '🌟Comic🌟':
-            jp_text = matched['JP'].get('text') or ''
+            jp_text = matched.get('JP', {}).get('text') or ''
             if '4コマ漫画' in '\n'.join(jp_text.split('\n')[:4]):
                 pass  # confirmed Nova Manga
             elif 'ゆるソラ' in (jp_text.split('\n')[0] if jp_text else ''):
@@ -1206,7 +1186,7 @@ def main():
                                     build_file_text(False, en_post['url'],
                                                     base_cats), 'EN'))
         skip_extras = False
-        for lang in ('JP', 'KR'):
+        for lang in COUNTERPART_LANGS:
             entry = matched[lang]
             if not entry.get('post_id'):
                 continue
@@ -1253,16 +1233,16 @@ def main():
             continue
         # ---- row block --------------------------------------------------
         links = {'EN': en_post['url']}
-        for lang in ('JP', 'KR'):
+        for lang in COUNTERPART_LANGS:
             if matched[lang].get('post_id'):
                 links[lang] = matched[lang]['url']
         if series == 'Stella Odyssey':
-            page, section = 'Stella Odyssey', None
+            page, section = SERIES_PAGE[series], None
             block = build_odyssey_block(get_template(page, section),
                                         episode, title, desc, links,
                                         en_file)
         else:
-            page, section = 'Social Media Posts', SMP_SECTION[series]
+            page, section = _FLAGS['smp_page'], SMP_SECTION[series]
             block = build_smp_block(get_template(page, section), title,
                                     desc, links, en_file, is_video)
         page_blocks.setdefault((page, section), []).append(block)
@@ -1274,8 +1254,8 @@ def main():
             'file_texts': {name: text for name, src, text, lang
                            in uploads}})
         log(f'anchor ready: {series} "{title}" '
-            f"(EN {en_post['id']}, JP {matched['JP'].get('post_id')}, "
-            f"KR {matched['KR'].get('post_id')})")
+            f"(EN {en_post['id']}, JP {matched.get('JP', {}).get('post_id')}, "
+            f"KR {matched.get('KR', {}).get('post_id')})")
 
     # ---- page row additions (one save per page/section) ----------------
     row_added = {}
@@ -1332,7 +1312,7 @@ def main():
         pass
     done_matched_ids = set()
     for rec in fully_done:
-        for lang in ('JP', 'KR'):
+        for lang in COUNTERPART_LANGS:
             if rec['matched'][lang].get('post_id'):
                 done_matched_ids.add(rec['matched'][lang]['post_id'])
     late_done_ids = set()
@@ -1355,7 +1335,7 @@ def main():
         return en_sig_cache[en_id]
 
     leftover_ids = []
-    for lang in ('JP', 'KR'):
+    for lang in COUNTERPART_LANGS:
         for p in pool[lang]:
             if p['id'] in processed or p['id'] in done_matched_ids \
                     or p['id'] in anchor_matched_ids:
@@ -1383,7 +1363,7 @@ def main():
                                        rec['is_video'], en_frame, None)
                 if d is not None and (best is None or d < best[0]):
                     best = (d, en_id, extra)
-            if best and best[0] <= 30:
+            if best and best[0] <= _MATCH['medium_distance']:
                 d, en_id, extra = best
                 rec = en_records[en_id]
                 target = target_of_row.get(rec['row_id'])
@@ -1403,8 +1383,7 @@ def main():
                                         ftext)
                 if status in ('uploaded', 'already'):
                     # fill the row's missing link
-                    page = ('Stella Odyssey' if rec['series']
-                            == 'Stella Odyssey' else 'Social Media Posts')
+                    page = SERIES_PAGE.get(rec['series'], _FLAGS['smp_page'])
                     text = live_wikitext(page)
                     lines = text.split('\n')
                     start, pi = find_row_block(lines, rec['preview_file'])
@@ -1495,7 +1474,7 @@ def main():
             new_processed.add(en_post['id'])
             links = {'EN': en_post['url']}
             entries = {}
-            for lang in ('JP', 'KR'):
+            for lang in COUNTERPART_LANGS:
                 e = rec['matched'][lang]
                 if e.get('post_id'):
                     new_processed.add(e['post_id'])
@@ -1506,7 +1485,7 @@ def main():
                 ody_match['rows'].append({
                     'episode': rec['episode'], 'title': rec['title'],
                     'preview_file': rec['en_file'], 'en': en_e,
-                    'jp': entries['jp'], 'kr': entries['kr'],
+                    'jp': entries.get('jp'), 'kr': entries.get('kr'),
                     'description_check': {'body_match': True,
                                           'body_text': rec['desc']}})
                 ody_rows.append({'episode': rec['episode'],
@@ -1521,7 +1500,7 @@ def main():
                     'title': rec['title'],
                     'preview_file': rec['en_file'],
                     'is_video': rec['is_video'], 'series': rec['series'],
-                    'en': en_e, 'jp': entries['jp'], 'kr': entries['kr'],
+                    'en': en_e, 'jp': entries.get('jp'), 'kr': entries.get('kr'),
                     'description_check': 'match'})
                 smp_rows.append({'section': rec['section'],
                                  'series': rec['series'],

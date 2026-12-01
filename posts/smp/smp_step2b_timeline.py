@@ -4,7 +4,7 @@ Trekker Tidbits and Client Observation Report have no OPML search feed,
 so their JP/KR counterparts (and the EN posts for the table's link-less
 rows) are matched from the accounts' profile timelines. Pages each
 profile backwards until the oldest item on a page predates CUTOFF
-(2024-12-01, before the earliest table post), collecting every post:
+(before the earliest table post), collecting every post:
 id, snowflake timestamp, text, image and video URLs.
 
 Usage: python3 smp_step2b_timeline.py [EN|JP|KR ...]  (default: all)
@@ -19,8 +19,12 @@ from shared import common as posts_common  # noqa: E402
 from shared.common import ACCOUNTS, DATA, PACCHI, PacchiError, curl_bytes, snowflake_ms  # noqa: E402
 from posts.odyssey.step2_hunt import parse_items  # noqa: E402
 
-CUTOFF_MS = snowflake_ms(0) * 0 + 1733011200000  # 2024-12-01T00:00:00Z
-MAX_PAGES = 400
+from shared.config import load_flags
+
+_FLAGS = load_flags('posts')
+
+CUTOFF_MS = _FLAGS['smp_timeline_cutoff_ms']
+MAX_PAGES = _FLAGS['smp_timeline_pages']
 
 
 def fetch_page(url):
@@ -30,19 +34,19 @@ def fetch_page(url):
     (curl_bytes' capped exponential-backoff budget exhausted)
     propagates: the caller records it and moves on."""
     raw = ''
-    for i in range(6):
+    for i in range(_FLAGS['page_fetch_attempts']):
         try:
             raw = curl_bytes(url).decode('utf-8', 'replace')
         except PacchiError:
             raise
         except RuntimeError as ex:
             print(f'  curl failed ({ex}); retry {i + 1}', flush=True)
-            time.sleep(20 * (i + 1))
+            time.sleep(_FLAGS['page_transport_backoff_seconds'] * (i + 1))
             continue
         if 'timeline-item' in raw:
             return raw
         print(f'  empty page, retry {i + 1}: {url[:80]}', flush=True)
-        time.sleep(8 * (i + 1))
+        time.sleep(_FLAGS['page_empty_backoff_seconds'] * (i + 1))
     return raw
 
 
@@ -85,7 +89,7 @@ def hunt_timeline(lang):
         if items and min(p['timestamp_ms'] for p in items) < CUTOFF_MS:
             print(f'{lang}: reached cutoff', flush=True)
             break
-        time.sleep(1)
+        time.sleep(_FLAGS['page_spacing_seconds'])
     return posts
 
 

@@ -19,7 +19,8 @@ Reads data/odyssey_rows.json, data/odyssey_files.json,
 data/odyssey_posts.json. Writes data/odyssey_match.json.
 """
 import html as html_mod
-import os, re, sys
+import re
+import time
 
 from PIL import Image
 
@@ -28,7 +29,11 @@ from shared.common import (ACCOUNTS, PACCHI, curl_bytes, curl_cached,  # noqa: E
                           snowflake_ms)
 from posts.odyssey.step2_hunt import content_to_text  # noqa: E402
 
-WINDOW_MS = 72 * 3600 * 1000
+from shared.config import load_flags
+
+_FLAGS = load_flags('posts')
+_MATCH = _FLAGS['match']
+WINDOW_MS = _MATCH['window_hours'] * 3600 * 1000
 EP_PAT = {'EN': re.compile(r'Episode (\d+):'),
           'JP': re.compile(r'第(\d+)話'),
           'KR': re.compile(r'제\s*(\d+)\s*화')}
@@ -42,7 +47,7 @@ def ep_number(lang, text):
 def signature(path):
     """64x64 RGB signature as raw bytes (the pywikibot venv has PIL but
     no numpy, so distances are computed in plain Python)."""
-    return Image.open(path).convert('RGB').resize((64, 64)).tobytes()
+    return Image.open(path).convert('RGB').resize((_MATCH['signature_size'],) * 2).tobytes()
 
 
 def distance(a, b):
@@ -66,9 +71,8 @@ def fetch_post_direct(account, pid):
     """Fetch one post's text + images from its pacchi post page.
     Pacchi occasionally serves a partial page; retry until the main
     tweet's attachments show up."""
-    import time
     text, images = '', []
-    for _ in range(3):
+    for _ in range(_FLAGS['odyssey_direct_attempts']):
         raw = curl_bytes(f'{PACCHI}/{account}/status/{pid}').decode('utf-8', 'replace')
         start = raw.find('main-tweet')
         seg = raw[start:] if start >= 0 else raw
@@ -78,12 +82,12 @@ def fetch_post_direct(account, pid):
         att = seg.find('<div class="attachments">')
         if att >= 0:
             stats = seg.find('tweet-stats', att)
-            block = seg[att:stats if stats > att else att + 4000]
+            block = seg[att:stats if stats > att else att + _FLAGS['odyssey_attachment_scan_chars']]
             images = [html_mod.unescape(u) for u in
                       re.findall(r'<a class="still-image" href="([^"]+)"', block)]
         if images:
             break
-        time.sleep(5)
+        time.sleep(_FLAGS['direct_retry_seconds'])
     return {'account': account, 'id': pid,
             'timestamp_ms': snowflake_ms(pid), 'date_utc': snowflake_iso(pid),
             'text': text, 'images': images, 'videos': [],
@@ -186,7 +190,7 @@ def main():
                      'image_index': en_best,
                      'image_url': en_post['images'][en_best] if en_dists else None,
                      'distance': en_dist}
-        if en_dist is None or en_dist > 10:
+        if en_dist is None or en_dist > _MATCH['identical_distance']:
             exceptions.append({
                 'episode': ep, 'kind': 'en_image',
                 'detail': f'EN post image distance to wiki file is {en_dist} '
@@ -223,12 +227,12 @@ def main():
                                   'image_url': p['images'][bi] if dists else None,
                                   'ep_number': ep_number(lang, p['text'])})
             cands.sort(key=lambda c: (c['distance'] is None, c['distance']))
-            entry = {'candidates': cands[:3]}
+            entry = {'candidates': cands[:_MATCH['reported_candidates']]}
             if not cands:
                 entry.update({'post_id': None, 'confidence': 'missing'})
                 exceptions.append({
                     'episode': ep, 'kind': f'{lang.lower()}_match',
-                    'detail': f'no {lang} post within 72h of the EN post'})
+                    'detail': f"no {lang} post within {_MATCH['window_hours']}h of the EN post"})
             else:
                 best = cands[0]
                 second = cands[1]['distance'] if len(cands) > 1 else None
@@ -246,14 +250,17 @@ def main():
                     'distance': best['distance'],
                     'second_distance': second,
                     'ep_number_in_post': best['ep_number']})
-                if best['distance'] is None or best['distance'] > 30:
+                if (best['distance'] is None
+                        or best['distance'] > _MATCH['medium_distance']):
                     entry['confidence'] = 'rejected'
                     exceptions.append({
                         'episode': ep, 'kind': f'{lang.lower()}_match',
                         'detail': f"best {lang} candidate {best['post_id']} has "
-                                  f"image distance {best['distance']} (> 30): "
-                                  f"looks like a different image"})
-                elif not number_agree and margin is not None and margin < 3:
+                                  f"image distance {best['distance']} "
+                                  f"(> {_MATCH['medium_distance']}): "
+                                  "looks like a different image"})
+                elif (not number_agree and margin is not None
+                      and margin < _MATCH['margin']):
                     entry['confidence'] = 'ambiguous'
                     exceptions.append({
                         'episode': ep, 'kind': f'{lang.lower()}_match',
@@ -261,9 +268,9 @@ def main():
                                   f"distance {best['distance']}, margin {margin}, "
                                   f"episode number in post {best['ep_number']} "
                                   f"!= {ep_num}"})
-                elif number_agree and best['distance'] <= 20:
-                    entry['confidence'] = 'high'
-                elif margin is not None and margin >= 5 and best['distance'] <= 20:
+                elif (best['distance'] <= _MATCH['high_distance']
+                      and (number_agree or (margin is not None
+                           and margin >= _MATCH['odyssey_high_margin']))):
                     entry['confidence'] = 'high'
                 else:
                     entry['confidence'] = 'medium'

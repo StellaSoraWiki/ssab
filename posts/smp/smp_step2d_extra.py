@@ -18,11 +18,11 @@ from shared import common as posts_common  # noqa: E402
 from shared.common import save_json  # noqa: E402
 from posts.smp.smp_step2_hunt import hunt_query  # noqa: E402
 
-JOBS = [('KR', '관찰 보고서'),
-        ('JP', '観察レポート'),
-        ('JP', 'クライアント'),
-        ('JP', '報告書'),
-        ('JP', '派遣')]
+from shared.config import load_flags
+
+_FLAGS = load_flags('posts')
+
+JOBS = _FLAGS['smp_extra_queries']
 
 
 def main():

@@ -8,10 +8,14 @@ prints the proposed wiki names plus anything uncertain.
 import json, os, re, sys
 from PIL import Image
 from stickers.uploads import names as namemaps
+from shared.config import load_flags
+
+_FLAGS = load_flags('stickers')
+_HASH_SIZE = _FLAGS['hash_size']
 
 def _frame_hash(im):
     bg = Image.new('RGBA', im.size, (255, 255, 255, 255))
-    frame = Image.alpha_composite(bg, im.convert('RGBA')).convert('L').resize((16, 16))
+    frame = Image.alpha_composite(bg, im.convert('RGBA')).convert('L').resize((_HASH_SIZE, _HASH_SIZE))
     px = list(frame.getdata())
     avg = sum(px) / len(px)
     return ''.join('1' if p > avg else '0' for p in px)
@@ -61,6 +65,8 @@ def kr_characters(raw):
     return out
 
 def main():
+    if not _FLAGS['switches']['match']:
+        return
     pack, en_dir, jp_dir, kr_dir = sys.argv[1:5]
     en = [(f, ahash(f)) for f in list_files(en_dir)]
     jp = [(f, ahash(f)) for f in list_files(jp_dir)]
@@ -70,14 +76,14 @@ def main():
     for ef, eh in en:
         jbest = min(jp, key=lambda x: dist(eh, x[1]))
         kbest = min(kr, key=lambda x: dist(eh, x[1]))
-        jname, jid = parse_jp(os.path.basename(jbest[0])) if dist(eh, jbest[1]) <= 64 else (None, None)
+        jname, jid = parse_jp(os.path.basename(jbest[0])) if dist(eh, jbest[1]) <= _FLAGS['hash_max_distance'] else (None, None)
         char = namemaps.JP.get(jname) if jname else None
         entry = {'en_file': ef, 'en_num': int(re.search(r'(\d+)\.png$', ef).group(1)),
                  'jp_file': jbest[0] if jname else None, 'kr_file': None,
                  'character': char, 'id': jid, 'match_dist_jp': dist(eh, jbest[1])}
         if jname:
             used_jp.add(jbest[0])
-        if dist(eh, kbest[1]) <= 64:
+        if dist(eh, kbest[1]) <= _FLAGS['hash_max_distance']:
             entry['kr_file'] = kbest[0]
             entry['match_dist_kr'] = dist(eh, kbest[1])
             used_kr.add(kbest[0])
