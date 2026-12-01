@@ -5,5 +5,5 @@ They are independent of the reusable pipelines. Review a script and its
 inputs before running it:
 
 ```sh
-uv run one_shots/<file>.py
+uv run one_shots/your_script.py
 ```

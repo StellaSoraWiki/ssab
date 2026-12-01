@@ -41,15 +41,6 @@ the environment or a protected local password file. Set `PACCHI_BASE` and
 `PACCHI_POST_BASE` to the Pacchi endpoints used by the tracker, then set the
 account and feed identifiers for enabled polls.
 
-The `flags/` directory contains defaults. Set `SSAB_FLAGS_DIR` to a local
-directory with same-named YAML files to override selected settings. For
-example, this disables wiki writes:
-
-```yaml
-switches:
-  wiki_writes: false
-```
-
 ## Run
 
 Run Python modules with `uv run -m`:

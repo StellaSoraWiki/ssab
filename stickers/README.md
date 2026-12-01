@@ -1,3 +1,4 @@
-# stickers
+# Sticker pipelines
 
-Sticker pipelines. Subfolders: `audit_fix/` (audit + fix pass over files already on the wiki), `uploads/` (new pack uploads). Shared code lives in `shared/`; edit summaries in root `edit-summaries.yaml`; source feeds in root `Stella_Sora_Hotlinks.opml`.
+*   [Audit and fix existing sticker files](audit_fix/README.md)
+*   [Upload new sticker packs](uploads/README.md)

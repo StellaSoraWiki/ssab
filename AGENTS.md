@@ -31,7 +31,7 @@
     independently. Compile Python modules with `uv run python -m compileall .`,
     run tests with `uv run python -m unittest discover -s tests`, and build Go
     tools.
-*   Refer to the service as `pacchi` throughout code and documentation.
+*   Refer to the service as Pacchi throughout code and documentation.
 
 [python]: https://google.github.io/styleguide/pyguide.html
 [go]: https://google.github.io/styleguide/go/

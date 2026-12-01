@@ -26,34 +26,6 @@ Corpora: X-EN / X-JP / X-KR (post pools in `ssab.db`), ODY-EN/JP/KR,
 CN (Bilibili pool), wiki (page preview files), and sticker inventory
 files.
 
-## Production signatures and matching rules
-
-- Still image: convert to RGB, resize to 64×64. Pillow 13's default
-  resize is BICUBIC; sig.go implements PIL's own separable bicubic
-  resample (Catmull-Rom kernel, support scaled by reduction,
-  byte-rounded intermediate pass). Measured drift vs the recorded
-  Python distances: mean 0.008, max 0.226 over 396 pairs.
-- Distance: mean absolute difference over signature bytes.
-- Shifted-grayscale distance: min over shifts dx,dy ∈ [−5,5] of the
-  mean abs difference of the 64×64 grayscale images (PIL integer
-  luma) — the geometry-tolerant check for recomposed JP/KR/CN pages.
-- GIF: 8 evenly spaced frames, composited with premultiplied alpha
-  (offsets + disposal honored, streamed — only sampled frames are
-  kept), signature from premultiplied RGB at 64×64 per frame;
-  GIF distances are min over frame pairs.
-- Video: ffmpeg frame ~1 s in (poster fallback), still signature.
-  Pool videos are ingested only when a recorded match file
-  references the post (plus all wiki files) — the pools carry
-  hundreds of unreferenced 25 MB video tweets.
-- Acceptance (counterpart matching): candidates within ±72 h;
-  best > 30 → simultaneity rescue only (|Δt| ≤ 3 h, best ≤ 45,
-  margin ≥ 8, shifted-gray ≤ 38) else rejected; margin < 3 →
-  ambiguous (the CN variant: only when best > 20); best ≤ 20 →
-  high; 20 < best ≤ 30 → medium; none → missing.
-
-Downloads use curl and the Python pipeline cache, with the pipeline's
-existing file names (`img_*`, `wiki_*`, `vid_*`, `frame_*`).
-
 ## CLI
 
     sigmatch ingest [--posts] [--wiki] [--stickers] [--workers N]
