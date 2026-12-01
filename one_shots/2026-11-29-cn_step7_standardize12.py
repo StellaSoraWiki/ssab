@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Standardize the 12 pre-existing CN post files .
+"""Standardize the 12 pre-existing CN post files.
 
 Target shape per file:
     {{Sticker}}  (or {{Sticker|parent=File:<EN name>}} if extensions differ)

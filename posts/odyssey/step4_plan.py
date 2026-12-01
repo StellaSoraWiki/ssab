@@ -88,7 +88,7 @@ def main():
     match = load_json("odyssey_match.json")
     mrec = {r["episode"]: r for r in match["rows"]}
     exceptions = list(match["exceptions"])
-    # Precise wording for the Announcement description difference.
+    # Precise wording for the Announcement description difference
     for e in exceptions:
         if e["kind"] == "description":
             body = [ln for ln in e["post_body"].split("\n") if ln.strip()]
@@ -159,7 +159,7 @@ def main():
             "target_en": target_en,
         }
 
-        # EN page text plan.
+        # EN page text plan
         en_url = m["en"]["url"]
         retrieved = f"Retrieved from {en_url}"
         kept = [
@@ -202,7 +202,7 @@ def main():
             }
         )
 
-        # JP/KR upload plans.
+        # JP/KR upload plans
         cats = category_lines(text, api_cats)
         for lang in ("JP", "KR"):
             mm = m[lang.lower()]
@@ -245,7 +245,7 @@ def main():
                 }
             )
 
-        # Page link fills.
+        # Page link fills
         add = {}
         for lang in ("JP", "KR"):
             mm = m[lang.lower()]
@@ -288,7 +288,7 @@ def main():
             )
 
     # Ep 16's table EN link points at ep 15's post; replacing a wrong link
-    # is not one of the configured summaries -> flag, do not plan it.
+    # is not one of the configured summaries -> flag, do not plan it
     for e in exceptions:
         if e["kind"] == "en_link":
             exceptions.append(

@@ -44,13 +44,13 @@ def curl_pacchi(url):
             break
         wait = backoff[attempt]
         print(
-            f"  pacchi fetch failed ({last}); backoff {wait}s, "
+            f"  Pacchi fetch failed ({last}); backoff {wait}s, "
             f"retry {attempt + 1}/{retries}: {url[:80]}",
             flush=True,
         )
         time.sleep(wait)
     raise PacchiError(
-        f"pacchi fetch failed after " f"{retries} retries ({last}): {url}"
+        f"Pacchi fetch failed after " f"{retries} retries ({last}): {url}"
     )
 
 
@@ -144,7 +144,7 @@ def fetch_post_direct(
     attempts=_FLAGS["direct_attempts"],
     scan_chars=6000,
 ):
-    """Fetch one post (text, images, videos) from its pacchi post page,
+    """Fetch one post (text, images, videos) from its Pacchi post page,
     retrying until the main tweet's attachments show up."""
     text, images, videos = "", [], []
     for _ in range(attempts):

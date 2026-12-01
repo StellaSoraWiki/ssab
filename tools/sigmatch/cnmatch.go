@@ -14,7 +14,7 @@ package main
 //   - series comes from the CN post's own header line.
 // Writes the CN match record to ssab.db. Read-only
 // with respect to the wiki. Runs the validation gate first and
-// refuses to proceed if it fails.
+// refuses to proceed if it fails
 
 import (
 	"database/sql"
@@ -46,7 +46,7 @@ func cnHeader(text string) (string, string, bool) {
 	return "", "", false
 }
 
-// headerCompatible: 0 = incompatible, 1 = compatible, 2 = unknown.
+// headerCompatible: 0 = incompatible, 1 = compatible, 2 = unknown
 func headerCompatible(cnSeries string, has bool, rowSeries string) int {
 	if !has {
 		return 2
@@ -168,7 +168,7 @@ func cnMatch(db *sql.DB) error {
 		smpByID[r.RowID] = i
 	}
 	// EN entries in smp_match carry images/videos only in the raw JSON;
-	// re-read them loosely.
+	// re-read them loosely
 	var smpMatchRaw struct {
 		Rows []struct {
 			RowID string `json:"row_id"`

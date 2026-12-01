@@ -139,7 +139,7 @@ func cmdCalibrate(args []string) error {
 		}
 	}
 	// GIF pairs are reported as their own slice as well as in their parent
-	// corpus. The manifest may point to local animated media files.
+	// corpus. The manifest may point to local animated media files
 	originalPairCount := len(rep.Pairs)
 	for i := 0; i < originalPairCount; i++ {
 		pair := rep.Pairs[i]
@@ -188,7 +188,7 @@ func cmdCalibrate(args []string) error {
 			}
 			sort.Strings(sl.Missing)
 			// Size 8 is the report's detailed baseline. Larger sizes are swept and
-			// summarized as additional corpus rows.
+			// summarized as additional corpus rows
 			chosen, falseAtChosen, lostAtChosen := chooseThreshold(vals, hashSize)
 			sl.BestThresholdBits = chosen
 			sl.FalsePositives, sl.LostMatches = falseAtChosen, lostAtChosen
@@ -553,7 +553,7 @@ func stickerPairs() ([]calibrationPair, error) {
 		}
 	}
 	// A bounded deterministic sample provides different-artwork coverage
-	// without expanding every cross-product of inventory groups.
+	// without expanding every cross-product of inventory groups
 	for i := 0; i+1 < len(keys); i++ {
 		a, b := groups[keys[i]], groups[keys[i+1]]
 		sort.Strings(a)

@@ -1,6 +1,6 @@
 """Step 2: build the deterministic fix plan from inventory.json.
 
-Rules :
+Rules:
 - Two valid name formats: with character+ID, or ID only.
 - Meowber / Daily Safety Edition files are renamed to include "Pack".
 - Character categories use the wiki's established spelling (roster),
@@ -46,7 +46,7 @@ def split_characters(char, roster):
     if not rest and out:
         return out
     if not out and " " not in low:
-        # A single-word character with no category yet: use the name as written.
+        # A single-word character with no category yet: use the name as written
         return [f"{char} images"]
     return None  # cannot split deterministically
 
@@ -102,7 +102,7 @@ def main():
                 tline = "{{Sticker}}"
             else:
                 # Format rule: parent only when there is NO EN version;
-                # then the parent is the highest-resolution existing version.
+                # then the parent is the highest-resolution existing version
                 def version_name(region, ext):
                     return (
                         f'Sticker {region} Pack {parsed["pack"]} '

@@ -47,7 +47,7 @@ REQUIRED_KEYS = (
 )
 
 # Ep 17 sibling category set: every other EN-suffixed Odyssey episode file
-# (eps 9, 10, 12-16) carries exactly these two categories.
+# (eps 9, 10, 12-16) carries exactly these two categories
 EP17_CATS = ["[[Category:Stella Odyssey images]]", "[[Category:English images]]"]
 EP8_URL = "https://x.com/StellaSoraEN/status/2073330991448445348"
 EP8_FINAL = (
@@ -64,7 +64,7 @@ EN_LANG_CAT = "[[Category:English images]]"
 # Note: two newlines between the
 # {{Sticker}} line and the Retrieved from line. Pages already written
 # with the single-newline form are fixed with a follow-up edit using
-# the current post_add_template_and_source summary.
+# the current post_add_template_and_source summary
 NEW_SEP = "\n\n"
 OLD_SEP = "\n"
 
@@ -77,7 +77,7 @@ def with_sep(text, sep):
 
 
 # EP8_FINAL / EP17_FINAL above are the single-newline (old) forms; the
-# corrected finals are derived from them with with_sep(..., NEW_SEP).
+# corrected finals are derived from them with with_sep(..., NEW_SEP)
 
 _log_fh = open(LOG_PATH, "a", encoding="utf-8")
 
@@ -235,7 +235,7 @@ def main():
         live = live_text(title)
         if live is None and DRY and e["file"] in move_src:
             # dry-run only: the move has not happened, so the target does
-            # not exist yet; validate against the source title instead.
+            # not exist yet; validate against the source title instead
             live = live_text("File:" + move_src[e["file"]])
         if live == e["final"]:
             log("SKIP already-done " + tag)
@@ -246,7 +246,7 @@ def main():
         elif live == e["old_final"]:
             # written earlier in this run with the single-newline form:
             # follow-up fix to the two-newline form ,
-            # summary per the correction: post_add_template_and_source.
+            # summary per the correction: post_add_template_and_source
             key, action = "post_add_template_and_source", "fixed-up"
         else:
             problem(
@@ -384,7 +384,7 @@ def main():
         expected = "|[" + en_url + "]" if ep == "17" else "|[" + en_url + " EN]"
         filled = expected + f["add"]["JP"] + f["add"]["KR"]
         # ep 16's row was filled in run 1 and its EN link then fixed, so
-        # its already-filled line carries the corrected EN URL.
+        # its already-filled line carries the corrected EN URL
         filled_variants = {filled}
         if ep == "16":
             filled_variants.add(
@@ -513,7 +513,7 @@ def main():
     for ep, row in rows.items():
         # EN/JP/KR links present for this row if all three post IDs of the
         # episode appear on the page (compared by ID: some rows write the
-        # EN link in the generic post URL form instead of the account form).
+        # EN link in the generic post URL form instead of the account form)
         ids = []
         m = by_ep.get(ep)
         if m:

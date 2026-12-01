@@ -10,7 +10,7 @@ Naming and page-text rules follow the Stella Odyssey workflow:
   <that language's post URL>" + categories. Categories mirror the EN
   file's final set, except the language category follows the file
   (English images -> Japanese/Korean images for JP/KR).
-- Video file pages: the Retrieved-from line + categories, NO template.
+- Video file pages: the Retrieved-from line + categories, no template.
 - Multi-image posts: the wiki file is the primary (unnumbered); extras
   are numbered by their 1-based post position before the language code,
   in every language including EN.
@@ -20,7 +20,7 @@ Naming and page-text rules follow the Stella Odyssey workflow:
 
 Usage: python3 smp_step4_plan.py
 Reads data/smp_rows.json, data/smp_files.json, data/smp_match.json.
-Writes data/smp_plan.json. NO wiki changes.
+Writes data/smp_plan.json. No wiki changes.
 """
 
 import os, re, sys
@@ -493,7 +493,7 @@ def main():
     # Evidence moves whose target already exists as a space-style file
     # (verified against the post at distance ~0): drop the move and
     # standardize the space-style file with its OWN current text; the
-    # underscore duplicate is left untouched.
+    # underscore duplicate is left untouched
     ev_from = {}
     for r in match["rows"]:
         for lang in ("jp", "kr"):

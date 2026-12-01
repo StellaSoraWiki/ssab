@@ -91,7 +91,7 @@ def parse_rows(text):
 
 def fetch_files(names):
     out = {}
-    # Batched categories + imageinfo (no rvlimit: invalid with many titles).
+    # Batched categories + imageinfo (no rvlimit: invalid with many titles)
     titles = "|".join("File:" + n for n in names)
     r = api_get(
         {
@@ -115,7 +115,7 @@ def fetch_files(names):
             "height": ii.get("height"),
             "size": ii.get("size"),
         }
-    # Page text one file at a time (rvlimit is single-page only).
+    # Page text one file at a time (rvlimit is single-page only)
     for n in names:
         out[n] = dict(info.get(n, {}))
         out[n]["page_text"] = fetch_wikitext("File:" + n)

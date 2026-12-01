@@ -4,7 +4,7 @@ EN post per row: the table's link, cross-checked against the hunt by the
 "Episode N" number in the post text (this catches the table's ep-16 link,
 which duplicates ep 15's post; ep 16's real post is a separate hunt find).
 Table-linked EN posts the search missed (eps 2 and 10) are fetched
-directly from their pacchi post pages. JP/KR posts: hunt candidates
+directly from their Pacchi post pages. JP/KR posts: hunt candidates
 within +/-72h of the EN post, verified by image -- the EN wiki file and
 each candidate image are compared as 64x64 RGB signatures (mean abs
 difference); the same episode's art is identical apart from translated

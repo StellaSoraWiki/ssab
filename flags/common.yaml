@@ -10,7 +10,7 @@ curl_attempts: 3
 curl_timeout_seconds: 60
 # Maximum seconds to wait for a media download.
 download_timeout_seconds: 120
-# Delay before each pacchi retry, in seconds.
+# Delay before each Pacchi retry, in seconds
 pacchi_backoff_seconds:
 - 15
 - 30

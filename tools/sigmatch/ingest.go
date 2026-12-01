@@ -26,7 +26,7 @@ func cachePath(name string) string {
 
 // download fetches url to dest via curl — the transfer path the
 // Python pipeline proved against this proxy (Go's http client reads
-// were cut near the end of large video bodies).
+// were cut near the end of large video bodies)
 func download(url, dest string) error {
 	if st, err := os.Stat(dest); err == nil && st.Size() > 0 {
 		return nil
@@ -80,7 +80,7 @@ type job struct {
 // (chosen entries + listed candidates). Video ingest is limited to
 // these (plus wiki files): the pools carry hundreds of unreferenced
 // video tweets whose 25 MB downloads are pure cost — the pipelines
-// only ever matched videos for recorded rows.
+// only ever matched videos for recorded rows
 func referencedPostIDs() map[string]bool {
 	set := map[string]bool{}
 	for _, name := range []string{"smp_match.json", "odyssey_match.json", "cn_match.json"} {
@@ -171,7 +171,7 @@ func collectPostJobs() []job {
 			}
 		}
 	}
-	// Odyssey memberships carry the language as their group key.
+	// Odyssey memberships carry the language as their group key
 	if posts, err := loadPostPool("odyssey_posts.json"); err == nil {
 		for _, p := range posts {
 			ts := p.TSms
@@ -253,7 +253,7 @@ func collectStickerJobs() []job {
 }
 
 // videoFrame mirrors frame_signature: frame ~1s in (poster fallback),
-// cached as frame_<tag>.png in the posts cache.
+// cached as frame_<tag>.png in the posts cache
 func videoFrame(videoPath, tag string) (string, error) {
 	out := cachePath("frame_" + tag + ".png")
 	if _, err := os.Stat(out); err == nil {

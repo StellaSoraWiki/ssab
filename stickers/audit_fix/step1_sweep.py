@@ -1,6 +1,6 @@
 """Step 1: inventory every sticker file on the wiki.
 
-Sources :
+Sources:
 - members of Category:Stickers
 - every file whose name starts with "Sticker" (allimages prefix search),
   which catches uploads that never got the category.

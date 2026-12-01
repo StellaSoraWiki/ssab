@@ -82,13 +82,13 @@ def build_plan():
     ody_plan = load_json("odyssey_plan.json")
     tracker = load_json("tracker_report.json")
 
-    # EN files per row: migration plans first, tracker rows after.
+    # EN files per row: migration plans first, tracker rows after
     en_files = {}
     for e in smp_plan["en_page_edits"]:
         en_files.setdefault(e["row_id"], []).append(e["file"])
     for mv in smp_plan["moves"]:
         # The SMP move list also holds JP/KR standardize moves; only
-        # EN file renames belong in a row's EN file list.
+        # EN file renames belong in a row's EN file list
         if " EN." not in mv["to"]:
             continue
         lst = en_files.setdefault(mv["row_id"], [])
@@ -120,7 +120,7 @@ def build_plan():
             ):
                 en_files[r["row_id"]] = en
 
-    # Live EN categories per file.
+    # Live EN categories per file
     all_en = sorted({f for lst in en_files.values() for f in lst})
     texts = live_texts(["File:" + f for f in all_en])
     en_cats = {}
@@ -137,7 +137,7 @@ def build_plan():
             "title": r["title"],
             "preview_file": r["preview_file"],
         }
-        # Select the post assigned to this row.
+        # Select the post assigned to this row
         cn = None
         adopted = False
         if rid == MISTI_116:
@@ -163,7 +163,7 @@ def build_plan():
             }
             adopted = True
         if cn is None:
-            # CN-missing: the only table action is the #116 removal.
+            # CN-missing: the only table action is the #116 removal
             if rid == MISTI_116 and r["table_cn_link"]:
                 edits.append(
                     dict(
@@ -176,7 +176,7 @@ def build_plan():
                 )
             continue
 
-        # Uploads: one CN file per EN file, mirroring EN numbering.
+        # Uploads: one CN file per EN file, mirroring EN numbering
         efs = en_files.get(rid)
         if not efs:
             notes.append(
@@ -223,7 +223,7 @@ def build_plan():
                 )
             )
 
-        # Table link action.
+        # Table link action
         table = r["table_cn_link"]
         if adopted:
             edits.append(

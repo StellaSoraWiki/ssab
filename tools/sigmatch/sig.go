@@ -15,7 +15,7 @@ package main
 // composited with premultiplied alpha (draw.Over onto a transparent
 // canvas, honoring frame offsets and disposal), signature taken from
 // the premultiplied RGB values at 64x64. GIF-vs-GIF distance is the
-// min over frame pairs, mirroring the sticker matchers.
+// min over frame pairs, mirroring the sticker matchers
 
 import (
 	"bytes"
@@ -35,7 +35,7 @@ const sigSize = 64
 const sigBytes = sigSize * sigSize * 3
 
 func luma(r, g, b uint32) uint8 {
-	// PIL libImaging integer ITU-R 601-2 luma.
+	// PIL libImaging integer ITU-R 601-2 luma
 	return uint8((r*19595 + g*38470 + b*7471 + 32768) >> 16)
 }
 
@@ -45,13 +45,13 @@ func luma(r, g, b uint32) uint8 {
 // (Catmull-Rom, a=-0.5, support 2 scaled by the reduction factor)
 // resample, horizontal pass then vertical, with the intermediate
 // rounded back to bytes. Float64 weights are used where PIL uses
-// fixed-point; the residual drift is measured by validate.
+// fixed-point; the residual drift is measured by validate
 func rawRGB64(src image.Image) *image.NRGBA {
 	b := src.Bounds()
 	w, h := b.Dx(), b.Dy()
 	// Convert to raw RGB bytes. Opaque sources go through RGBA
 	// (premultiplied == raw when opaque); alpha sources through
-	// NRGBA so raw RGB under transparency survives, as in PIL.
+	// NRGBA so raw RGB under transparency survives, as in PIL
 	var pix []byte // interleaved RGB, w*h*3
 	if op, ok := src.(interface{ Opaque() bool }); ok && op.Opaque() {
 		rgba := image.NewRGBA(image.Rect(0, 0, w, h))
@@ -94,7 +94,7 @@ type span struct {
 	weights []float64
 }
 
-// resampleSpans precomputes PIL-style filter weights for one axis.
+// resampleSpans precomputes PIL-style filter weights for one axis
 func resampleSpans(in, out int) []span {
 	scale := float64(in) / float64(out)
 	filterScale := math.Max(1, scale)
@@ -128,7 +128,7 @@ func resampleSpans(in, out int) []span {
 	return spans
 }
 
-// pilResize: separable bicubic resample of interleaved RGB bytes.
+// pilResize: separable bicubic resample of interleaved RGB bytes
 func pilResize(pix []byte, w, h, ow, oh int) []byte {
 	// horizontal pass: w -> ow
 	xs := resampleSpans(w, ow)
@@ -204,7 +204,7 @@ func grayFromNRGBA(im *image.NRGBA) []byte {
 	return g
 }
 
-// gray8Of block-averages a 64x64 grayscale image into 8x8 (prefilter).
+// gray8Of block-averages a 64x64 grayscale image into 8x8 (prefilter)
 func gray8Of(gray64 []byte) []byte {
 	out := make([]byte, 64)
 	for by := 0; by < 8; by++ {
@@ -232,7 +232,7 @@ type sigSet struct {
 }
 
 func signatureBytes(data []byte) (*sigSet, error) {
-	// GIF path: multi-frame compositing.
+	// GIF path: multi-frame compositing
 	if g, err := gif.DecodeAll(bytes.NewReader(data)); err == nil && len(g.Image) > 0 {
 		return gifSignature(g)
 	}
@@ -259,7 +259,7 @@ func signatureFile(path string) (*sigSet, error) {
 }
 
 // gifSignature composites frames (premultiplied, draw.Over) and samples
-// 8 evenly spaced composited frames.
+// 8 evenly spaced composited frames
 func gifSignature(g *gif.GIF) (*sigSet, error) {
 	w, h := g.Config.Width, g.Config.Height
 	if w == 0 || h == 0 {
@@ -270,7 +270,7 @@ func gifSignature(g *gif.GIF) (*sigSet, error) {
 	n := len(g.Image)
 	// sample targets: 8 evenly spaced frame indices (streaming — only
 	// sampled frames are snapshotted; a long GIF's full frame stack
-	// would be gigabytes).
+	// would be gigabytes)
 	targets := map[int]int{} // frame index -> sample slot
 	for s := 0; s < matcherConfig.GIFFrames; s++ {
 		idx := 0
@@ -328,7 +328,7 @@ func gifSignature(g *gif.GIF) (*sigSet, error) {
 
 // premultRGB64 scales a premultiplied RGBA image to 64x64 keeping the
 // premultiplied channel values (alpha dropped) — the premultiplied-RGBA
-// signature for one GIF frame.
+// signature for one GIF frame
 func premultRGB64(src *image.RGBA) *image.NRGBA {
 	out := image.NewRGBA(image.Rect(0, 0, sigSize, sigSize))
 	draw.CatmullRom.Scale(out, out.Bounds(), src, src.Bounds(), draw.Src, nil)
@@ -344,7 +344,7 @@ func premultRGB64(src *image.RGBA) *image.NRGBA {
 }
 
 // distance: mean absolute difference over signature bytes (Python:
-// round(sum(abs)/len, 3)).
+// round(sum(abs)/len, 3))
 func distance(a, b []byte) float64 {
 	if len(a) != len(b) || len(a) == 0 {
 		return math.NaN()
@@ -361,7 +361,7 @@ func distance(a, b []byte) float64 {
 }
 
 // frameDistance: min over frame pairs when both sides carry frame sigs;
-// GIF vs still compares the still against every sampled frame.
+// GIF vs still compares the still against every sampled frame
 func frameDistance(a, b *imageRow) float64 {
 	if len(a.FrameSig) > 0 && len(b.FrameSig) > 0 {
 		best := math.Inf(1)
@@ -389,7 +389,7 @@ func frameDistance(a, b *imageRow) float64 {
 	return distance(a.Sig, b.Sig)
 }
 
-// shiftedGrayDistance compares grayscale signatures across small shifts.
+// shiftedGrayDistance compares grayscale signatures across small shifts
 func shiftedGrayDistance(a, b []byte) float64 {
 	if len(a) != sigSize*sigSize || len(b) != sigSize*sigSize {
 		return math.NaN()

@@ -29,7 +29,7 @@ DEFAULT_OUT = "cn_posts_bilibili.json"
 
 
 def count_only(max_pages):
-    """Page the feed to exhaustion (or the cap), NO detail calls, NO
+    """Page the feed to exhaustion (or the cap), without detail calls or
     writes. Returns (pages, unique_posts, exhausted)."""
     seen, offset, pages = set(), None, 0
     while pages < (max_pages or SAFETY_MAX_PAGES):

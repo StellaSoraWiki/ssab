@@ -88,7 +88,7 @@ func scanRow(rows *sql.Rows) (*imageRow, error) {
 }
 
 // byPostImage finds one stored image by post/file id and image index
-// (any corpus unless corpus != "").
+// (any corpus unless corpus != "")
 func byPostImage(db *sql.DB, corpus, postID string, idx int, kind string) *imageRow {
 	q := `SELECT ` + rowCols + ` FROM images WHERE post_id=? AND image_index=? AND kind=?`
 	args := []any{postID, idx, kind}
@@ -112,7 +112,7 @@ func byPostImage(db *sql.DB, corpus, postID string, idx int, kind string) *image
 }
 
 // windowCandidates is the SQL prefilter: corpus + timestamp window
-// (indexed), returning survivors for in-Go distance narrowing.
+// (indexed), returning survivors for in-Go distance narrowing
 func windowCandidates(db *sql.DB, corpus string, loMs, hiMs int64, kinds []string) ([]*imageRow, error) {
 	q := `SELECT ` + rowCols + ` FROM images WHERE ts_ms>=? AND ts_ms<=?`
 	args := []any{loMs, hiMs}

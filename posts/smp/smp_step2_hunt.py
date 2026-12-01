@@ -1,6 +1,6 @@
-"""SMP step 2: hunt the Social Media Posts series' posts on pacchi.
+"""SMP step 2: hunt the Social Media Posts series' posts on Pacchi.
 
-Pages the pacchi SEARCH pages to exhaustion for the OPML feeds covering
+Pages the Pacchi search pages to exhaustion for the OPML feeds covering
 Nova Manga, Nova Doodles and Misti's Investigation Journal in EN/JP/KR,
 plus extra discovery searches for the two feed-less series (Trekker
 Tidbits, Client Observation Report). Every query is verified: if it
@@ -29,7 +29,7 @@ _FLAGS = load_flags("posts")
 
 MAX_PAGES = _FLAGS["smp_search_pages"]
 
-# label -> (lang, [queries in try order]); first non-empty wins.
+# label -> (lang, [queries in try order]); first non-empty wins
 SEARCHES = _FLAGS["smp_searches"]
 
 

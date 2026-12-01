@@ -1,7 +1,7 @@
 """CN step 5 RESUME: finish the CN apply after the mid-run stop, under
 Format rules:
 
-  - NEVER convert files; uploads stay source-native.
+  - Upload files in their original format.
   - Template:Sticker/parent derives the parent by swapping the language
     code in the file name, extension untouched -- so where a CN file's
     extension differs from its EN counterpart's actual extension, the
@@ -12,7 +12,7 @@ State: 125 of 139 planned uploads were completed by the stopped run
 (data/cn_apply_state.json, all with plain {{Sticker}}). This resume:
   1. Uploads the 2 remaining files, born with the correct template
      form for their extension pairing.
-  2. Does NOT touch the 125 completed uploads: the 75 whose extension
+  2. Skips the 125 completed uploads: the 75 whose extension
      differs from their EN counterpart need an in-place template edit,
      but no summary in edit-summaries.yaml covers adding a parent
      argument, so they are reported as awaiting a summary instead.

@@ -148,7 +148,7 @@ def rewrite_links(body: bytes, entry: dict, by_key: dict) -> bytes:
                 continue
             found = by_key.get(url_key(resolved))
             if not found:
-                # Keep external links untouched; make unlisted relative Learn links portable.
+                # Keep external links untouched; make unlisted relative Learn links portable
                 if parts.netloc.casefold() == "learn.microsoft.com":
                     resolved = urldefrag(resolved)[0]
                     if parts.fragment:
@@ -185,7 +185,7 @@ def rewrite_links(body: bytes, entry: dict, by_key: dict) -> bytes:
         if fence:
             output.append(line)
             continue
-        # Protect inline code spans while rewriting Markdown links elsewhere.
+        # Protect inline code spans while rewriting Markdown links elsewhere
         chunks = re.split(r"(`+[^`]*`+)", line)
         output.append("".join(chunk if chunk.startswith("`") else rewrite_line(chunk)
                               for chunk in chunks))
@@ -249,7 +249,7 @@ def pdf_pages(pdf_file: Path, entries: list[dict[str, str]]) -> dict[str, tuple[
                            for n in range(start, end)).strip()
         if not text:
             raise ValueError(f"PDF article extracted no text: {entry['title']}")
-        # The PDF is paginated reference text, so retain its readable text extraction.
+        # The PDF is paginated reference text, so retain its readable text extraction
         body = ("<!-- Source: official Microsoft Learn PDF; pages "
                 f"{start + 1}-{end}; PDF metadata date {pdf_date or 'unknown'} -->\n\n{text}\n").encode()
         date_match = re.search(r"Article\s*[•·]\s*(\d{1,2}/\d{1,2}/\d{4})", text[:500])

@@ -5,7 +5,7 @@ package main
 // RGB signatures for every image in the post pools (EN/JP/KR/CN),
 // GIFs (8-frame premultiplied-RGBA sampling) and the sticker sets.
 // Acceptance rules are ported 1:1 from the retired Python matcher;
-// see sig.go and match.go for the exact rules and sources.
+// see sig.go and match.go for the exact rules and sources
 
 import (
 	"database/sql"
@@ -151,7 +151,7 @@ func cmdMatch(args []string) error {
 	postID := fs.String("post", "", "stored post/file id to match from")
 	index := fs.Int("index", 0, "image index for --post")
 	corpus := fs.String("corpus", "", "candidate corpus filter")
-	around := fs.Int64("around", 0, "reference timestamp ms (window centre)")
+	around := fs.Int64("around", 0, "reference timestamp in milliseconds (window center)")
 	windowH := fs.Float64("window-h", postsConfig.Match.WindowHours, "window half-width in hours")
 	limit := fs.Int("limit", matcherConfig.ResultLimit, "candidates to return")
 	fs.Parse(args)

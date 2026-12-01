@@ -111,7 +111,7 @@ def main():
 
 def purge_pack(site, pack):
     """Final step: purge every sticker page in the pack category so the
-    wiki serves fresh copies ."""
+    wiki serves fresh copies."""
     pack_category = _FLAGS["pack_category"].format(pack=pack)
     cat = wiki_client().Category(site, f"Category:{pack_category}")
     titles = [p.title() for p in cat.members(member_type="file")]

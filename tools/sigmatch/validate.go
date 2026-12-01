@@ -1,10 +1,10 @@
 package main
 
-// Validation gate: reproduce the Python matcher's RECORDED verdicts
+// Validation gate: reproduce the Python matcher's recorded verdicts
 // in ssab.db
 // from the signatures in this store. The Python matcher is not run.
 // For every recorded pair the Go engine must return the same
-// accept/reject call; distances are compared for numeric drift.
+// accept/reject call; distances are compared for numeric drift
 
 import (
 	"database/sql"
@@ -122,7 +122,7 @@ func runValidate(db *sql.DB) (*valReport, error) {
 					return
 				}
 			} else if lang == "en" {
-				// EN anchor rule: exception boundary is distance 10.
+				// EN anchor rule: exception boundary is distance 10
 				accept = (d <= postsConfig.Match.IdenticalDistance) == (*e.Distance <= postsConfig.Match.IdenticalDistance)
 				if !accept {
 					rep.Disagreements = append(rep.Disagreements, disagreement{
@@ -161,7 +161,7 @@ func runValidate(db *sql.DB) (*valReport, error) {
 			c0 := e.Candidates[0]
 			pr := postRow(db, c0.PostID, 0)
 			// recorded candidate distance refers to its best image; find
-			// the min over the candidate post's stored images instead.
+			// the min over the candidate post's stored images instead
 			if wiki == nil || pr == nil {
 				rep.Skipped++
 				return
@@ -245,7 +245,7 @@ func runValidate(db *sql.DB) (*valReport, error) {
 	return rep, nil
 }
 
-// bestDistanceToPost: min distance from ref to any stored image of a post.
+// bestDistanceToPost: min distance from ref to any stored image of a post
 func bestDistanceToPost(db *sql.DB, ref *imageRow, postID string) float64 {
 	rows, err := db.Query(`SELECT `+rowCols+` FROM images WHERE post_id=? AND kind IN ('image','gif')`, postID)
 	if err != nil {

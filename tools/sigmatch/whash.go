@@ -10,11 +10,11 @@ import (
 	"sort"
 )
 
-// Whash is a packed, row-major wavelet hash. Its byte length is size*size/8.
+// Whash is a packed, row-major wavelet hash. Its byte length is size*size/8
 type Whash []byte
 
 // GrayLanczos performs Pillow-style RGB-to-L conversion followed by a
-// separable Lanczos-3 resize. The returned pixels are row-major grayscale.
+// separable Lanczos-3 resize. The returned pixels are row-major grayscale
 func GrayLanczos(src image.Image, size int) ([]byte, error) {
 	if src == nil || size < 2 || size&(size-1) != 0 {
 		return nil, errors.New("whash: image and power-of-two size >= 2 required")
@@ -24,7 +24,7 @@ func GrayLanczos(src image.Image, size int) ([]byte, error) {
 	if w <= 0 || h <= 0 {
 		return nil, errors.New("whash: empty image")
 	}
-	// Match the reference's no-upscale longest-edge cap before square resize.
+	// Match the reference's no-upscale longest-edge cap before square resize
 	if max(w, h) > 1024 {
 		scale := 1024 / float64(max(w, h))
 		w = max(1, int(math.Round(float64(w)*scale)))
@@ -127,10 +127,10 @@ func clampResampled(sum int64) byte {
 }
 
 // HaarForward applies an orthonormal, separable Haar transform in place.
-// The active LL rectangle is reduced until the requested number of levels.
+// The active LL rectangle is reduced until the requested number of levels
 func HaarForward(data []float64, size, levels int) error { return haar(data, size, levels, false) }
 
-// HaarInverse reverses HaarForward in place.
+// HaarInverse reverses HaarForward in place
 func HaarInverse(data []float64, size, levels int) error { return haar(data, size, levels, true) }
 
 func haar(a []float64, n, levels int, inverse bool) error {
@@ -182,7 +182,7 @@ func haar(a []float64, n, levels int, inverse bool) error {
 	return nil
 }
 
-// HashImage computes the canonical Haar wHash for size 8, 16, or 32.
+// HashImage computes the canonical Haar wHash for size 8, 16, or 32
 func HashImage(src image.Image, size int) (Whash, error) {
 	if size != 8 && size != 16 && size != 32 {
 		return nil, errors.New("whash: size must be 8, 16, or 32")
@@ -241,7 +241,7 @@ func thresholdBits(values []float64) Whash {
 	return out
 }
 
-// Hamming returns the number of differing bits, or an error for unequal sizes.
+// Hamming returns the number of differing bits, or an error for unequal sizes
 func Hamming(a, b Whash) (int, error) {
 	if len(a) == 0 || len(a) != len(b) {
 		return 0, errors.New("whash: hashes must have equal nonzero length")
@@ -253,7 +253,7 @@ func Hamming(a, b Whash) (int, error) {
 	return d, nil
 }
 
-// Hex returns the canonical lowercase representation.
+// Hex returns the canonical lowercase representation
 func (h Whash) Hex() string {
 	const digits = "0123456789abcdef"
 	out := make([]byte, len(h)*2)
@@ -264,7 +264,7 @@ func (h Whash) Hex() string {
 	return string(out)
 }
 
-// ParseWhash decodes a reference-compatible hexadecimal hash of the given size.
+// ParseWhash decodes a reference-compatible hexadecimal hash of the given size
 func ParseWhash(s string, size int) (Whash, error) {
 	if size < 1 || size&(size-1) != 0 || len(s) != size*size/4 {
 		return nil, errors.New("whash: invalid hex length or hash size")

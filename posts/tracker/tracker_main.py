@@ -151,7 +151,7 @@ def merge_posts(existing, fetched):
 # ------------------------------------------------------------------ fetch
 # Pacchi outage latch: the first PacchiError of the run is recorded as
 # an exception and every later Pacchi fetch short-circuits to '' (the
-# callers treat that as an empty page and stop paging).
+# callers treat that as an empty page and stop paging)
 _PACCHI_DOWN = [False]
 
 CN_BACKOFF_RETRIES = _BILIBILI["poll_retries"]
@@ -167,13 +167,13 @@ def _fetch_page(fetch_fn, url, net):
         _PACCHI_DOWN[0] = True
         exception(
             "pacchi_unavailable",
-            f"{net}: skipping pacchi fetches for the rest of this " f"run ({ex})",
+            f"{net}: skipping Pacchi fetches for the rest of this " f"run ({ex})",
         )
         return ""
 
 
 def hunt_incremental(lang, query, known_ids):
-    """One pacchi search, INCREMENTAL: page newest-first and stop
+    """One incremental Pacchi search: page newest-first and stop
     after the first page whose items are all already in known_ids
     (that page is the one-page overlap buffer and is still merged).
     The pools are fully backfilled, so anything older than the first
@@ -210,7 +210,7 @@ def hunt_incremental(lang, query, known_ids):
 
 
 def fetch_searches(search_store, odyssey_store, timelines):
-    """Net (a): series searches with corrected queries, INCREMENTAL —
+    """Net (a): series searches with corrected queries, incremental —
     each search pages newest-first and stops at the first page whose
     posts are all already in the stored pools (one-page overlap
     buffer), exactly like the timeline head scan. Merges into the
@@ -309,7 +309,7 @@ def fetch_timeline_heads(timelines):
 
 
 def fetch_cn_incremental(out_name="cn_posts_bilibili.json", meta_name=None):
-    """Net (c): the Bilibili CN opus feed, INCREMENTAL like the other
+    """Net (c): the Bilibili CN opus feed, incremental like the other
     nets -- page newest-first and stop after the first page whose
     posts are all already in the CN pool (the pool is backfilled, so
     anything older is already stored). One detail call per new post;
@@ -848,7 +848,7 @@ def section_span(text, section):
 
 
 # ------------------------------------------- page row helpers (fills)
-# Helpers for updating page row blocks.
+# Helpers for updating page row blocks
 def is_link_line(line):
     return line == "|" or line.startswith("|[") or line.startswith("[")
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Move every post file's "Retrieved from" line under a == Summary ==
-heading .
+heading.
 
 Target shape:
     images:  {{Sticker}}...        (template line preserved as-is)
@@ -114,7 +114,7 @@ def build_inventory():
             elif isinstance(item, dict):
                 add(item.get("file") or item.get("title"))
 
-    # Confirm against the live wiki: file links on the two tables.
+    # Confirm against the live wiki: file links on the two tables
     for page in (_POSTS["smp_page"], *_POSTS["series_pages"].values()):
         text = fetch_page_text(page)
         assert text is not None, f"could not fetch {page}"
@@ -224,7 +224,7 @@ def classify(title, text):
             # MsUpload boilerplate prose: dropped in the restructure.
             # An embedded category is a real category of the file and
             # is preserved (as a normal category line) if not already
-            # present standalone.
+            # present standalone
             emb = MSUPLOAD_RE.match(ln).group(1)
             if emb:
                 ms_embedded.append(emb)
@@ -271,7 +271,7 @@ def phase_inventory_classify():
     inv = build_inventory()
     print(f"inventory: {len(inv)} files")
     texts = fetch_texts(inv)
-    # Resolve redirects one hop and fetch their targets too.
+    # Resolve redirects one hop and fetch their targets too
     plan = {}
     extra = []
     for t in inv:

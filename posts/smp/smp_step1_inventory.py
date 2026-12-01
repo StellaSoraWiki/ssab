@@ -113,7 +113,7 @@ def parse_section_rows(section, text):
             continue  # header row
         # The preview cell is the one holding the [[File: link; some rows
         # carry an extra empty cell before it (a bare "|" line followed by
-        # a "||[[File:..." line), so locate cells by content, not position.
+        # a "||[[File:..." line), so locate cells by content, not position
         pidx = next((i for i, c in enumerate(cells) if "[[File:" in c), None)
         if pidx is None or pidx < 2:
             continue

@@ -8,7 +8,7 @@ package main
 //   margin < 3 -> ambiguous;
 //   best <= 20 (margin >= 3 or no runner-up) -> high;
 //   otherwise (20 < best <= 30) -> medium;
-//   no candidates -> missing.
+//   no candidates -> missing
 
 import (
 	"database/sql"
@@ -86,7 +86,7 @@ func abs64(v int64) int64 {
 }
 
 // rankCandidates: SQL prefilter (corpus + time window) -> gray8
-// narrowing when the survivor set is large -> exact distances, sorted.
+// narrowing when the survivor set is large -> exact distances, sorted
 func rankCandidates(db *sql.DB, ref *imageRow, corpus string, aroundMs *int64, windowH float64, kinds []string) ([]*candidate, error) {
 	var lo, hi int64 = math.MinInt64 / 2, math.MaxInt64 / 2
 	if aroundMs != nil {
@@ -98,7 +98,7 @@ func rankCandidates(db *sql.DB, ref *imageRow, corpus string, aroundMs *int64, w
 		return nil, err
 	}
 	// gray8 narrowing: keep the 200 closest by coarse grayscale when
-	// the window holds more than that.
+	// the window holds more than that
 	type scored struct {
 		r  *imageRow
 		g8 float64

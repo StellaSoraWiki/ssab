@@ -166,7 +166,7 @@ func loadRecord(name string, dst any) error {
 
 // loadPostPool reads one pool from its ordered relational memberships. A
 // membership, rather than a post identity, is the result row so repeated
-// appearances and search provenance survive the read.
+// appearances and search provenance survive the read
 func loadPostPool(name string) ([]post, error) {
 	db, err := openRecords("ro")
 	if err != nil {
@@ -268,7 +268,7 @@ func saveCNMatch(value any) error {
 	if _, err := tx.Exec(`CREATE TABLE IF NOT EXISTS match_rows(corpus TEXT NOT NULL,row_id TEXT NOT NULL,ordinal INTEGER NOT NULL,payload TEXT NOT NULL CHECK(json_valid(payload)),PRIMARY KEY(corpus,row_id)) WITHOUT ROWID; CREATE TABLE IF NOT EXISTS match_verdicts(corpus TEXT NOT NULL,row_id TEXT NOT NULL,language TEXT NOT NULL,verdict TEXT CHECK(verdict IS NULL OR json_valid(verdict)),PRIMARY KEY(corpus,row_id,language),FOREIGN KEY(corpus,row_id) REFERENCES match_rows(corpus,row_id) ON DELETE CASCADE) WITHOUT ROWID; CREATE TABLE IF NOT EXISTS match_exceptions(corpus TEXT NOT NULL,ordinal INTEGER NOT NULL,payload TEXT NOT NULL,PRIMARY KEY(corpus,ordinal)) WITHOUT ROWID; CREATE TABLE IF NOT EXISTS match_metadata(corpus TEXT PRIMARY KEY NOT NULL,payload TEXT NOT NULL,has_exceptions INTEGER NOT NULL) WITHOUT ROWID`); err != nil {
 		return err
 	}
-	// Keep the operator's prior CN document as the partial backup atomically.
+	// Keep the operator's prior CN document as the partial backup atomically
 	if old, e := matchDocumentTx(tx, "cn"); e == nil {
 		if string(old) != string(payload) {
 			if _, err := tx.Exec(`INSERT INTO records(name,payload) VALUES('cn_match_prep_partial.json',?) ON CONFLICT(name) DO UPDATE SET payload=excluded.payload`, string(old)); err != nil {

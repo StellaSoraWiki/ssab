@@ -313,7 +313,7 @@ def main():
         # If the wiki file already cites a DIFFERENT EN post and that
         # post's image is the file's image, the file's own citation is
         # the true source (the table link is the wrong one; step 4 will
-        # fix it under page_fix_link). Anchor the row on the cited post.
+        # fix it under page_fix_link). Anchor the row on the cited post
         cited = re.search(
             r"Retrieved from\s+\S*status/(\d+)", finfo.get("page_text") or ""
         )
@@ -505,7 +505,7 @@ def main():
                     # near-simultaneous, clearly ahead of the runner-up,
                     # and passes the geometry-tolerant check, it is the
                     # counterpart whose page geometry differs (JP/KR
-                    # Nova Manga recomposition).
+                    # Nova Manga recomposition)
                     if (
                         not is_video
                         and local is not None
@@ -675,7 +675,7 @@ def main():
 
     # Drop process-noise exceptions: a wiki_file/table_link verification
     # complaint for a language that ultimately matched (e.g. via the
-    # simultaneity rescue) is not an exception in the final state.
+    # simultaneity rescue) is not an exception in the final state
     final = {r["row_id"]: r for r in out_rows}
     kept = []
     for e in exceptions:

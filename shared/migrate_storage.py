@@ -30,7 +30,7 @@ def migrate(replace_current=False):
             json.loads(payload)
         sources[path.name] = payload
     # Upgrade old document-schema databases even when the source JSON has
-    # already been removed from the working directory.
+    # already been removed from the working directory
     sqlite_sources = {}
     if (DATA / "ssab.db").exists():
         from contextlib import closing
@@ -60,7 +60,7 @@ def migrate(replace_current=False):
                     sqlite_sources[name] = payload
         # The live SQLite document is authoritative by default. Explicit
         # replace-current imports may replace it from the JSON source, while
-        # a recorded SQLite baseline always wins over inferred fallbacks.
+        # a recorded SQLite baseline always wins over inferred fallbacks
         for name, payload in sqlite_sources.items():
             if name.startswith("baseline/") or not replace_current:
                 sources[name] = payload
@@ -98,7 +98,7 @@ def migrate(replace_current=False):
     )
     with record_transaction() as db:
         # Include older document snapshots already in SQLite, even when their
-        # original JSON files are no longer present.
+        # original JSON files are no longer present
         legacy_pools = {
             name: payload
             for name, payload in db.execute(
@@ -114,7 +114,7 @@ def migrate(replace_current=False):
                 and not name.startswith("baseline/")
             ):
                 changes += db.execute(current, (name, payload)).rowcount
-        # Baselines are relational and immutable after first import.
+        # Baselines are relational and immutable after first import
         for name, payload in baselines.items():
             corpus = name.removesuffix("_match.json")
             if not db.execute(
@@ -141,7 +141,7 @@ def migrate(replace_current=False):
             value = json.loads(payload)
             _store_pool(db, name, value)
             db.execute("DELETE FROM records WHERE name=?", (name,))
-        # Even if normalized rows already exist, discard stale document copies.
+        # Even if normalized rows already exist, discard stale document copies
         for name in sources:
             if _is_pool(name):
                 db.execute("DELETE FROM records WHERE name=?", (name,))

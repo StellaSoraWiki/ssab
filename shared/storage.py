@@ -154,7 +154,7 @@ def record_transaction():
     """Commit all record changes together, rolling back on error."""
     DATA.mkdir(parents=True, exist_ok=True)
     with closing(_connect("rwc")) as db, db:
-        # SQLite only applies FK enforcement when it is enabled before BEGIN.
+        # SQLite only applies FK enforcement when it is enabled before BEGIN
         db.execute("PRAGMA foreign_keys=ON")
         db.execute("BEGIN IMMEDIATE")
         for statement in _SCHEMA.split(";"):
@@ -408,7 +408,7 @@ def _store_pool(db, name, value):
         "(SELECT 1 FROM pool_memberships m WHERE m.post_pk=pool_posts.post_pk)",
         (name,),
     )
-    # A pool's JSON document is no longer its storage format.
+    # A pool's JSON document is no longer its storage format
     db.execute("DELETE FROM records WHERE name=?", (name,))
 
 
@@ -667,7 +667,7 @@ def _update_tracker_state(db, state, run=None):
             (key, payload),
         )
     # Processed IDs are append-only at runtime. A checkpoint assembled from a
-    # stale read must not erase IDs another concurrent run has added.
+    # stale read must not erase IDs another concurrent run has added
     new_ids = set(state.get("processed_post_ids", []))
     db.executemany(
         "INSERT INTO tracker_processed_ids(post_id) VALUES (?) ON CONFLICT(post_id) DO NOTHING",

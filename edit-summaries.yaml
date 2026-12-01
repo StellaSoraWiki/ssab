@@ -52,7 +52,6 @@ page_fix_link: "Fix incorrect link"
 # Adding an explicit parent argument to a file page's {{Sticker}} template,
 # where the file's extension differs from its EN counterpart's, so the
 # template's derived parent would point at a nonexistent file.
-# (
 file_add_parent: "Add parent to [[Template:Sticker]]"
 
 # Restructuring a post file page so its "Retrieved from" source line sits

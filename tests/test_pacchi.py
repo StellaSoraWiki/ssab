@@ -1,4 +1,4 @@
-"""Verify how pacchi fetches handle browser challenges and rate limits."""
+"""Verify how Pacchi fetches handle browser challenges and rate limits."""
 
 import unittest
 from unittest.mock import patch

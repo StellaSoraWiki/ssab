@@ -103,7 +103,7 @@ func TestPillowGrayConversion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Pillow's convert('L') integer ITU-R 601-2 conversion.
+	// Pillow's convert('L') integer ITU-R 601-2 conversion
 	if got[0] != 76 || got[1] != 150 || got[2] != 29 || got[3] != 255 {
 		t.Fatalf("gray pixels = %v", got)
 	}
@@ -195,7 +195,7 @@ func TestHaarKnownAnswerAndRoundTrip(t *testing.T) {
 
 func TestMedianThresholdAndReferencePacking(t *testing.T) {
 	values := []float64{-3, -1, 1, 3, 0, 0, 0, 0}
-	// The even median is zero; strict greater-than sets only the high two bits.
+	// The even median is zero; strict greater-than sets only the high two bits
 	got := thresholdBits(values)
 	if len(got) != 1 || got[0] != 0x30 {
 		t.Fatalf("packed bits = %x, want 30", got)
@@ -589,7 +589,7 @@ func TestGeneratedReferenceStages(t *testing.T) {
 			}
 			compareFloats(t, "low coefficients", low, golden.LowCoefficients, golden.FloatTolerance)
 			ordered := append([]float64(nil), low...)
-			// Median is independently checked, including the even-count average rule.
+			// Median is independently checked, including the even-count average rule
 			for i, value := range ordered {
 				if math.Abs(value-golden.LowCoefficients[i]) > golden.FloatTolerance {
 					t.Fatalf("low coefficient %d differs", i)
