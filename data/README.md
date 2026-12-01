@@ -66,9 +66,10 @@ and preserves existing verdict baselines. Omit `--replace-current` to import
 only missing records. Source JSON files remain in place. An interrupted
 Bilibili backfill using a custom metadata file can resume with its original
 `--meta-out` value. The next checkpoint stores that metadata with the pool.
-Keep the imported JSON files through the matcher cutover gate. Plans,
-one-off apply checkpoints and reports, and the static
-`stickers_inventory.json` remain JSON. Flags and edit summaries remain YAML.
+The repository ships migrated records in `ssab.db`. Keep a backup of
+operator-owned JSON until you verify the import. Plans, one-off apply
+checkpoints and reports, and the static `stickers_inventory.json` remain
+JSON. Flags and edit summaries remain YAML.
 
 ## Matcher signatures in `signatures.db`
 
