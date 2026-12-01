@@ -4,8 +4,8 @@ package main
 // already present. Sources:
 //   posts   — the Pacchi and Bilibili pools in ssab.db
 //   wiki    — the wiki file inventories in ssab.db
-//   stickers— local files under the stickers workspace
-// Downloads land in the posts workspace cache with the Python
+//   stickers— local files under the sticker directories
+// Downloads land in the posts cache with the Python
 // pipeline's own file names (img_<basename>, wiki_<name>, vid_<base>),
 // so the existing 1.1 GB cache is reused; nothing touches /tmp.
 

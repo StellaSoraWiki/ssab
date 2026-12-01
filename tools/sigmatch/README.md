@@ -1,33 +1,20 @@
 # sigmatch — Go perceptual-hash matcher
 
-Built to the confirmed project design. One Go
-binary owns a SQLite store of 64×64 RGB perceptual signatures for
-**all** images in the Stella Sora pipelines; Python keeps
-orchestration and wiki work and calls this for matching.
-
-This README describes the matcher as it exists today. The refactor
-brief at the repository root (`2026-11-30-dec2-handoff-refactor.md`)
-is the authority for planned work; where the two conflict, the brief
-wins.
+The Go command stores image signatures in SQLite and provides matching,
+validation, and calibration commands. Python orchestrates tracker runs
+and wiki operations.
 
 ## Toolchain
 
-Go was not installed on this machine. Go 1.23.4 (linux/amd64) was
-installed into the workspace so it survives VM replacements:
+Build with Go 1.23 or later and CGO enabled:
 
-    /path/to/tools/go/bin/go     (GOPATH/GOCACHE also under /path/to/tools/)
-
-Rebuild:
-
-    cd /path/to/ssab/tools/sigmatch
-    PATH=/path/to/tools/go/bin:$PATH GOPATH=/path/to/tools/gopath \
-    GOCACHE=/path/to/tools/gocache CGO_ENABLED=1 go build -o sigmatch .
+    go build -o sigmatch .
 
 Dependencies: github.com/mattn/go-sqlite3 (cgo), golang.org/x/image.
 
 ## Store
 
-`/path/to/ssab/data/signatures.db` (SQLite, WAL).
+`data/signatures.db` (SQLite, WAL).
 Per image: 64×64 RGB signature blob, 64×64 grayscale blob, an 8×8
 grayscale block-average stored for narrowing, mean-luminance index
 column, and metadata (corpus, post/file id, image index, kind,
@@ -36,11 +23,10 @@ timestamp, source URL/path, dimensions). Indexes on (corpus, ts_ms),
 then a gray8 pass over survivors, then exact distance math in Go.
 
 Corpora: X-EN / X-JP / X-KR (post pools in `ssab.db`), ODY-EN/JP/KR,
-CN (Bilibili pool), wiki (the two pages' preview files), stickers
-(local files under the stickers workspace: unpacked/, KR-packs/,
-EN/, JP/, final/).
+CN (Bilibili pool), wiki (page preview files), and sticker inventory
+files.
 
-## Signatures and rules (ported 1:1 from the retired Python matcher)
+## Production signatures and matching rules
 
 - Still image: convert to RGB, resize to 64×64. Pillow 13's default
   resize is BICUBIC; sig.go implements PIL's own separable bicubic
@@ -65,9 +51,8 @@ EN/, JP/, final/).
   ambiguous (the CN variant: only when best > 20); best ≤ 20 →
   high; 20 < best ≤ 30 → medium; none → missing.
 
-Downloads go through curl into the posts cache under the Python
-pipeline's own file names (img_*, wiki_*, vid_*, frame_*), reusing
-the existing cache; nothing is written to /tmp.
+Downloads use curl and the Python pipeline cache, with the pipeline's
+existing file names (`img_*`, `wiki_*`, `vid_*`, `frame_*`).
 
 ## CLI
 
@@ -77,29 +62,39 @@ the existing cache; nothing is written to /tmp.
     sigmatch validate     # reproduce the recorded Python verdicts
     sigmatch cnmatch      # full CN match -> ssab.db (gated on validate)
     sigmatch stats
+    sigmatch calibrate --media-dir DIR [--manifest FILE] [--report FILE]
 
-Deterministic: same DB + same query = same output. Ingest is
-idempotent (identity = corpus + post id + image index + kind).
+`calibrate` runs offline. It reads the preserved
+verdicts from `ssab.db`, the sticker inventory from `data/`, and media only
+from the supplied local directory or explicit JSON manifest. It never
+downloads media or opens `signatures.db`. The manifest is a JSON object whose
+keys are source URLs, inventory filenames, or recorded post IDs and whose
+values are local paths. The report keeps missing and unresolved verdict cases
+explicit, and exits nonzero unless one hash size passes every corpus with
+positive and negative coverage, zero false positives, and zero lost confirmed
+matches. It reports false positives and lost matches at the best available
+threshold when a corpus has no clean separation. Hash sizes 8, 16, and 32 are
+evaluated independently; the GIF slice uses its own threshold. Sticker
+positives come from language counterparts, and a bounded sample across
+inventory groups supplies different-artwork pairs.
+Animated GIF inputs are composited locally, sampled at eight evenly spaced
+frame indices, and compared by mean Hamming distance across aligned samples.
 
-## Validation result (2026-11-29)
+The same database and query produce the same output. Ingest is idempotent;
+record identity is corpus, post ID, image index, and kind.
 
-396 recorded pairs from the SMP, Odyssey, and CN match records: **396 agreements,
-0 disagreements, 0 skipped.** The Python matcher was not run — it is
-retired; its recorded verdicts are the ground truth here.
+## Validation
+
+Run `sigmatch validate` to compare the production matcher against the
+preserved SMP, Odyssey, and CN verdicts. The report includes agreements,
+disagreements, and skipped pairs.
 
 ## Operational notes
 
-- This cell has ~1.5 shared CPUs and a 6 GB shared memory cap.
-  Ingest with `--workers 3`–`8` and `GOMEMLIMIT=3GiB`; very large
-  images (5200×7300 CN strips, long-strip manga) peak ~400 MB each
-  across decode/convert buffers.
-- Two pool JPEGs arrived truncated from twimg on first pass
-  ("short Huffman data" / "too many coefficients"); deleting the
-  cache file and re-running ingest fixed them. Ingest reports any
-  such failures by post id.
-- 10 odyssey wiki URLs in the Odyssey file inventory are stale
-  (pre-pilot renames; the old static paths return a text 404). The
-  current files were resolved via the API into
-  the extra wiki file inventory, which ingest also reads. Three EN
-  posts the Python matcher had fetched directly (never pooled) are
-  in the direct SMP English post pool, likewise ingested.
+- Very large images (5200×7300 CN strips and long-strip manga) can use
+  about 400 MB across decode and conversion buffers. Limit worker count
+  and set `GOMEMLIMIT` when memory is constrained.
+- Truncated pool JPEGs can be removed from the cache and fetched again.
+  Ingest reports decode failures by post ID.
+- Ingest reads the extra wiki file inventory for replacement URLs and
+  the direct SMP English pool for individually fetched posts.

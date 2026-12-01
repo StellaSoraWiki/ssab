@@ -10,6 +10,7 @@ query was broken in exactly this way) and the correction is reported.
 Usage: python3 smp_step2_hunt.py
 Stores the search pool and query report in ssab.db.
 """
+
 import time
 
 from shared.pacchi import (
@@ -23,13 +24,13 @@ from shared.storage import load_json, save_json
 
 from shared.config import load_flags
 
-_FLAGS = load_flags('posts')
+_FLAGS = load_flags("posts")
 
 
-MAX_PAGES = _FLAGS['smp_search_pages']
+MAX_PAGES = _FLAGS["smp_search_pages"]
 
 # label -> (lang, [queries in try order]); first non-empty wins.
-SEARCHES = _FLAGS['smp_searches']
+SEARCHES = _FLAGS["smp_searches"]
 
 
 def hunt_query(lang, query):
@@ -39,22 +40,25 @@ def hunt_query(lang, query):
     for page_no in range(1, MAX_PAGES + 1):
         raw = fetch_search_page(url)
         items = parse_items(raw, account)
-        new = [p for p in items if p['id'] not in seen]
+        new = [p for p in items if p["id"] not in seen]
         for p in new:
-            seen.add(p['id'])
+            seen.add(p["id"])
             posts.append(p)
-        print(f'  {lang} q={query!r} page {page_no}: {len(items)} items, '
-              f'{len(new)} new, total {len(posts)}', flush=True)
+        print(
+            f"  {lang} q={query!r} page {page_no}: {len(items)} items, "
+            f"{len(new)} new, total {len(posts)}",
+            flush=True,
+        )
         next_url = next_page_url(url, raw)
         if not next_url or not items:
             break
         url = next_url
-        time.sleep(_FLAGS['page_spacing_seconds'])
-    posts.sort(key=lambda p: p['timestamp_ms'])
+        time.sleep(_FLAGS["page_spacing_seconds"])
+    posts.sort(key=lambda p: p["timestamp_ms"])
     return posts
 
 
-OUT_NAME = 'smp_posts_search.json'
+OUT_NAME = "smp_posts_search.json"
 
 
 def main():
@@ -64,30 +68,31 @@ def main():
     except FileNotFoundError:
         pass
     else:
-        out, report = saved['searches'], saved['query_report']
-        print('resuming; already have:', {k: list(v) for k, v in out.items()},
-              flush=True)
+        out, report = saved["searches"], saved["query_report"]
+        print(
+            "resuming; already have:", {k: list(v) for k, v in out.items()}, flush=True
+        )
     for label, per_lang in SEARCHES.items():
         out.setdefault(label, {})
         for lang, queries in per_lang.items():
             if out[label].get(lang):
                 continue
             for query in queries:
-                print(f'== {label} {lang}: trying {query!r}', flush=True)
+                print(f"== {label} {lang}: trying {query!r}", flush=True)
                 posts = hunt_query(lang, query)
-                report[f'{label}/{lang}/{query}'] = len(posts)
+                report[f"{label}/{lang}/{query}"] = len(posts)
                 if posts:
                     out[label][lang] = posts
-                    print(f'   -> {len(posts)} posts '
-                          f"({posts[0]['date_utc']} .. {posts[-1]['date_utc']})",
-                          flush=True)
+                    print(
+                        f"   -> {len(posts)} posts "
+                        f"({posts[0]['date_utc']} .. {posts[-1]['date_utc']})",
+                        flush=True,
+                    )
                     break
-                print('   -> empty, trying fallback if any', flush=True)
-            save_json(OUT_NAME,
-                      {'searches': out, 'query_report': report})
-    save_json(OUT_NAME,
-              {'searches': out, 'query_report': report})
+                print("   -> empty, trying fallback if any", flush=True)
+            save_json(OUT_NAME, {"searches": out, "query_report": report})
+    save_json(OUT_NAME, {"searches": out, "query_report": report})
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

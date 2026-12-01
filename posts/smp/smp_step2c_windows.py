@@ -8,6 +8,7 @@ stalling the whole run.
 
 Usage: python3 smp_step2c_windows.py
 """
+
 import time
 
 from shared.pacchi import (
@@ -21,77 +22,82 @@ from shared.storage import load_json, save_json
 
 from shared.config import load_flags
 
-_FLAGS = load_flags('posts')
+_FLAGS = load_flags("posts")
 
-MAX_PAGES = _FLAGS['smp_window_pages']
+MAX_PAGES = _FLAGS["smp_window_pages"]
 
 
-SLICES = _FLAGS['smp_window_queries']
+SLICES = _FLAGS["smp_window_queries"]
 
 
 def hunt_slice(lang, term, since, until):
     """Posts for one slice, or None if the first page cannot be fetched."""
     account = ACCOUNTS[lang]
-    url = search_url(account, f'{term} since:{since} until:{until}')
+    url = search_url(account, f"{term} since:{since} until:{until}")
     seen, posts = set(), []
     for page_no in range(MAX_PAGES):
         raw = fetch_window_page(url)
         if not raw:
             return None if page_no == 0 else posts
         items = parse_items(raw, account)
-        new = [p for p in items if p['id'] not in seen]
+        new = [p for p in items if p["id"] not in seen]
         for p in new:
-            seen.add(p['id'])
+            seen.add(p["id"])
             posts.append(p)
         next_url = next_page_url(url, raw)
         if not next_url or not items:
             break
         url = next_url
-        time.sleep(_FLAGS['page_spacing_seconds'])
+        time.sleep(_FLAGS["page_spacing_seconds"])
     return posts
 
 
 def main():
     pools, done = {}, set()
     for lang in ACCOUNTS:
-        name = f'smp_posts_windows_{lang}.json'
+        name = f"smp_posts_windows_{lang}.json"
         pools[lang] = {}
         try:
             saved = load_json(name)
         except FileNotFoundError:
             continue
-        pools[lang] = {p['id']: p for p in saved['posts']}
-        done |= set(saved['done'])
-        print(f'{lang}: resuming, {len(pools[lang])} posts', flush=True)
+        pools[lang] = {p["id"]: p for p in saved["posts"]}
+        done |= set(saved["done"])
+        print(f"{lang}: resuming, {len(pools[lang])} posts", flush=True)
 
     def checkpoint(lang):
-        name = f'smp_posts_windows_{lang}.json'
-        save_json(name, {'posts': sorted(pools[lang].values(),
-                                         key=lambda p: p['timestamp_ms']),
-                         'done': sorted(done)})
+        name = f"smp_posts_windows_{lang}.json"
+        save_json(
+            name,
+            {
+                "posts": sorted(pools[lang].values(), key=lambda p: p["timestamp_ms"]),
+                "done": sorted(done),
+            },
+        )
 
     failed = []
     for lang, term, since, until in SLICES:
-        key = f'{lang}|{term}|{since}'
+        key = f"{lang}|{term}|{since}"
         if key in done:
             continue
         posts = hunt_slice(lang, term, since, until)
         if posts is None:
             failed.append(key)
-            print(f'{key}: FIRST PAGE UNFETCHABLE, left for a later run',
-                  flush=True)
+            print(f"{key}: FIRST PAGE UNFETCHABLE, left for a later run", flush=True)
             continue
         for p in posts:
-            pools[lang][p['id']] = p
+            pools[lang][p["id"]] = p
         done.add(key)
-        print(f'{key}: {len(posts)} posts (pool {lang} now '
-              f'{len(pools[lang])})', flush=True)
+        print(
+            f"{key}: {len(posts)} posts (pool {lang} now " f"{len(pools[lang])})",
+            flush=True,
+        )
         checkpoint(lang)
     for lang in ACCOUNTS:
         checkpoint(lang)
-        print(f'{lang}: window pool {len(pools[lang])} posts', flush=True)
-    print('failed slices:', failed, flush=True)
+        print(f"{lang}: window pool {len(pools[lang])} posts", flush=True)
+    print("failed slices:", failed, flush=True)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

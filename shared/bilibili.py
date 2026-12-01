@@ -10,27 +10,29 @@ from shared.config import load_flags
 from shared.http import browser_ua
 from shared.storage import is_record, load_json, load_records, save_json, save_records
 
-
-_FLAGS = load_flags('bilibili-scrape')
-MID = os.getenv('BILIBILI_MID', '')
-ACCOUNT = os.getenv('BILIBILI_ACCOUNT', '')
-API = _FLAGS['api_base']
-FEED_URL = API + _FLAGS['feed_path'] + '?host_mid=' + MID
-DETAIL_URL = API + _FLAGS['detail_path'] + '?id='
+_FLAGS = load_flags("bilibili-scrape")
+MID = os.getenv("BILIBILI_MID", "")
+ACCOUNT = os.getenv("BILIBILI_ACCOUNT", "")
+API = _FLAGS["api_base"]
+FEED_URL = API + _FLAGS["feed_path"] + "?host_mid=" + MID
+DETAIL_URL = API + _FLAGS["detail_path"] + "?id="
 SPACE_URL = f"{_FLAGS['space_base']}/{MID}"
 
 BROWSER_UA = browser_ua()
 HEADERS = [
-    '-H', f'Referer: {SPACE_URL}',
-    '-H', 'Accept: application/json, text/plain, */*',
-    '-H', 'Accept-Language: zh-CN,zh;q=0.9',
+    "-H",
+    f"Referer: {SPACE_URL}",
+    "-H",
+    "Accept: application/json, text/plain, */*",
+    "-H",
+    "Accept-Language: zh-CN,zh;q=0.9",
 ]
-SPACING_S = _FLAGS['spacing_seconds']
-TRIES = _FLAGS['transport_attempts']
-BLOCK_CODES = tuple(_FLAGS['block_codes'])
-RETRY_CODES = tuple(_FLAGS['retry_codes'])
-BACKOFF_START_S = _FLAGS['backoff_start_seconds']
-BACKOFF_MAX_S = _FLAGS['backoff_cap_seconds']
+SPACING_S = _FLAGS["spacing_seconds"]
+TRIES = _FLAGS["transport_attempts"]
+BLOCK_CODES = tuple(_FLAGS["block_codes"])
+RETRY_CODES = tuple(_FLAGS["retry_codes"])
+BACKOFF_START_S = _FLAGS["backoff_start_seconds"]
+BACKOFF_MAX_S = _FLAGS["backoff_cap_seconds"]
 
 _last_request = [0.0]
 
@@ -66,21 +68,34 @@ def bili_get_json(url):
     """
     for i in range(TRIES):
         _space()
-        r = subprocess.run(['curl', '-s', '-m', str(_FLAGS['timeout_seconds']), '-A', BROWSER_UA,
-                            *HEADERS, url], capture_output=True)
+        r = subprocess.run(
+            [
+                "curl",
+                "-s",
+                "-m",
+                str(_FLAGS["timeout_seconds"]),
+                "-A",
+                BROWSER_UA,
+                *HEADERS,
+                url,
+            ],
+            capture_output=True,
+        )
         if r.returncode == 0 and r.stdout:
             try:
-                obj = json.loads(r.stdout.decode('utf-8', 'replace'))
+                obj = json.loads(r.stdout.decode("utf-8", "replace"))
             except ValueError:
                 obj = None
-            if isinstance(obj, dict) and 'code' in obj:
+            if isinstance(obj, dict) and "code" in obj:
                 return obj
         if i == TRIES - 1:
-            raise BiliAbort(f'curl/JSON failed after {TRIES} tries: {url} '
-                            f'rc={r.returncode} {r.stderr[:200]!r}')
-        print(f'  transport retry {i + 1}: {url[:90]}', flush=True)
-        time.sleep(_FLAGS['transport_retry_seconds'])
-    raise AssertionError('unreachable')
+            raise BiliAbort(
+                f"curl/JSON failed after {TRIES} tries: {url} "
+                f"rc={r.returncode} {r.stderr[:200]!r}"
+            )
+        print(f"  transport retry {i + 1}: {url[:90]}", flush=True)
+        time.sleep(_FLAGS["transport_retry_seconds"])
+    raise AssertionError("unreachable")
 
 
 def backoff_retry(url, what, max_retries=None):
@@ -96,16 +111,21 @@ def backoff_retry(url, what, max_retries=None):
     attempt = 0
     while True:
         obj = bili_get_json(url)
-        code = obj.get('code')
+        code = obj.get("code")
         if code not in RETRY_CODES:
             return obj
         attempt += 1
         if max_retries is not None and attempt > max_retries:
-            raise BiliBlocked(f'{what}: still code {code} '
-                              f'({obj.get("message")}) after '
-                              f'{max_retries} backoff retries')
-        print(f'  {what}: code {code} ({obj.get("message")}) -- '
-              f'backoff {wait}s, retry {attempt}', flush=True)
+            raise BiliBlocked(
+                f"{what}: still code {code} "
+                f'({obj.get("message")}) after '
+                f"{max_retries} backoff retries"
+            )
+        print(
+            f'  {what}: code {code} ({obj.get("message")}) -- '
+            f"backoff {wait}s, retry {attempt}",
+            flush=True,
+        )
         time.sleep(wait)
         wait = min(wait * 2, BACKOFF_MAX_S)
 
@@ -115,14 +135,15 @@ def fetch_feed_page(offset, max_retries=None):
     rate codes are retried with exponential backoff (see
     backoff_retry); any other code != 0 aborts."""
     if not MID:
-        raise BiliAbort('Set BILIBILI_MID to fetch the opus feed')
-    url = FEED_URL + (f'&offset={offset}' if offset else '')
-    obj = backoff_retry(url, 'feed', max_retries=max_retries)
-    if obj.get('code') != 0:
-        raise BiliAbort(f'feed returned code {obj.get("code")}: '
-                        f'{obj.get("message")} ({url})')
-    data = obj.get('data') or {}
-    return data.get('items') or [], data.get('offset'), bool(data.get('has_more'))
+        raise BiliAbort("Set BILIBILI_MID to fetch the opus feed")
+    url = FEED_URL + (f"&offset={offset}" if offset else "")
+    obj = backoff_retry(url, "feed", max_retries=max_retries)
+    if obj.get("code") != 0:
+        raise BiliAbort(
+            f'feed returned code {obj.get("code")}: ' f'{obj.get("message")} ({url})'
+        )
+    data = obj.get("data") or {}
+    return data.get("items") or [], data.get("offset"), bool(data.get("has_more"))
 
 
 def fetch_detail(opus_id, max_retries=None):
@@ -134,57 +155,59 @@ def fetch_detail(opus_id, max_retries=None):
     Image fallback chain: draw items' src -> opus pics' url -> [] (the
     caller then falls back to the feed cover).
     """
-    obj = backoff_retry(DETAIL_URL + opus_id, f'detail {opus_id}',
-                        max_retries=max_retries)
-    code = obj.get('code')
+    obj = backoff_retry(
+        DETAIL_URL + opus_id, f"detail {opus_id}", max_retries=max_retries
+    )
+    code = obj.get("code")
     if code != 0:
         raise DetailFailed(f'detail code {code}: {obj.get("message")}')
     try:
-        item = obj['data']['item']
-        modules = item['modules']
-        pub_ts = int(modules['module_author']['pub_ts'])
-        major = (modules.get('module_dynamic') or {}).get('major') or {}
+        item = obj["data"]["item"]
+        modules = item["modules"]
+        pub_ts = int(modules["module_author"]["pub_ts"])
+        major = (modules.get("module_dynamic") or {}).get("major") or {}
     except (KeyError, TypeError, ValueError) as exc:
-        raise DetailFailed(f'detail for {opus_id} unparsable: {exc!r}')
+        raise DetailFailed(f"detail for {opus_id} unparsable: {exc!r}")
     if not pub_ts:
-        raise DetailFailed(f'detail for {opus_id} has no pub_ts')
+        raise DetailFailed(f"detail for {opus_id} has no pub_ts")
     images = []
-    draw = major.get('draw') or {}
-    images = [p['src'] for p in draw.get('items') or [] if p.get('src')]
+    draw = major.get("draw") or {}
+    images = [p["src"] for p in draw.get("items") or [] if p.get("src")]
     if not images:
-        opus = major.get('opus') or {}
-        images = [p['url'] for p in opus.get('pics') or [] if p.get('url')]
+        opus = major.get("opus") or {}
+        images = [p["url"] for p in opus.get("pics") or [] if p.get("url")]
     return pub_ts, images
 
 
 def iso_from_ms(ms):
     """Format epoch milliseconds as a UTC timestamp."""
     return datetime.fromtimestamp(ms / 1000, tz=timezone.utc).strftime(
-        '%Y-%m-%dT%H:%M:%SZ')
+        "%Y-%m-%dT%H:%M:%SZ"
+    )
 
 
 def build_record(feed_item, pub_ts, images):
-    opus_id = str(feed_item['opus_id'])
+    opus_id = str(feed_item["opus_id"])
     if not images:
-        cover = (feed_item.get('cover') or {}).get('url')
+        cover = (feed_item.get("cover") or {}).get("url")
         images = [cover] if cover else []
     ms = pub_ts * 1000
     return {
-        'account': ACCOUNT,
-        'id': opus_id,
-        'timestamp_ms': ms,
-        'date_utc': iso_from_ms(ms),
-        'text': feed_item.get('content') or '',
-        'images': images,
-        'videos': [],
-        'url': f"{_FLAGS['post_base']}/{opus_id}",
+        "account": ACCOUNT,
+        "id": opus_id,
+        "timestamp_ms": ms,
+        "date_utc": iso_from_ms(ms),
+        "text": feed_item.get("content") or "",
+        "images": images,
+        "videos": [],
+        "url": f"{_FLAGS['post_base']}/{opus_id}",
     }
 
 
 def meta_name_for(out_name):
-    if out_name.endswith('.json'):
-        return out_name[:-len('.json')] + '.meta.json'
-    return out_name + '.meta.json'
+    if out_name.endswith(".json"):
+        return out_name[: -len(".json")] + ".meta.json"
+    return out_name + ".meta.json"
 
 
 def load_existing(out_name, meta_name):
@@ -202,14 +225,14 @@ def load_existing(out_name, meta_name):
                 checkpoint[name] = load_json(name)
             except FileNotFoundError:
                 pass
-    records = checkpoint.get(out_name, {}).get('CN') or []
-    return {r['id']: r for r in records}, checkpoint.get(meta_name, {})
+    records = checkpoint.get(out_name, {}).get("CN") or []
+    return {r["id"]: r for r in records}, checkpoint.get(meta_name, {})
 
 
 def save_checkpoint(out_name, meta_name, records, meta):
     if out_name == meta_name:
-        raise ValueError('pool and metadata names must differ')
-    pool = {'CN': records}
+        raise ValueError("pool and metadata names must differ")
+    pool = {"CN": records}
     if is_record(out_name):
         save_records({out_name: pool, meta_name: meta})
     else:

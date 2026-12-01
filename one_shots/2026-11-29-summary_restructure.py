@@ -19,6 +19,7 @@ edit-summaries.yaml, loaded fresh.
 Phases: inventory -> classify -> apply -> verify. Checkpointed in
 data/summary_restructure_state.json; resumable.
 """
+
 import os
 import re
 import sys
@@ -40,17 +41,16 @@ TEMPLATE_RE = re.compile(r"^\{\{Sticker(\|[^{}]*)?\}\}$")
 RETRIEVED_RE = re.compile(r"^Retrieved from \S+.*$")
 CATEGORY_RE = re.compile(r"^\[\[Category:[^\]]+\]\]$")
 MSUPLOAD_RE = re.compile(
-    r"^File uploaded with MsUpload\s*(\[\[Category:[^\]]+\]\])?\s*$")
-REDIRECT_RE = re.compile(r"^#REDIRECT\s*\[\[(?:File|Image):([^\]|]+)",
-                         re.IGNORECASE)
+    r"^File uploaded with MsUpload\s*(\[\[Category:[^\]]+\]\])?\s*$"
+)
+REDIRECT_RE = re.compile(r"^#REDIRECT\s*\[\[(?:File|Image):([^\]|]+)", re.IGNORECASE)
 
 S = session()
 
 
 def load_summary():
     text = SUMMARIES_PATH.read_text(encoding="utf-8")
-    m = re.search(r'^file_move_source_under_summary:\s*"([^"]+)"',
-                  text, re.M)
+    m = re.search(r'^file_move_source_under_summary:\s*"([^"]+)"', text, re.M)
     assert m, "file_move_source_under_summary missing from yaml"
     return m.group(1)
 
@@ -125,10 +125,19 @@ def build_inventory():
 
 # ---------------------------------------------------------------- fetching
 def fetch_page_text(title):
-    r = S.get(API, params={
-        "action": "query", "prop": "revisions", "rvprop": "content",
-        "rvslots": "main", "titles": title, "format": "json",
-        "formatversion": "2"}, timeout=_SETTINGS["page_timeout_seconds"])
+    r = S.get(
+        API,
+        params={
+            "action": "query",
+            "prop": "revisions",
+            "rvprop": "content",
+            "rvslots": "main",
+            "titles": title,
+            "format": "json",
+            "formatversion": "2",
+        },
+        timeout=_SETTINGS["page_timeout_seconds"],
+    )
     r.raise_for_status()
     pages = r.json()["query"]["pages"]
     if not pages or pages[0].get("missing"):
@@ -145,16 +154,26 @@ def fetch_texts(titles):
     titles = list(titles)
     batch_size = _COMMON["wiki_batch_size"]
     for i in range(0, len(titles), batch_size):
-        batch = titles[i:i + batch_size]
-        r = S.get(API, params={
-            "action": "query", "prop": "revisions", "rvprop": "content",
-            "rvslots": "main",
-            "titles": "|".join("File:" + t for t in batch),
-            "format": "json", "formatversion": "2"}, timeout=_SETTINGS["batch_timeout_seconds"])
+        batch = titles[i : i + batch_size]
+        r = S.get(
+            API,
+            params={
+                "action": "query",
+                "prop": "revisions",
+                "rvprop": "content",
+                "rvslots": "main",
+                "titles": "|".join("File:" + t for t in batch),
+                "format": "json",
+                "formatversion": "2",
+            },
+            timeout=_SETTINGS["batch_timeout_seconds"],
+        )
         r.raise_for_status()
         q = r.json()["query"]
-        normalized = {n["from"].removeprefix("File:"): n["to"].removeprefix("File:")
-                      for n in q.get("normalized", [])}
+        normalized = {
+            n["from"].removeprefix("File:"): n["to"].removeprefix("File:")
+            for n in q.get("normalized", [])
+        }
         by_title = {}
         for p in q["pages"]:
             t = p["title"].removeprefix("File:")
@@ -162,8 +181,7 @@ def fetch_texts(titles):
                 by_title[t] = None
             else:
                 rev = p.get("revisions")
-                by_title[t] = (rev[0]["slots"]["main"]["content"]
-                               if rev else None)
+                by_title[t] = rev[0]["slots"]["main"]["content"] if rev else None
         for t in batch:
             key = normalized.get(t, t)
             out[t] = by_title.get(key)
@@ -195,8 +213,7 @@ def classify(title, text):
             continue
         if TEMPLATE_RE.match(ln):
             if i != 0 or template is not None:
-                return ("exception", None,
-                        f"template line not unique/first: line {i}")
+                return ("exception", None, f"template line not unique/first: line {i}")
             template = ln
         elif RETRIEVED_RE.match(ln):
             retrieved.append(ln)
@@ -222,8 +239,7 @@ def classify(title, text):
     if stray:
         return ("exception", None, f"unrecognized content lines: {stray!r}")
     if len(retrieved) != 1:
-        return ("exception", None,
-                f"{len(retrieved)} Retrieved lines")
+        return ("exception", None, f"{len(retrieved)} Retrieved lines")
     ext = os.path.splitext(title)[1].lower()
     is_video = ext in VIDEO_EXTS
     if is_video and template is not None:
@@ -260,8 +276,7 @@ def phase_inventory_classify():
     extra = []
     for t in inv:
         status, expected, detail = classify(t, texts.get(t))
-        plan[t] = {"status": status, "detail": detail,
-                   "expected": expected}
+        plan[t] = {"status": status, "detail": detail, "expected": expected}
         if status == "redirect":
             extra.append(detail)
     extra = sorted(set(extra) - set(inv))
@@ -270,8 +285,7 @@ def phase_inventory_classify():
         etexts = fetch_texts(extra)
         for t in extra:
             status, expected, detail = classify(t, etexts.get(t))
-            plan[t] = {"status": status, "detail": detail,
-                       "expected": expected}
+            plan[t] = {"status": status, "detail": detail, "expected": expected}
     save_json(PLAN_NAME, plan)
     counts = {}
     for t, p in plan.items():
@@ -296,12 +310,16 @@ def save_state(state):
 
 def phase_apply():
     import pywikibot
+
     summary = load_summary()
     plan = load_json(PLAN_NAME)
     state = load_state()
     site = pywikibot.Site()
-    todo = [t for t, p in sorted(plan.items())
-            if p["status"] == "needs_edit" and state.get(t) != "done"]
+    todo = [
+        t
+        for t, p in sorted(plan.items())
+        if p["status"] == "needs_edit" and state.get(t) != "done"
+    ]
     print(f"to edit: {len(todo)}")
     for n, title in enumerate(todo, 1):
         expected_text = "\n".join(plan[title]["expected"])
@@ -317,14 +335,12 @@ def phase_apply():
         if status == "in_shape":
             state[title] = "done (already in shape at apply time)"
             save_state(state)
-            print(f"[{n}/{len(todo)}] SKIP now-in-shape {title}",
-                  flush=True)
+            print(f"[{n}/{len(todo)}] SKIP now-in-shape {title}", flush=True)
             continue
         if status != "needs_edit":
             state[title] = f"failed: reclassify {status} {detail}"
             save_state(state)
-            print(f"FAIL reclassify {title}: {status} {detail}",
-                  flush=True)
+            print(f"FAIL reclassify {title}: {status} {detail}", flush=True)
             continue
         page.text = expected_text
         try:
@@ -338,7 +354,9 @@ def phase_apply():
         state[title] = "done"
         save_state(state)
         print(f"[{n}/{len(todo)}] SAVED {title}", flush=True)
-        time.sleep(_SETTINGS["write_pause_seconds"])  # pace under the 90 edits / 60 s server cap
+        time.sleep(
+            _SETTINGS["write_pause_seconds"]
+        )  # pace under the 90 edits / 60 s server cap
     done = sum(1 for v in state.values() if v.startswith("done"))
     failed = {t: v for t, v in state.items() if v.startswith("failed")}
     print(f"apply finished: done={done} failed={len(failed)}")
@@ -348,8 +366,7 @@ def phase_apply():
 
 def phase_verify():
     plan = load_json(PLAN_NAME)
-    titles = [t for t, p in plan.items()
-              if p["status"] in ("needs_edit", "in_shape")]
+    titles = [t for t, p in plan.items() if p["status"] in ("needs_edit", "in_shape")]
     texts = fetch_texts(titles)
     bad = []
     ok = 0

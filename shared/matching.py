@@ -4,8 +4,8 @@ from PIL import Image
 
 from shared.config import load_flags
 
-_MATCH = load_flags('posts')['match']
-_SIGNATURE_SIZE = _MATCH['signature_size']
+_MATCH = load_flags("posts")["match"]
+_SIGNATURE_SIZE = _MATCH["signature_size"]
 
 
 def distance(a, b):
@@ -16,14 +16,14 @@ def argmin(vals):
     return min(range(len(vals)), key=lambda i: vals[i])
 
 
-def shifted_gray_distance(path_a, path_b, max_shift=_MATCH['maximum_shift']):
+def shifted_gray_distance(path_a, path_b, max_shift=_MATCH["maximum_shift"]):
     """Geometry-tolerant comparison: min mean abs diff of the 64x64
     grayscale images over small shifts. The JP (and some KR) Nova Manga
     pages are recomposed at a different aspect ratio, so the plain RGB
     signature scores 30-40 for the SAME artwork. Calibrated on
     confirmed pairs: same artwork 22-35, different episodes >= 43."""
-    a = Image.open(path_a).convert('L').resize((_SIGNATURE_SIZE, _SIGNATURE_SIZE))
-    b = Image.open(path_b).convert('L').resize((_SIGNATURE_SIZE, _SIGNATURE_SIZE))
+    a = Image.open(path_a).convert("L").resize((_SIGNATURE_SIZE, _SIGNATURE_SIZE))
+    b = Image.open(path_b).convert("L").resize((_SIGNATURE_SIZE, _SIGNATURE_SIZE))
     pa, pb = a.load(), b.load()
     best = None
     for dx in range(-max_shift, max_shift + 1):

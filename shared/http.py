@@ -7,8 +7,8 @@ from functools import cache
 
 from shared.config import load_flags
 
-_COMMON = load_flags('common')
-UA = os.getenv('USER_AGENT', '')
+_COMMON = load_flags("common")
+UA = os.getenv("USER_AGENT", "")
 
 
 def browser_ua():
@@ -19,22 +19,38 @@ def browser_ua():
     which get the ssab UA / the Pywikibot UA respectively."""
     import ua_generator
     from ua_generator.options import Options
+
     return ua_generator.generate(
-        browser=('chrome',), platform='windows', device='desktop',
-        options=Options(weighted_versions=True)).text
+        browser=("chrome",),
+        platform="windows",
+        device="desktop",
+        options=Options(weighted_versions=True),
+    ).text
 
 
 @cache
 def bilibili_ua():
     """Return the user agent for Bilibili media downloads."""
-    return os.getenv('BILIBILI_UA') or browser_ua()
+    return os.getenv("BILIBILI_UA") or browser_ua()
 
 
 def curl_with_status(url):
     """One curl GET -> (returncode, body_bytes, http_status|None)."""
-    r = subprocess.run(['curl', '-s', '-m', str(_COMMON['curl_timeout_seconds']), '-A', UA,
-                        '-w', '\n%{http_code}', url], capture_output=True)
-    body, _, status = r.stdout.rpartition(b'\n')
+    r = subprocess.run(
+        [
+            "curl",
+            "-s",
+            "-m",
+            str(_COMMON["curl_timeout_seconds"]),
+            "-A",
+            UA,
+            "-w",
+            "\n%{http_code}",
+            url,
+        ],
+        capture_output=True,
+    )
+    body, _, status = r.stdout.rpartition(b"\n")
     try:
         code = int(status)
     except ValueError:
@@ -42,14 +58,17 @@ def curl_with_status(url):
     return r.returncode, body, code
 
 
-def curl_bytes(url, tries=_COMMON['curl_attempts']):
+def curl_bytes(url, tries=_COMMON["curl_attempts"]):
     for i in range(tries):
-        r = subprocess.run(['curl', '-s', '-m', str(_COMMON['curl_timeout_seconds']), '-A', UA, url],
-                           capture_output=True)
+        r = subprocess.run(
+            ["curl", "-s", "-m", str(_COMMON["curl_timeout_seconds"]), "-A", UA, url],
+            capture_output=True,
+        )
         if r.returncode == 0 and r.stdout:
             return r.stdout
         if i == tries - 1:
-            raise RuntimeError(f'curl failed {url}: rc={r.returncode} '
-                               f'{r.stderr[:200]!r}')
-        time.sleep(_COMMON['retry_pause_seconds'])
-    raise AssertionError('unreachable')
+            raise RuntimeError(
+                f"curl failed {url}: rc={r.returncode} " f"{r.stderr[:200]!r}"
+            )
+        time.sleep(_COMMON["retry_pause_seconds"])
+    raise AssertionError("unreachable")

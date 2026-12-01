@@ -11,6 +11,7 @@ Usage: python3 smp_step3b_wiki_evidence.py
 Reads data/smp_rows.json. Writes data/smp_wiki_evidence.json:
 {row_id: {lang: {file, post_id, post_url, cited_url}}}.
 """
+
 import re, sys, os
 
 from shared.storage import load_json, save_json
@@ -18,36 +19,40 @@ from shared.wiki import api_get, live_text as fetch_text
 
 from shared.config import load_flags
 
-_COMMON = load_flags('common')
+_COMMON = load_flags("common")
 
-_FLAGS = load_flags('posts')
+_FLAGS = load_flags("posts")
 
-PREFIXES = _FLAGS['evidence_prefixes']
+PREFIXES = _FLAGS["evidence_prefixes"]
 
 
 def allimages(prefix):
     out, cont = [], {}
     while True:
-        p = {'action': 'query', 'list': 'allimages', 'aiprefix': prefix,
-             'ailimit': str(_COMMON['wiki_list_limit'])}
+        p = {
+            "action": "query",
+            "list": "allimages",
+            "aiprefix": prefix,
+            "ailimit": str(_COMMON["wiki_list_limit"]),
+        }
         p.update(cont)
         r = api_get(p)
-        out += [im['name'] for im in r['query']['allimages']]
-        if 'continue' in r:
-            cont = r['continue']
+        out += [im["name"] for im in r["query"]["allimages"]]
+        if "continue" in r:
+            cont = r["continue"]
         else:
             return out
 
 
 def norm(s):
-    return re.sub(r'\s+', ' ', s.replace('_', ' ')).strip().casefold()
+    return re.sub(r"\s+", " ", s.replace("_", " ")).strip().casefold()
 
 
 def main():
-    rows = load_json('smp_rows.json')
+    rows = load_json("smp_rows.json")
     by_title = {}
     for row in rows:
-        by_title.setdefault(norm(row['title']), []).append(row)
+        by_title.setdefault(norm(row["title"]), []).append(row)
     evidence = {}
     problems = []
     seen_files = set()
@@ -56,40 +61,44 @@ def main():
             if name in seen_files:
                 continue
             seen_files.add(name)
-            rest = name[len(prefix):]
-            m = re.match(r'(.+)_(JP|KR)\.(\w+)$', rest)
+            rest = name[len(prefix) :]
+            m = re.match(r"(.+)_(JP|KR)\.(\w+)$", rest)
             if not m:
                 continue
-            title = m.group(1).replace('_', ' ')
+            title = m.group(1).replace("_", " ")
             lang = m.group(2)
-            text = fetch_text('File:' + name)
-            cm = re.search(r'Retrieved from\s+(https?://\S+)', text or '')
+            text = fetch_text("File:" + name)
+            cm = re.search(r"Retrieved from\s+(https?://\S+)", text or "")
             post_id = None
             if cm:
-                im = re.search(r'status/(\d+)', cm.group(1))
+                im = re.search(r"status/(\d+)", cm.group(1))
                 post_id = im.group(1) if im else None
             cands = by_title.get(norm(title), [])
-            row = next((r for r in cands
-                        if r['section'] == 'Official Manga'
-                        or r['series'] == series), None)
+            row = next(
+                (
+                    r
+                    for r in cands
+                    if r["section"] == "Official Manga" or r["series"] == series
+                ),
+                None,
+            )
             if row is None and len(cands) == 1:
                 row = cands[0]
             if row is None:
-                problems.append(f'{name}: no row matches title {title!r}')
+                problems.append(f"{name}: no row matches title {title!r}")
                 continue
-            evidence.setdefault(row['row_id'], {})[lang] = {
-                'file': name, 'series_from_name': series,
-                'post_id': post_id,
-                'cited_url': cm.group(1) if cm else None}
-            print(f"{row['row_id']} {lang}: {name} -> post {post_id}",
-                  flush=True)
-    save_json('smp_wiki_evidence.json',
-              {'evidence': evidence, 'problems': problems})
-    print(f'evidence rows: {len(evidence)}, problems: {len(problems)}',
-          flush=True)
+            evidence.setdefault(row["row_id"], {})[lang] = {
+                "file": name,
+                "series_from_name": series,
+                "post_id": post_id,
+                "cited_url": cm.group(1) if cm else None,
+            }
+            print(f"{row['row_id']} {lang}: {name} -> post {post_id}", flush=True)
+    save_json("smp_wiki_evidence.json", {"evidence": evidence, "problems": problems})
+    print(f"evidence rows: {len(evidence)}, problems: {len(problems)}", flush=True)
     for p in problems:
-        print(' ', p, flush=True)
+        print(" ", p, flush=True)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

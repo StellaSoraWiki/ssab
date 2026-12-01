@@ -10,6 +10,7 @@ id, snowflake timestamp, text, image and video URLs.
 Usage: python3 smp_step2b_timeline.py [EN|JP|KR ...]  (default: all)
 Checkpoints each account timeline and paging URL in ssab.db after every page.
 """
+
 import sys
 import time
 
@@ -24,54 +25,60 @@ from shared.storage import load_records, save_records
 
 from shared.config import load_flags
 
-_FLAGS = load_flags('posts')
+_FLAGS = load_flags("posts")
 
-CUTOFF_MS = _FLAGS['smp_timeline_cutoff_ms']
-MAX_PAGES = _FLAGS['smp_timeline_pages']
+CUTOFF_MS = _FLAGS["smp_timeline_cutoff_ms"]
+MAX_PAGES = _FLAGS["smp_timeline_pages"]
 
 
 def hunt_timeline(lang):
     account = ACCOUNTS[lang]
-    name = f'smp_posts_timeline_{lang}.json'
-    cursor_name = name + '.cursor'
+    name = f"smp_posts_timeline_{lang}.json"
+    cursor_name = name + ".cursor"
     checkpoint = load_records(name, cursor_name)
     posts = checkpoint.get(name, [])
-    seen = {p['id'] for p in posts}
-    url = checkpoint.get(cursor_name) or f'{PACCHI}/{account}'
+    seen = {p["id"] for p in posts}
+    url = checkpoint.get(cursor_name) or f"{PACCHI}/{account}"
     if name in checkpoint:
-        print(f'{lang}: resuming with {len(posts)} posts', flush=True)
+        print(f"{lang}: resuming with {len(posts)} posts", flush=True)
     for page_no in range(1, MAX_PAGES + 1):
         raw = fetch_timeline_page(url)
         items = parse_items(raw, account)
-        new = [p for p in items if p['id'] not in seen]
+        new = [p for p in items if p["id"] not in seen]
         for p in new:
-            seen.add(p['id'])
+            seen.add(p["id"])
             posts.append(p)
-        posts.sort(key=lambda p: p['timestamp_ms'])
-        oldest = posts[0]['date_utc'] if posts else '-'
-        print(f'{lang} page {page_no}: {len(items)} items, {len(new)} new, '
-              f'total {len(posts)}, oldest so far {oldest}', flush=True)
+        posts.sort(key=lambda p: p["timestamp_ms"])
+        oldest = posts[0]["date_utc"] if posts else "-"
+        print(
+            f"{lang} page {page_no}: {len(items)} items, {len(new)} new, "
+            f"total {len(posts)}, oldest so far {oldest}",
+            flush=True,
+        )
         next_url = next_page_url(url, raw) if items else None
         save_records({name: posts, cursor_name: next_url or url})
         if not next_url:
-            print(f'{lang}: no more pages', flush=True)
+            print(f"{lang}: no more pages", flush=True)
             break
         url = next_url
-        if items and min(p['timestamp_ms'] for p in items) < CUTOFF_MS:
-            print(f'{lang}: reached cutoff', flush=True)
+        if items and min(p["timestamp_ms"] for p in items) < CUTOFF_MS:
+            print(f"{lang}: reached cutoff", flush=True)
             break
-        time.sleep(_FLAGS['page_spacing_seconds'])
+        time.sleep(_FLAGS["page_spacing_seconds"])
     return posts
 
 
 def main():
-    langs = sys.argv[1:] or ['EN', 'JP', 'KR']
+    langs = sys.argv[1:] or ["EN", "JP", "KR"]
     for lang in langs:
         posts = hunt_timeline(lang)
-        print(f"{lang}: {len(posts)} posts total, "
-              f"{posts[0]['date_utc'] if posts else '-'} .. "
-              f"{posts[-1]['date_utc'] if posts else '-'}", flush=True)
+        print(
+            f"{lang}: {len(posts)} posts total, "
+            f"{posts[0]['date_utc'] if posts else '-'} .. "
+            f"{posts[-1]['date_utc'] if posts else '-'}",
+            flush=True,
+        )
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

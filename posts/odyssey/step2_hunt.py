@@ -11,6 +11,7 @@ account, post ID, snowflake-decoded timestamp, text, image URLs
 Usage: python3 step2_hunt.py
 Writes data/odyssey_posts.json (one list per language).
 """
+
 import time
 
 from shared.pacchi import (
@@ -27,9 +28,9 @@ from shared.storage import save_json
 # Hunt JP with the posts' real series name; flagged in the run report.
 from shared.config import load_flags
 
-_FLAGS = load_flags('posts')
+_FLAGS = load_flags("posts")
 
-QUERIES = _FLAGS['odyssey_queries']
+QUERIES = _FLAGS["odyssey_queries"]
 MAX_PAGES = 40
 
 
@@ -39,10 +40,10 @@ def fetch_page(url):
     PacchiError (curl_bytes' capped exponential-backoff budget
     exhausted) propagates: the caller records it and moves on."""
     for i in range(5):
-        raw = curl_bytes(url).decode('utf-8', 'replace')
-        if 'timeline-item' in raw or 'show-more' in raw:
+        raw = curl_bytes(url).decode("utf-8", "replace")
+        if "timeline-item" in raw or "show-more" in raw:
             return raw
-        print(f'  empty page, retry {i + 1}: {url[:80]}', flush=True)
+        print(f"  empty page, retry {i + 1}: {url[:80]}", flush=True)
         time.sleep(8 * (i + 1))
     return raw
 
@@ -54,12 +55,15 @@ def hunt(lang):
     for page_no in range(1, MAX_PAGES + 1):
         raw = fetch_page(url)
         items = parse_items(raw, account)
-        new = [p for p in items if p['id'] not in seen]
+        new = [p for p in items if p["id"] not in seen]
         for p in new:
-            seen.add(p['id'])
+            seen.add(p["id"])
             posts.append(p)
-        print(f'{lang} page {page_no}: {len(items)} items, {len(new)} new, '
-              f'total {len(posts)}', flush=True)
+        print(
+            f"{lang} page {page_no}: {len(items)} items, {len(new)} new, "
+            f"total {len(posts)}",
+            flush=True,
+        )
         next_url = next_page_url(url, raw)
         if not next_url or not items:
             break
@@ -67,19 +71,22 @@ def hunt(lang):
         # resolve against the current page URL, not the host root.
         url = next_url
         time.sleep(1)
-    posts.sort(key=lambda p: p['timestamp_ms'])
+    posts.sort(key=lambda p: p["timestamp_ms"])
     return posts
 
 
 def main():
     out = {}
-    for lang in ('EN', 'JP', 'KR'):
+    for lang in ("EN", "JP", "KR"):
         out[lang] = hunt(lang)
-        print(f"{lang}: {len(out[lang])} posts, "
-              f"{out[lang][0]['date_utc'] if out[lang] else '-'} .. "
-              f"{out[lang][-1]['date_utc'] if out[lang] else '-'}", flush=True)
-    save_json('odyssey_posts.json', out)
+        print(
+            f"{lang}: {len(out[lang])} posts, "
+            f"{out[lang][0]['date_utc'] if out[lang] else '-'} .. "
+            f"{out[lang][-1]['date_utc'] if out[lang] else '-'}",
+            flush=True,
+        )
+    save_json("odyssey_posts.json", out)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()
