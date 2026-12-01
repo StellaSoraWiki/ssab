@@ -78,57 +78,6 @@ type job struct {
 	cacheName      string // cache file for URL sources ("" = local path)
 }
 
-func loadPostPool(name string) ([]post, error) {
-	data, err := readRecord(name)
-	if err != nil {
-		return nil, err
-	}
-	var list []post
-	if err := json.Unmarshal(data, &list); err == nil {
-		return list, nil
-	}
-	var m map[string]json.RawMessage
-	if err := json.Unmarshal(data, &m); err != nil {
-		return nil, err
-	}
-	var out []post
-	for key, raw := range m {
-		if key == "searches" {
-			var searches map[string]map[string][]post
-			if err := json.Unmarshal(raw, &searches); err == nil {
-				for _, perLang := range searches {
-					for language, posts := range perLang {
-						for i := range posts {
-							posts[i].corpus = "X-" + language
-						}
-						out = append(out, posts...)
-					}
-				}
-			}
-			continue
-		}
-		var posts []post
-		if err := json.Unmarshal(raw, &posts); err == nil {
-			out = append(out, posts...)
-			continue
-		}
-		var wrap struct {
-			Posts []post `json:"posts"`
-		}
-		if err := json.Unmarshal(raw, &wrap); err == nil {
-			out = append(out, wrap.Posts...)
-		}
-	}
-	// top-level {"posts": [...]} shape
-	var wrap struct {
-		Posts []post `json:"posts"`
-	}
-	if err := json.Unmarshal(data, &wrap); err == nil {
-		out = append(out, wrap.Posts...)
-	}
-	return out, nil
-}
-
 // referencedPostIDs: post IDs named by the recorded match files
 // (chosen entries + listed candidates). Video ingest is limited to
 // these (plus wiki files): the pools carry hundreds of unreferenced
@@ -224,24 +173,18 @@ func collectPostJobs() []job {
 			}
 		}
 	}
-	// odyssey pools: corpus per language key
-	data, err := readRecord("odyssey_posts.json")
-	if err == nil {
-		var byLang map[string][]post
-		if err := json.Unmarshal(data, &byLang); err == nil {
-			for lang, posts := range byLang {
-				for _, p := range posts {
-					ts := p.TSms
-					for i, u := range p.Images {
-						jobs = append(jobs, job{corpus: "ODY-" + lang, postID: p.ID, idx: i,
-							kind: "image", ts: &ts, source: u, cacheName: "img_" + urlBaseName(u)})
-					}
-					if len(p.Videos) > 0 && refs[p.ID] {
-						jobs = append(jobs, job{corpus: "ODY-" + lang, postID: p.ID, idx: 0,
-							kind: "video", ts: &ts, source: p.Videos[0],
-							cacheName: "vid_" + urlBaseName(p.Videos[0])})
-					}
-				}
+	// Odyssey memberships carry the language as their group key.
+	if posts, err := loadPostPool("odyssey_posts.json"); err == nil {
+		for _, p := range posts {
+			ts := p.TSms
+			for i, u := range p.Images {
+				jobs = append(jobs, job{corpus: p.corpus, postID: p.ID, idx: i,
+					kind: "image", ts: &ts, source: u, cacheName: "img_" + urlBaseName(u)})
+			}
+			if len(p.Videos) > 0 && refs[p.ID] {
+				jobs = append(jobs, job{corpus: p.corpus, postID: p.ID, idx: 0,
+					kind: "video", ts: &ts, source: p.Videos[0],
+					cacheName: "vid_" + urlBaseName(p.Videos[0])})
 			}
 		}
 	}

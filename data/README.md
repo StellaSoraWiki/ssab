@@ -6,11 +6,24 @@ setting from the repository's local `.env` file.
 
 ## Pipeline state in `ssab.db`
 
-Python owns the schema and writes the post pools, wiki inventories, match
-results, and tracker checkpoints. Go's `sigmatch ingest` reads pools,
-inventories, and match references. `sigmatch validate` reads the preserved
-verdict baselines. `sigmatch cnmatch` reads the CN pool and SMP and Odyssey inputs and
-writes the current CN match and its previous version in one transaction.
+Python owns the schema and writes post pools, wiki inventories, match
+results, and tracker checkpoints. Post pools are stored in `pool_posts`,
+`pool_memberships`, and `post_media`; membership ordinals preserve source
+order and duplicates. `pool_metadata` holds pool-level values such as custom
+Bilibili backfill metadata. A post's publishing service, account, post ID, and
+timestamp define its shared identity; differing observed payloads remain
+separate. Indexes cover identity, account/timestamp, post ID, and membership
+lookups. Match documents, including current matches and immutable baselines,
+are stored relationally. `match_rows` stores ordered row identity and all
+non-verdict fields, `match_verdicts` stores each present language verdict,
+`match_exceptions` stores the ordered exception list, and `match_metadata`
+preserves uncommon top-level fields and whether an exception list was present.
+Rows are addressed by `(corpus, row_id, language)`, with verdict foreign keys
+cascading when a row is removed. Match document snapshots
+are not stored in `records`. Tracker state uses `tracker_values`,
+`tracker_processed_ids`, and append-only `tracker_runs` rows. Post pool names
+are compatibility names only; pool documents are not stored in `records`.
+Other pipeline records remain in `records` until their caller migration.
 
 ```sql
 CREATE TABLE records (
@@ -19,26 +32,26 @@ CREATE TABLE records (
 ) WITHOUT ROWID;
 ```
 
-Each row stores one logical pipeline snapshot. Names retain their former JSON
-basenames so that readers can use the same record shapes. The SQL key locates
-the snapshot and the JSON payload preserves its original top-level shape,
-nested fields, and list order.
+The schema also includes normalized post, membership, media, match, and
+tracker tables.
 
 | Record names | Payload |
 | --- | --- |
-| `smp_posts_*.json` | Timeline lists, window and extra pools, direct posts, and searches grouped by query and language. Post records retain source links, timestamps, text, and ordered image and video URLs. |
-| `odyssey_posts.json`, `cn_posts_bilibili.json` | Post lists grouped by language. |
-| `smp_posts_timeline_*.json.cursor`, `cn_posts_bilibili.meta.json` | Pacchi paging URL and Bilibili backfill metadata, respectively. Each commits with its pool. |
+| `smp_posts_*.json`, `odyssey_posts.json`, `cn_posts_bilibili.json` | Normalized memberships retain source order, duplicate appearances, search query and language provenance, post timestamps, and ordered image and video URLs. These compatibility names are not stored as `records` snapshots. |
+| `smp_posts_timeline_*.json.cursor`, `cn_posts_bilibili.meta.json` | Pacchi paging URL and Bilibili backfill metadata. Pool writes and sidecar metadata commit in one transaction. |
 | `smp_rows.json`, `odyssey_rows.json` | Wiki table rows and their linked posts. |
 | `smp_files.json`, `odyssey_files.json`, `wiki_extra_files.json`, `smp_wiki_evidence.json` | File inventories, source URLs, and wiki match evidence. |
-| `smp_match.json`, `odyssey_match.json`, `cn_match.json`, `cn_match_prep_partial.json` | Match rows, recorded verdicts, candidates, and exceptions. |
+| `smp_match.json`, `odyssey_match.json`, `cn_match.json` | Compatibility names for relational match rows, present language verdicts, uncommon fields, and exceptions. |
+| `cn_match_prep_partial.json` | Atomic operator backup document retained in `records`. |
 | `tracker_state.json`, `tracker_report.json` | Processed IDs, frontiers, run history, and the latest run report. The final live checkpoint includes the updated SMP and Odyssey rows and matches. A dry run publishes its report and can refresh the fetch pools. |
-| `baseline/smp_match.json`, `baseline/odyssey_match.json`, `baseline/cn_match.json` | Import-time verdicts for matcher comparison. Normal pipeline writes use the current match keys. |
+| `baseline/smp_match.json`, `baseline/odyssey_match.json`, `baseline/cn_match.json` | Immutable relational import-time verdicts for matcher comparison. |
 
 SQLite serializes write transactions. Python and Go wait for locks using
 `busy_timeout_ms` in the `sigmatch` flags. A failed transaction rolls back
-the entire checkpoint. Run one pipeline writer per dataset at a time because a
-checkpoint replaces complete snapshots assembled outside the write transaction.
+the entire checkpoint. Pool writes update changed groups, reuse unchanged post
+rows, and update media only when its ordered URLs change. Runtime tracker
+checkpoints add processed IDs without deleting IDs discovered by another run.
+Run one pipeline writer per dataset at a time.
 
 To migrate an existing data directory, hydrate its Git LFS files, stop
 pipeline writers, and run this command from the repository root:
@@ -48,9 +61,9 @@ uv run -m shared.migrate_storage --replace-current
 ```
 
 Use this command for the initial upgrade when the legacy files are your
-current state. It replaces the corresponding live records, including
-records in the bundled database, and preserves existing verdict baselines.
-Omit `--replace-current` to import only missing records. An interrupted
+current state. It replaces corresponding current records and normalized pools,
+and preserves existing verdict baselines. Omit `--replace-current` to import
+only missing records. Source JSON files remain in place. An interrupted
 Bilibili backfill using a custom metadata file can resume with its original
 `--meta-out` value. The next checkpoint stores that metadata with the pool.
 Keep the imported JSON files through the matcher cutover gate. Plans,

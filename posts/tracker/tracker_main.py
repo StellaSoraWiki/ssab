@@ -62,7 +62,8 @@ from shared.pacchi import (
     post_url,
     search_url,
 )
-from shared.storage import load_json, load_records, save_json, save_records
+from shared.storage import (load_json, load_records, load_tracker_state,
+                            save_json, save_records, save_tracker_checkpoint)
 from shared.wiki import api_get, live_text, load_summaries, login_wiki, wiki_client
 from shared.wiki import live_text as live_wikitext
 
@@ -407,7 +408,7 @@ def build_index(pool):
     en_records = {}   # en post_id -> {'series', 'timestamp_ms', 'image_url', 'row_ref'}
     frontiers = {}
     try:
-        state = load_json('tracker_state.json')
+        state = load_tracker_state()
         processed.update(state.get('processed_post_ids', []))
     except FileNotFoundError:
         state = {}
@@ -1505,19 +1506,22 @@ def main():
         state['processed_post_ids'] = sorted(new_processed)
         state['series_frontier_ms'] = frontiers
         state['stale_reported'] = sorted(stale_reported)
-        state.setdefault('runs', []).append({
+        tracker_run = {
             'started': run_started, 'dry_run': DRY,
             'processed': [r['title'] for r in REPORT['processed']],
             'late_counterparts': len(REPORT['late_counterparts']),
             'exceptions': len(REPORT['exceptions']),
             'oddballs': len(REPORT['oddballs']),
-            'sticker_heads_up': len(REPORT['sticker_heads_up'])})
-        checkpoint['tracker_state.json'] = state
+            'sticker_heads_up': len(REPORT['sticker_heads_up'])}
     REPORT['run'] = {'started': run_started, 'dry_run': DRY,
                      'finished': time.strftime('%Y-%m-%dT%H:%M:%SZ',
                                                time.gmtime())}
     checkpoint['tracker_report.json'] = REPORT
-    save_records(checkpoint)
+    if DRY:
+        save_records(checkpoint)
+    else:
+        save_tracker_checkpoint(checkpoint, state, {
+            **tracker_run, 'finished': REPORT['run']['finished']})
     log(f"=== tracker run end: {len(REPORT['processed'])} posts "
         f"processed, {len(REPORT['late_counterparts'])} late "
         f"counterparts, {len(REPORT['exceptions'])} exceptions, "

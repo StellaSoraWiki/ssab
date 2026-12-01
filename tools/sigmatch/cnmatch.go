@@ -99,15 +99,13 @@ func cnMatch(db *sql.DB) error {
 	fmt.Printf("validation gate passed: %d pairs, %d agreements\n", rep.PairsChecked, rep.Agreements)
 
 	// CN pool (text/headers) + stored images
-	var cnWrap struct {
-		CN []post `json:"CN"`
-	}
-	if err := loadRecord("cn_posts_bilibili.json", &cnWrap); err != nil {
+	cnPosts, err := loadPostPool("cn_posts_bilibili.json")
+	if err != nil {
 		return err
 	}
 	var pool []*cnPost
 	byID := map[string]*cnPost{}
-	for _, p := range cnWrap.CN {
+	for _, p := range cnPosts {
 		cp := &cnPost{post: p}
 		cp.Header, cp.HeaderSeries, cp.HasHeader = cnHeader(p.Text)
 		rows, err := db.Query(`SELECT `+rowCols+` FROM images WHERE corpus='CN' AND post_id=? AND kind IN ('image','gif') ORDER BY image_index`, p.ID)
