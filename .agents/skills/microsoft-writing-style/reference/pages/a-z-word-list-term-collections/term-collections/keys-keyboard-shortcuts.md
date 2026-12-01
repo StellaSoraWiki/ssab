@@ -1,0 +1,135 @@
+---
+layout: Conceptual
+title: Keys and keyboard shortcuts - Microsoft Style Guide | Microsoft Learn
+canonicalUrl: https://learn.microsoft.com/en-us/style-guide/a-z-word-list-term-collections/term-collections/keys-keyboard-shortcuts
+uhfHeaderId: MSDocsHeader-StyleGuide
+breadcrumb_path: /style-guide/breadcrumb/toc.json
+feedback_system: Standard
+no_index_ks: true
+permissioned-type: public
+ms.author: tfehr
+author: tonyafehr
+description: Describes how to refer to keys and keyboard shortcuts in Microsoft content and provides a list that outlines usage for various keyboard actions and access.
+ms.date: 2026-10-30T00:00:00.0000000Z
+ms.topic: contributor-guide
+ms.service: microsoft-writing-style-guide
+locale: en-us
+document_id: 1379cffc-1742-f6f9-0cb2-5612d74bc538
+document_version_independent_id: 310bb5bf-fd65-3a31-70f2-6ec838444087
+updated_at: 2026-11-16T19:03:00.0000000Z
+original_content_git_url: https://github.com/MicrosoftDocs/microsoft-style-guide-pr/blob/live/styleguide/a-z-word-list-term-collections/term-collections/keys-keyboard-shortcuts.md
+gitcommit: https://github.com/MicrosoftDocs/microsoft-style-guide-pr/blob/eeae0ab6cf59d22a5e2e7bb07fd7694b6b36f59e/styleguide/a-z-word-list-term-collections/term-collections/keys-keyboard-shortcuts.md
+git_commit_id: eeae0ab6cf59d22a5e2e7bb07fd7694b6b36f59e
+site_name: Docs
+depot_name: MSDN.styleguide
+page_type: conceptual
+toc_rel: ../../toc.json
+pdf_url_template: https://learn.microsoft.com/pdfstore/en-us/MSDN.styleguide/{branchName}{pdfName}
+feedback_product_url: ''
+feedback_help_link_type: ''
+feedback_help_link_url: ''
+word_count: 1969
+asset_id: a-z-word-list-term-collections/term-collections/keys-keyboard-shortcuts
+moniker_range_name: 
+monikers: []
+item_type: Content
+source_path: styleguide/a-z-word-list-term-collections/term-collections/keys-keyboard-shortcuts.md
+cmProducts:
+- https://authoring-docs-microsoft.poolparty.biz/devrel/fcc3cd4a-59ea-47a2-9cc1-784142a5a25d
+spProducts:
+- https://authoring-docs-microsoft.poolparty.biz/devrel/d7a55faf-a992-4e27-aa3a-eadc9830e778
+platformId: 6bd3dc44-634a-62cf-8451-fde6637abc4e
+---
+
+# Keys and keyboard shortcuts - Microsoft Style Guide | Microsoft Learn
+
+This term collection covers how to refer to keyboard shortcuts and the names of specific keys.
+
+For information about describing customers' interactions with UI, see [Procedures and instructions](../../procedures-instructions/procedures-instructions.md).
+
+## Keyboard actions and access
+
+| Term | Usage |
+| --- | --- |
+| **keyboard shortcut, accelerator key, fast key, hot key, quick key, speed key** | In general, use *keyboard shortcut* to describe a combination of keystrokes used to perform a task. **Example**Alt+Ctrl+S Don't use *accelerator key, fast key, hot key, quick key,* or *speed key.* |
+| **access key** | Don't use in content for a general audience. Use *keyboard shortcut* instead. In content for developers or content about customizing the UI, it's OK to distinguish between an *access key* and a *shortcut key*. An access key is a letter or number that users select to access UI controls that have text labels. For example, the *F* in Alt+F. A shortcut key is a key or key combination that users select to perform a common action. For example, Ctrl+V. If you use these terms, explain the difference. |
+| **Key Tip** | In general, don't use in content for a general audience. Use *keyboard shortcut* instead. In content teaching basic skills or content for a technical audience, it's OK to use *Key Tip* to refer to the letter or number that appears in the ribbon when the Alt key is pressed. |
+| **key combination** | Don't use in content for a general audience. Use *keyboard shortcut* instead.In content for a technical audience, it's OK to distinguish between a *key combination* (two or more keys selected simultaneously) and a *key sequence* (two or more keys selected sequentially). If you use these terms, explain the difference. |
+| **key sequence** | Don't use in content for a general audience. Use *keyboard shortcut* instead.In content for a technical audience, it's OK to distinguish between a *key sequence* (two or more keys selected sequentially) and a *key combination* (two or more keys selected simultaneously). If you use these terms, explain the difference. |
+| **keypad** | Use *numeric keypad* on the first mention. Don't use *keypad* by itself unless the context has been established and there's no possibility the customer will confuse the keypad with the keyboard. When in doubt, continue to use *numeric keypad*. In general, don't distinguish between the keyboard and the numeric keypad. When the customer can select two keys that look the same, direct the customer to the correct key. **Example**Select the Minus sign on the numeric keypad, not the Hyphen key on the keyboard. |
+| **keystroke, keypress** | Don't use *keypress*. Use *keystroke* instead. |
+| **select, press, depress, hit, strike, use** | Use *select* to describe pressing a key on a physical or on-screen keyboard. Don't use *press, depress, hit,* or *strike*.Don't use *depressed* to describe an indented toolbar button unless you have no other choice.Use *use* when *select* might be confusing, such as when referring to the arrow keys or function keys and *select* might make customers think that they need to select all the arrow keys simultaneously.**Example**Use the arrow keys to move around the text.Use *use* when multiple platform or peripheral choices initiate the same action or actions within a program. **Example**Use the controls on your keyboard or controller to run through the obstacle course. Be specific when teaching beginning skills. **Example**To run through the obstacle course, select the Spacebar on the keyboard or pull the right trigger on the Xbox controller. Consider using a table to present instructions that have more than two alternatives.Use *select and hold* only if a delay is built into the software or hardware interaction. Don't use *select and hold* when referring to a mouse button unless you're teaching beginning skills. **See also**[Describing interactions with UI](../../procedures-instructions/describing-interactions-with-ui.md), [Mouse and mouse interaction term collection](mouse-mouse-interaction-terms.md) |
+| **shortcut key** | Don't use in content for a general audience. Use *keyboard shortcut* instead.In content for developers or content about customizing the UI, it's OK to distinguish between an *access key* and a *shortcut key*. An access key is a letter or number that users select to access UI controls that have text labels. For example, the *F* in Alt+F. A shortcut key is a key or key combination that users select to perform a common action. For example, Ctrl+V. If you use these terms, explain the difference. |
+
+## Key names
+
+- In general, use sentence capitalization for key names.**Examples** the Shift key the Page up key
+- Capitalize letter keys in general references.**Example** the K key
+- Lowercase and bold a letter key when instructing customers to enter the letter (unless you're instructing them to enter a capital letter).**Example** enter **k**
+- On the first mention, you can use the definite article *the* and the word *key* with the key name if necessary for clarity. **Example** Select the **F1** key.
+- On subsequent mentions, refer to the key by its name only. **Example** Select **F1**.
+
+If you need guidance for a key name that isn't on this list, use sentence capitalization and spell it as it appears on the keyboard.
+
+| **Term** | **Usage** |
+| --- | --- |
+| **Alt** | Capitalize. Use to refer to the *Alt key*. |
+| **Application key** | Capitalize. Use *the Application key* to refer to the key that opens a shortcut menu containing commands related to a selection. |
+| **arrow keys, direction keys, directional keys, movement keys** | Arrow keys are labeled only with an arrow. Refer to similar keys on the numeric keypad as *the arrow keys on the numeric keypad*.Use sentence capitalization to refer to a specific arrow key: *the Left arrow key, the Right arrow key, the Up arrow key,* or *the Down arrow key*. It’s OK to use *arrow key* as a general term for any single arrow key. Include *the* and *key* in references to a specific arrow key except in key combinations or key sequences.Don’t use *direction keys, directional keys,* or *movement keys*.Use specific names to refer to other navigational keys, such as *Page up, Page down, Home,* and *End*. |
+| **asterisk (\*), star** | Use *asterisk* to refer to the \* symbol.An asterisk is used to indicate multiplication in a programming language or as a wildcard character representing one or more characters.It’s OK to use *star* to refer to the key on a phone keypad. |
+| **at sign (@)** | Pronounced *at*. In most cases, don’t spell out. |
+| **Back** | Capitalize. Use to refer to the *Back key,* which performs the same action as the Back button in a browser. |
+| **Backspace** | Capitalize. Use to refer to the *Backspace key*. |
+| **backtab** | Don’t use to refer to the Shift+Tab keyboard shortcut. |
+| **Break caps** | Use sentence capitalization. Use to refer to the *Break caps key*. |
+| **Caps lock** | Use sentence capitalization. Use to refer to the *Caps lock key*. |
+| **comma (,)** | Spell out *comma* when referring to a key or the punctuation mark. Capitalize *Comma* when instructing a reader to select the key. Include the symbol in parentheses when needed for clarity. |
+| **Command** | Capitalize. Use to refer to the *Command key* on the Mac keyboard. Use the bitmap to show this key if possible. It isn't named on the keyboard. |
+| **Control** | Capitalize. Use to refer to the *Control key* on the Mac keyboard. |
+| **Ctrl** | Capitalize. Use to refer to the *Ctrl key*. Don’t use for the Mac keyboard. |
+| **Del** | Capitalize. Use to refer to the *Del key*. On the Mac keyboard only, use to refer to the *forward delete key*. |
+| **Delete** | Capitalize. Use to refer to the *delete key*. |
+| **End** | Capitalize. Use to refer to the *End key*. |
+| **Enter** | Capitalize. Use to refer to the *Enter key*. On the Mac, use only when functionality requires it. |
+| **Esc** | Always use *Esc,* not *Escape*. |
+| **F1–F12** | Capitalize the *F*. Don't add a space between the *F* and the number. |
+| **Fn** | Use to refer to the *Fn key*. |
+| **Forward** | Capitalize. Use to refer to the *Forward key,* which performs the same action as the Forward button in a browser. |
+| **Help** | Use *the Help key* only to refer to the key on the Mac keyboard. |
+| **HELP key** | Use *the HELP key* to avoid confusion with the Help button. Always include *the* and *key*. |
+| **Home** | Capitalize. Use to refer to the *Home key*. |
+| **hyphen (-)** | Spell out *hyphen* when referring to a key. Capitalize *Hyphen* when instructing a reader to select the key. Include the symbol in parentheses when needed for clarity. |
+| **Insert** | Capitalize. Use to refer to the *Insert key*. |
+| **Lock clear** | Capitalize. Use to refer to the *Lock clear key*. |
+| **minus sign (–)** | Spell out *minus sign* when referring to a key. Use sentence capitalization (*Minus sign*) when instructing a reader to select the key. Include the symbol in parentheses when needed for clarity. |
+| **Num lock option** | Use sentence capitalization. Use to refer to the *Num lock option key* on the Mac keyboard. |
+| **number sign (#), pound key, hashtag** | Use *# key* to describe the key.It's OK to use *pound key (#),* including the symbol in parentheses, to refer to the keypad on a telephone. It's OK to use *hashtag (#)* to describe the use of the # key to identify a metadata term in social media. |
+| **numeric keypad, keypad, numerical keypad, numeric keyboard** | Use *numeric keypad* on first mention. Don't use *keypad* by itself unless there's no possibility of confusion with the keyboard. Don't use *numerical keypad* or *numeric keyboard*.In general, don't distinguish between the keyboard and the numeric keypad. If a customer can select two keys that look the same, specify the correct key. **Example**Select the Minus sign on the numeric keypad. |
+| **on-screen keyboard, keyboard display, soft keyboard, virtual keyboard, visual keyboard** | Use to describe the keyboard representation on the screen that the customer touches to enter characters. Hyphenate *on-screen keyboard*. Don't use *virtual keyboard, soft keyboard, visual keyboard,* or *keyboard display*. |
+| **Page down, Page up** | Use sentence capitalization. Use to refer to the *Page up key* and the *Page down key*. |
+| **Pause** | Capitalize. Use to refer to the *Pause key*. |
+| **period (.)** | Spell out *period* when referring to a key. Capitalize *Period* when instructing a reader to select the key. Include the symbol in parentheses when needed for clarity. |
+| **plus sign (+)** | Spell out *plus sign* when referring to a key. Use sentence capitalization (*Plus sign*) when instructing a reader to select the key. Include the symbol in parentheses when needed for clarity. |
+| **Print screen** | Use sentence capitalization. Use to refer to the *Print screen key*. |
+| **Reset** | Capitalize. Use to refer to the *Reset key*. |
+| **Return** | Capitalize. Use to refer to the *Return key* on the Mac keyboard. |
+| **Scroll lock** | Use sentence capitalization. Use to refer to the *Scroll lock key*. |
+| **Select** | Capitalize. Use to refer to the *Select key*. |
+| **Shift** | Capitalize. Use to refer to the *Shift key*. |
+| **Spacebar** | Capitalize. Use to refer to the *Spacebar*. Always precede with *the* except in procedures, key combinations, and key sequences. |
+| **Tab** | Capitalize. Use to refer to the *Tab key*. Always use *the* and *key* except in key combinations and key sequences. |
+| **Windows logo key** | Capitalize *Windows*. Use to refer to the *Windows logo key*. |
+
+## Special character names
+
+Because special character names could be confused with an action (such as +) or be difficult to see, always spell out the following special character names: *Plus sign, Minus sign, Hyphen, Period,* and *Comma*.
+
+To avoid confusion, it's OK to add the character in parentheses after spelling out the name.**Example**Plus sign (+)
+
+Use discretion. This might not be necessary for commonly used characters, such as the period (.).
+
+To show a key combination that includes punctuation requiring use of the Shift key, such as the question mark, use *Shift* and the name or symbol of the shifted key. Using the name of the unshifted key, such as *4* rather than *$,* could be confusing or even wrong. For example, the *?* and */* characters aren't shifted keys on every keyboard. Always spell out *Plus sign, Minus sign, Hyphen, Period,* and *Comma*.
+
+**Examples**Ctrl+Shift+? Ctrl+Shift+\* Ctrl+Shift+Comma
+
+**See also**[Special character term collection](special-characters.md)

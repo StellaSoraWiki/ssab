@@ -1,0 +1,19 @@
+{
+  "repository": "google/styleguide",
+  "revision": "8bdadbb0732b387aaa26f553dd9033484d1a2071",
+  "commit_date": "2026-11-19",
+  "license": "Creative Commons Attribution 3.0 Unported (CC BY 3.0)",
+  "sha256": {
+    "go/index.md": "30da6e8c06377510a655573b0b69ff522fed0967657a42e50119df86f2d3f7a6",
+    "go/guide.md": "206bd4875cf8a72314ee7e608c8115cb10899bbc16c1853c1f5cb5621d91d4ba",
+    "go/decisions.md": "bcf367f7c93f30c36ad7bc36d633892f5a89ba2d03a6a098490dee1e801e388a",
+    "go/best-practices.md": "01d0624a2f5b2ca53c62ad6bfd6398e3bf52d62c343447a945aa81b3d84c1b4e",
+    "docguide/README.md": "4a7390bef10c3d2ce72ea0ee6d9173dd6a39317a0abfe9e7efe98c36c13ac91a",
+    "docguide/READMEs.md": "f828604e0642fe7901257a6b262ceb62d3d856a7d14a4f68f3aee7a20538d041",
+    "docguide/best_practices.md": "8e61695ab841d4a83b41d8a1176d4d2ffabce8849a11bcabec6abeaa1f8a64a1",
+    "docguide/philosophy.md": "0ecea04e2a01de9d02000652b355ccdd052fa2e584c2028854640398138dfc8d",
+    "docguide/style.md": "419274c353845c6466d3d877f01a5f9b55df1cd7b699f727ad6ba84c939f0532",
+    "pyguide.md": "45ad9731b1142f97ce010942c1ae21f0d921b77b1d17a867e12a4b4fabfb4419",
+    "LICENSE": "e6bc9e9c474700b708f568bac9e5a8a9bcb2b1dad53442f5ba449fcb848b8e76"
+  }
+}

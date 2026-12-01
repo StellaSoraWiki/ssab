@@ -32,6 +32,9 @@ uv sync --frozen
 cp .env.example .env
 ```
 
+Use `uv run` for every Python command, test, and repository tool. Do not invoke
+`python` or `python3` directly; `uv run` selects the project environment.
+
 Set wiki credentials and endpoints in `.env`. Configure the Pywikibot
 directory with `PYWIKIBOT_DIR` and provide bot-password credentials through
 the environment or a protected local password file. Set `PACCHI_BASE` and
@@ -59,6 +62,8 @@ uv run -m posts.odyssey.step1_inventory
 uv run -m posts.cn.cn_step2_hunt_bilibili
 uv run -m posts.tracker.tracker_main
 ```
+
+Run the Python test suite with `uv run python -m unittest discover -s tests`.
 
 The pipelines preserve source-native file formats, mirror English categories
 on translated post files, copy English descriptions as supplied, and search
