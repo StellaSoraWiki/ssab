@@ -10,6 +10,8 @@ switches:
   validate: true
   # Allow the hash command to generate image signatures.
   hash: true
+  # Allow the score command to compare candidate media without making verdicts.
+  score: true
   # Allow the stats command to report signature store counts.
   stats: true
 # Maximum attempts to download an image during ingestion.

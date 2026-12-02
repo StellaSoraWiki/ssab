@@ -46,6 +46,8 @@ func main() {
 		err = cmdStats()
 	case "calibrate":
 		err = cmdCalibrate(os.Args[2:])
+	case "score":
+		err = cmdScore(os.Args[2:])
 	case "hash":
 		if len(os.Args) < 3 {
 			err = fmt.Errorf("usage: sigmatch hash FILE")
@@ -76,6 +78,7 @@ func usage() {
   sigmatch cnmatch        (full CN match -> ssab.db; requires validation to have passed)
   sigmatch stats`)
 	fmt.Fprintln(os.Stderr, `  sigmatch calibrate --media-dir DIR [--manifest FILE] [--report FILE]`)
+	fmt.Fprintln(os.Stderr, `  sigmatch score --hash-size N < input.json`)
 }
 
 func openStore() (*sql.DB, error) { return openDB(dbPath()) }

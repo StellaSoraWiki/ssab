@@ -333,16 +333,7 @@ func pairHashDistance(pathA, pathB string, size int) (float64, error) {
 	if err != nil {
 		return 0, err
 	}
-	frames := max(len(a), len(b))
-	total := 0
-	for i := 0; i < frames; i++ {
-		d, err := Hamming(a[min(i, len(a)-1)], b[min(i, len(b)-1)])
-		if err != nil {
-			return 0, err
-		}
-		total += d
-	}
-	return float64(total) / float64(frames), nil
+	return alignedFrameDistance(a, b)
 }
 
 func hashFileFrames(path string, size int) ([]Whash, error) {
