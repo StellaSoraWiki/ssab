@@ -1,80 +1,89 @@
 # ssab
 
-ssab automates social post and sticker workflows for a MediaWiki site. It
-collects posts from Pacchi and Bilibili, matches media across languages,
+ssab automates social media post and sticker workflows for a MediaWiki site.
+It collects posts from Pacchi and Bilibili, matches media across languages,
 and manages wiki files and pages through Pywikibot and the MediaWiki API.
-Edit summaries are stored in `edit-summaries.yaml`.
 
-## Repository layout
+## Set up the project
 
-| Path | Purpose |
-| --- | --- |
-| `shared/` | Configuration, source clients, wiki helpers, media, and storage |
-| `posts/smp/` | Social Media Posts workflow |
-| `posts/odyssey/` | Stella Odyssey workflow |
-| `posts/cn/` | Bilibili Chinese-language workflow |
-| `posts/tracker/` | Incremental post tracker |
-| `stickers/audit_fix/` | Sticker inventory and correction workflow |
-| `stickers/uploads/` | Sticker pack uploads |
-| `tools/sigmatch/` | Go media matcher and SQLite signature store |
-| `one_shots/` | Standalone maintenance scripts |
-| `data/` | Pipeline databases and structured records |
-| `flags/` | Operational settings and feature switches |
+1.  Install [uv], Git LFS, and either Podman or Docker with Compose.
+2.  Clone the repository. From the repository root, pull the Git LFS files,
+    install the locked dependencies, and copy the configuration template.
 
-## Setup
+    ```sh
+    git lfs pull
+    uv sync --frozen
+    cp .env.example .env
+    ```
 
-Install [uv](https://docs.astral.sh/uv/), Git LFS, and either Podman or Docker
-with Compose. Clone the repository and install the locked dependencies:
+3.  Set the wiki credentials and endpoints in `.env`. Set `PYWIKIBOT_DIR` to
+    the Pywikibot configuration directory. Provide the bot password through
+    the environment or a protected local password file.
+4.  Set `PACCHI_BASE` and `PACCHI_POST_BASE` to the Pacchi endpoints used by
+    the tracker. Set the account and feed identifiers for the polls you
+    enable.
 
-```sh
-git lfs pull
-uv sync --frozen
-cp .env.example .env
-```
+## Run the workflows
 
-Use `uv run` for every Python command, test, and repository tool. Do not invoke
-`python` or `python3` directly; `uv run` selects the project environment.
+Run Python commands from the repository root with `uv run` to use the project
+environment. Choose the command for the workflow you want to run.
 
-Set wiki credentials and endpoints in `.env`. Configure the Pywikibot
-directory with `PYWIKIBOT_DIR` and provide bot-password credentials through
-the environment or a protected local password file. Set `PACCHI_BASE` and
-`PACCHI_POST_BASE` to the Pacchi endpoints used by the tracker, then set the
-account and feed identifiers for enabled polls.
+| Workflow | Command |
+| -------- | ------- |
+| Sticker inventory and corrections | `uv run -m stickers.audit_fix.main` |
+| Sticker pack uploads | `uv run -m stickers.uploads.upload_main` |
+| Social Media Posts inventory | `uv run -m posts.smp.smp_step1_inventory` |
+| Stella Odyssey inventory | `uv run -m posts.odyssey.step1_inventory` |
+| Chinese-language post search | `uv run -m posts.cn.cn_step2_hunt_bilibili` |
+| Incremental post tracking | `uv run -m posts.tracker.tracker_main` |
 
-## Run
+The pipelines keep media in its original format, apply the English file
+categories to translated post files, copy English descriptions as supplied, and
+search series feeds incrementally. The `edit-summaries.yaml` file defines edit
+summaries.
 
-Run Python modules with `uv run -m`:
+## Build the media matcher
 
-```sh
-uv run -m stickers.audit_fix.main
-uv run -m stickers.uploads.upload_main
-uv run -m posts.smp.smp_step1_inventory
-uv run -m posts.odyssey.step1_inventory
-uv run -m posts.cn.cn_step2_hunt_bilibili
-uv run -m posts.tracker.tracker_main
-```
-
-Run the Python test suite with `uv run python -m unittest discover -s tests`.
-
-The pipelines preserve source-native file formats, mirror English categories
-on translated post files, copy English descriptions as supplied, and search
-series feeds incrementally.
-
-## Go matcher
-
-Build with Go 1.23 or later and CGO enabled for SQLite:
+Use Go 1.23.4 or later and enable CGO for SQLite. From the repository root, run
+these commands.
 
 ```sh
 cd tools/sigmatch
 go build -o sigmatch .
 ```
 
-The command supports `ingest`, `match`, and `validate`. See
-[`tools/sigmatch/README.md`](tools/sigmatch/README.md) for details. The
-signature database is stored at `data/signatures.db`.
+The matcher supports `ingest`, `match`, and `validate`. It stores signatures
+in `data/signatures.db`. See the [media matcher documentation][sigmatch] for
+command details.
 
-## Data
+## Run the Python tests
 
-SQLite databases and structured pipeline data in `data/` use Git LFS. See
-[`data/README.md`](data/README.md) for database ownership and schemas. Media
-files, archives, and caches are kept outside version control.
+From the repository root, run the test suite.
+
+```sh
+uv run python -m unittest discover -s tests
+```
+
+## Repository layout
+
+| Path | Contents |
+| ---- | -------- |
+| `shared/` | Configuration, source clients, and shared helpers |
+| `posts/smp/` | Social Media Posts workflow |
+| `posts/odyssey/` | Stella Odyssey workflow |
+| `posts/cn/` | Bilibili Chinese-language workflow |
+| `posts/tracker/` | Incremental post tracker |
+| `stickers/audit_fix/` | Sticker inventory and corrections |
+| `stickers/uploads/` | Sticker pack uploads |
+| `tools/sigmatch/` | Go media matcher and SQLite signature store |
+| `one_shots/` | Standalone maintenance scripts |
+| `data/` | Pipeline databases and structured records |
+| `flags/` | Operational settings and feature switches |
+
+Git LFS tracks the SQLite databases and structured pipeline data in `data/`.
+Media files, archives, and caches stay outside version control. See the
+[pipeline data documentation][data] for database ownership and schemas.
+
+[uv]: https://docs.astral.sh/uv/
+[sigmatch]: tools/sigmatch/README.md
+[data]: data/README.md
