@@ -343,7 +343,7 @@ func ingestOne(db *sql.DB, j job, _ *sync.Mutex) (bool, error) {
 	}
 	r := &imageRow{Corpus: j.corpus, PostID: j.postID, ImageIndex: j.idx, Kind: kind,
 		TSms: j.ts, Source: j.source, Width: ss.Width, Height: ss.Height,
-		Gray8: ss.Gray8, Gray64: ss.Gray64, Sig: ss.Sig, FrameSig: ss.FrameSig}
+		HashSize: ss.HashSize, Hash: ss.Hash, FrameHashes: ss.FrameHashes}
 	dbMu.Lock()
 	defer dbMu.Unlock()
 	if kind != j.kind && hasImage(db, j.corpus, j.postID, j.idx, kind) {

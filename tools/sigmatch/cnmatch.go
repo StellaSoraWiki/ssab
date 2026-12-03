@@ -1,20 +1,7 @@
 package main
 
-// cnmatch: full CN (Bilibili) match for all Social Media Posts and
-// Stella Odyssey rows. A 1:1 port of scripts/cn_step3_match_prep.py
-// onto this engine (the Python file is documentation; it is not run):
-//   - reference = the row's EN post image (or EN video frame);
-//   - rows with a table CN link are anchored: the linked post is
-//     image-verified (d <= 30, or d <= 45 with shifted-gray <= 38);
-//     a failed anchor is flagged, never silently overridden;
-//   - otherwise a +/-72h window pass over header-compatible CN posts
-//     with the CN acceptance rules (ambiguous only when margin < 3
-//     AND best > 20), a header-conflict guard, and a whole-pool
-//     fallback scan for bundle/catch-up posts;
-//   - series comes from the CN post's own header line.
-// Writes the CN match record to ssab.db. Read-only
-// with respect to the wiki. Runs the validation gate first and
-// refuses to proceed if it fails
+// cnmatch matches Chinese posts to recorded rows using wHash distances,
+// timestamp windows, series headers, and stored match outcomes
 
 import (
 	"database/sql"
@@ -258,15 +245,6 @@ func cnMatch(db *sql.DB) error {
 		}
 		return best, bi
 	}
-	shiftedTo := func(ref *imageRow, cp *cnPost) float64 {
-		best := math.Inf(1)
-		for _, im := range cp.imgs {
-			if sd := shiftedGrayDistance(ref.Gray64, im.Gray64); sd < best {
-				best = sd
-			}
-		}
-		return best
-	}
 	candList := func(ref *imageRow, enTS int64, posts []*cnPost) []cnCand {
 		var out []cnCand
 		for _, p := range posts {
@@ -322,7 +300,8 @@ func cnMatch(db *sql.DB) error {
 			rowsOut = append(rowsOut, rec)
 			continue
 		}
-		fillCN := func(c cnCand, conf, how string, shifted *float64) {
+		thresholds := candidateThresholds(ref.Kind)
+		fillCN := func(c cnCand, conf, how string) {
 			e := map[string]any{
 				"post_id": c.p.ID, "url": c.p.URL, "date_utc": c.p.DateUTC,
 				"timestamp_ms": c.p.TSms, "delta_seconds": c.delta,
@@ -336,9 +315,6 @@ func cnMatch(db *sql.DB) error {
 			if c.p.HasHeader {
 				e["header"] = c.p.Header
 				e["header_series"] = c.p.HeaderSeries
-			}
-			if shifted != nil {
-				e["shifted_distance"] = *shifted
 			}
 			rec["cn"] = e
 			rec["status"] = "matched"
@@ -357,24 +333,17 @@ func cnMatch(db *sql.DB) error {
 				d, bi := distTo(ref, ap)
 				entry := cnCand{p: ap, dist: d, imgIx: bi, delta: (ap.TSms - enTS) / 1000}
 				rec["candidates"] = candRecs([]cnCand{entry}, 3)
-				var shifted *float64
-				verified := d <= postsConfig.Match.MediumDistance
-				if !verified && d <= postsConfig.Match.RescueDistance {
-					sd := shiftedTo(ref, ap)
-					shifted = &sd
-					verified = sd <= postsConfig.Match.ShiftedDistance
-				}
+				verified := d <= thresholds.Rescue
 				if verified {
 					conf := "medium"
-					if d <= postsConfig.Match.HighDistance {
+					if d <= thresholds.High {
 						conf = "high"
 					}
-					fillCN(entry, conf, "table link, image-verified", shifted)
+					fillCN(entry, conf, "table link, image-verified")
 					status = "matched"
 				} else {
 					status = "anchor_unverified"
-					note := fmt.Sprintf("table CN link %s failed image verification (distance %.3f, shifted %v); link NOT trusted",
-						anchorID, d, ptrOrNil(shifted))
+					note := fmt.Sprintf("table CN link %s failed image verification (distance %.3f); link NOT trusted", anchorID, d)
 					notes = append(notes, note)
 					exceptions = append(exceptions, map[string]any{
 						"row_id": w.RowID, "kind": "table_link_mismatch", "detail": note})
@@ -386,7 +355,7 @@ func cnMatch(db *sql.DB) error {
 					}
 					alt := candList(ref, enTS, window)
 					rec["fallback_candidates"] = candRecs(alt, 3)
-					if len(alt) > 0 && alt[0].dist <= postsConfig.Match.HighDistance {
+					if len(alt) > 0 && alt[0].dist <= thresholds.High {
 						notes = append(notes, fmt.Sprintf(
 							"strong alternative in window: %s distance %.3f (image index %d)",
 							alt[0].p.ID, alt[0].dist, alt[0].imgIx))
@@ -425,7 +394,6 @@ func cnMatch(db *sql.DB) error {
 			// CN apply_rules
 			wStatus, wHow := "", ""
 			var chosen *cnCand
-			var rescueShift *float64
 			if len(cands) == 0 {
 				wStatus, wHow = "missing", "no candidates"
 			} else {
@@ -441,23 +409,19 @@ func cnMatch(db *sql.DB) error {
 					margin = &m
 				}
 				switch {
-				case best.dist > postsConfig.Match.MediumDistance:
-					if abs64(best.delta) <= postsConfig.Match.RescueSeconds && best.dist <= postsConfig.Match.RescueDistance &&
+				case best.dist > thresholds.Medium:
+					if abs64(best.delta) <= thresholds.RescueSeconds && best.dist <= thresholds.Rescue &&
 						(second == nil || *second >= best.dist+8) {
-						sd := shiftedTo(ref, best.p)
-						if sd <= postsConfig.Match.ShiftedDistance {
-							wStatus, chosen, wHow = "matched", &best, "simultaneity rescue"
-							rescueShift = &sd
-						}
+						wStatus, chosen, wHow = "matched", &best, "simultaneity rescue"
 					}
 					if wStatus != "matched" {
 						wStatus = "rejected"
-						wHow = fmt.Sprintf("best candidate %s distance %.3f (> %g)", best.p.ID, best.dist, postsConfig.Match.MediumDistance)
+						wHow = fmt.Sprintf("best candidate %s distance %.3f (> %g)", best.p.ID, best.dist, thresholds.Medium)
 					}
-				case margin != nil && *margin < postsConfig.Match.Margin && best.dist > postsConfig.Match.HighDistance:
+				case margin != nil && *margin < thresholds.Margin && best.dist > thresholds.High:
 					wStatus = "ambiguous"
 					wHow = fmt.Sprintf("best %s distance %.3f, margin %.3f", best.p.ID, best.dist, *margin)
-				case best.dist <= postsConfig.Match.HighDistance && (margin == nil || *margin >= postsConfig.Match.Margin):
+				case best.dist <= thresholds.High && (margin == nil || *margin >= thresholds.Margin):
 					wStatus, chosen, wHow = "matched", &best, "pool match (high)"
 				default:
 					wStatus, chosen, wHow = "matched", &best, "pool match (medium)"
@@ -465,7 +429,7 @@ func cnMatch(db *sql.DB) error {
 			}
 			blocked := false
 			if wStatus == "matched" && incompatBest != nil &&
-				incompatBest.dist <= postsConfig.Match.HighDistance && incompatBest.dist <= chosen.dist {
+				incompatBest.dist <= thresholds.High && incompatBest.dist <= chosen.dist {
 				status = "ambiguous"
 				blocked = true
 				note := fmt.Sprintf("header-incompatible candidate %s (%s) distance %.3f rivals the series match",
@@ -478,9 +442,9 @@ func cnMatch(db *sql.DB) error {
 				if strings.HasSuffix(wHow, "(high)") || wHow == "simultaneity rescue" {
 					conf = "high"
 				}
-				fillCN(*chosen, conf, wHow, rescueShift)
+				fillCN(*chosen, conf, wHow)
 				status = "matched"
-				if incompatBest != nil && incompatBest.dist <= postsConfig.Match.MediumDistance {
+				if incompatBest != nil && incompatBest.dist <= thresholds.Medium {
 					notes = append(notes, fmt.Sprintf(
 						"note: header-incompatible candidate %s (%s) at distance %.3f was passed over",
 						incompatBest.p.ID, incompatBest.p.HeaderSeries, incompatBest.dist))
@@ -510,17 +474,14 @@ func cnMatch(db *sql.DB) error {
 						margin = &m
 					}
 					switch {
-					case b.dist <= postsConfig.Match.HighDistance && (margin == nil || *margin >= postsConfig.Match.RescueMargin):
-						fillCN(b, "high", "extended window (image-verified, series header agrees)", nil)
+					case b.dist <= thresholds.High && (margin == nil || *margin >= thresholds.RescueMargin):
+						fillCN(b, "high", "extended window (image-verified, series header agrees)")
 						fbMatched = true
-					case b.dist <= postsConfig.Match.RescueDistance && (margin == nil || *margin >= postsConfig.Match.RescueMargin):
-						sd := shiftedTo(ref, b.p)
-						if sd <= postsConfig.Match.ShiftedDistance {
-							fillCN(b, "high", "extended window + shifted-grayscale rescue (no time constraint)", &sd)
-							fbMatched = true
-						}
+					case b.dist <= thresholds.Rescue && (margin == nil || *margin >= thresholds.RescueMargin):
+						fillCN(b, "high", "extended window (no time constraint)")
+						fbMatched = true
 					}
-					if !fbMatched && b.dist <= postsConfig.Match.MediumDistance && (margin == nil || *margin < postsConfig.Match.RescueMargin) {
+					if !fbMatched && b.dist <= thresholds.Medium && (margin == nil || *margin < thresholds.RescueMargin) {
 						status = "ambiguous"
 						note := fmt.Sprintf("fallback best %s distance %.3f, margin %v", b.p.ID, b.dist, ptrOrNil(margin))
 						notes = append(notes, note)
@@ -575,9 +536,9 @@ func cnMatch(db *sql.DB) error {
 	return nil
 }
 
-func ptrOrNil(f *float64) any {
-	if f == nil {
+func ptrOrNil(value *float64) any {
+	if value == nil {
 		return nil
 	}
-	return *f
+	return *value
 }

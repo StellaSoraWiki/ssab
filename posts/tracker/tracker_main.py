@@ -14,11 +14,10 @@ import time
 from collections import Counter
 
 from posts.odyssey.step3_match import post_body as odyssey_body
+from posts.smp.post_records import post_body as smp_body
 from shared import bilibili as bili
-from shared.config import load_flags
-from shared.legacy_matcher import post_body as smp_body
-from shared.matching import distance, shifted_gray_distance
-from shared.media import curl_cached, frame_signature, image_sig, signature
+from shared.config import ROOT, load_flags
+from shared.media import curl_cached, frame_path
 from shared.pacchi import (
     ACCOUNTS,
     PACCHI,
@@ -31,6 +30,7 @@ from shared.pacchi import (
     post_url,
     search_url,
 )
+from shared.sigmatch import score_candidates
 from shared.storage import (
     load_json,
     load_records,
@@ -47,6 +47,10 @@ _FLAGS = load_flags("posts")
 _MATCH = _FLAGS["match"]
 _SWITCHES = _FLAGS["switches"]
 _BILIBILI = load_flags("bilibili-scrape")
+_WHASH = load_flags("sigmatch")
+_SIGMATCH_BINARY = os.getenv("SSAB_SIGMATCH_BINARY") or (
+    ROOT / "tools" / "sigmatch" / "sigmatch"
+)
 
 DRY = "--dry-run" in sys.argv or not _SWITCHES["wiki_writes"]
 WORK = "."
@@ -568,10 +572,35 @@ def _img_path(url):
     return curl_cached(url, "img_" + url.split("/")[-1].split("?")[0])
 
 
-def score_vs_en(post, en_sig, en_img_path, is_video, en_frame_sig, en_video_path):
-    """(distance, image_index or video_url) of a candidate against the
-    EN post's primary image / video frame; (None, None) if unusable.
-    Score a candidate against the reference media."""
+def _is_gif(path):
+    with open(path, "rb") as stream:
+        return stream.read(6) in (b"GIF87a", b"GIF89a")
+
+
+def _score_paths(reference, paths):
+    """Score media paths with the configured perceptual hash worker."""
+    candidates = [{"id": str(index), "path": path} for index, path in enumerate(paths)]
+    return score_candidates(
+        _SIGMATCH_BINARY,
+        _WHASH["hash_size"],
+        reference,
+        candidates,
+    )
+
+
+def _score_thresholds(is_gif):
+    settings = _WHASH["match"]
+    if not is_gif:
+        return settings
+    return {
+        key.removeprefix("gif_"): value
+        for key, value in settings.items()
+        if key.startswith("gif_")
+    }
+
+
+def score_vs_en(post, reference_path, is_video):
+    """Return the best distance, media selector, and whether the pair uses GIF."""
     if is_video:
         if not post.get("videos"):
             ep = fetch_post_direct(post["account"], post["id"])
@@ -580,39 +609,44 @@ def score_vs_en(post, en_sig, en_img_path, is_video, en_frame_sig, en_video_path
                 post["images"] = ep["images"]
                 post["text"] = ep["text"]
         if not post.get("videos"):
-            return None, None
+            return None, None, False
         vp = curl_cached(
             post["videos"][0], "vid_" + post["videos"][0].split("/")[-1].split("?")[0]
         )
         return (
-            distance(en_frame_sig, frame_signature(vp, "cand_" + post["id"])),
+            _score_paths(
+                reference_path,
+                [frame_path(vp, "cand_" + post["id"])],
+            )[0]["distance"],
             post["videos"][0],
+            False,
         )
     if not post.get("images"):
-        return None, None
-    dists = [distance(en_sig, image_sig(u)) for u in post["images"]]
-    bi = min(range(len(dists)), key=lambda i: dists[i])
-    return dists[bi], bi
+        return None, None, False
+    paths = [_img_path(url) for url in post["images"]]
+    scores = _score_paths(reference_path, paths)
+    bi = min(range(len(scores)), key=lambda i: scores[i]["distance"])
+    return scores[bi]["distance"], bi, _is_gif(reference_path) or _is_gif(paths[bi])
 
 
-def match_counterpart(
-    en_post, lang, pool_list, is_video, en_sig, en_img_path, en_frame_sig
-):
-    """Backdate acceptance rules: best <= 20 with margin >= 3 -> high;
-    <= 30 -> medium; > 30 falls to the simultaneity rescue (<= 3 h,
-    best <= 45, margin >= 8, shifted-grayscale <= 38) -> high; else
-    unmatched. Returns (entry_dict, consumed_post_id_or_None)."""
+def match_counterpart(en_post, lang, pool_list, is_video, reference_path):
+    """Apply the configured perceptual-hash rules to counterpart candidates.
+
+    Simultaneity and score margins gate rescue matches. Returns the entry and
+    consumed post ID, if any.
+    """
     cands = []
     for p in pool_list:
         if abs(p["timestamp_ms"] - en_post["timestamp_ms"]) > WINDOW_MS:
             continue
-        d, extra = score_vs_en(p, en_sig, en_img_path, is_video, en_frame_sig, None)
+        d, extra, is_gif = score_vs_en(p, reference_path, is_video)
         if d is not None:
             cands.append(
                 {
                     "post": p,
                     "distance": d,
                     "extra": extra,
+                    "is_gif": is_gif,
                     "delta_s": round(
                         (p["timestamp_ms"] - en_post["timestamp_ms"]) / 1000
                     ),
@@ -635,26 +669,16 @@ def match_counterpart(
     best = cands[0]
     second = cands[1]["distance"] if len(cands) > 1 else None
     margin = (second - best["distance"]) if second is not None else None
-    chosen, conf, how, rescue_sd = None, None, None, None
-    if best["distance"] > _MATCH["medium_distance"]:
+    chosen, conf, how = None, None, None
+    thresholds = _score_thresholds(best["is_gif"])
+    if best["distance"] > thresholds["medium"]:
         if (
             not is_video
-            and en_img_path is not None
-            and abs(best["delta_s"]) <= _MATCH["rescue_seconds"]
-            and best["distance"] <= _MATCH["rescue_distance"]
-            and (second is None or second >= best["distance"] + _MATCH["rescue_margin"])
+            and abs(best["delta_s"]) <= _WHASH["match"]["rescue_seconds"]
+            and best["distance"] <= thresholds["rescue"]
+            and (second is None or second >= best["distance"] + thresholds["rescue_margin"])
         ):
-            sd = min(
-                shifted_gray_distance(en_img_path, _img_path(u))
-                for u in best["post"]["images"]
-            )
-            if sd <= _MATCH["shifted_distance"]:
-                chosen, conf, how = (
-                    best["post"],
-                    "high",
-                    "simultaneity rescue " "(geometry-tolerant image check)",
-                )
-                rescue_sd = sd
+            chosen, conf, how = best["post"], "high", "simultaneity rescue"
         if chosen is None:
             return (
                 {
@@ -663,14 +687,14 @@ def match_counterpart(
                     "candidates": cand_recs,
                     "detail": f"best {lang} candidate "
                     f"{best['post']['id']} distance "
-                    f"{best['distance']} (> {_MATCH['medium_distance']})",
+                    f"{best['distance']} (> {thresholds['medium']})",
                 },
                 None,
             )
     elif (
         margin is not None
-        and margin < _MATCH["margin"]
-        and best["distance"] > _MATCH["high_distance"]
+        and margin < thresholds["margin"]
+        and best["distance"] > thresholds["high"]
     ):
         return (
             {
@@ -683,8 +707,8 @@ def match_counterpart(
             },
             None,
         )
-    elif best["distance"] <= _MATCH["high_distance"] and (
-        margin is None or margin >= _MATCH["margin"]
+    elif best["distance"] <= thresholds["high"] and (
+        margin is None or margin >= thresholds["margin"]
     ):
         chosen, conf, how = best["post"], "high", "pool match"
     else:
@@ -702,8 +726,6 @@ def match_counterpart(
         "candidates": cand_recs,
         "distance": best["distance"],
     }
-    if rescue_sd is not None:
-        entry["shifted_distance"] = rescue_sd
     if is_video:
         entry["video_url"] = best["extra"]
     else:
@@ -1186,21 +1208,18 @@ def main():
         if not en_post["images"] and not en_post["videos"]:
             exception("no_media", f"{tag}: post has no image or video")
             continue
-        # reference signatures from the EN post itself
-        en_sig = en_img_path = en_frame_sig = None
         if is_video:
             vp = curl_cached(
                 en_post["videos"][0],
                 "vid_" + en_post["videos"][0].split("/")[-1].split("?")[0],
             )
-            en_frame_sig = frame_signature(vp, "anchor_" + en_post["id"])
+            reference_path = frame_path(vp, "anchor_" + en_post["id"])
         else:
-            en_img_path = _img_path(en_post["images"][0])
-            en_sig = signature(en_img_path)
+            reference_path = _img_path(en_post["images"][0])
         matched = {}
         for lang in COUNTERPART_LANGS:
             entry, used = match_counterpart(
-                en_post, lang, pool[lang], is_video, en_sig, en_img_path, en_frame_sig
+                en_post, lang, pool[lang], is_video, reference_path
             )
             matched[lang] = entry
             if used:
@@ -1471,23 +1490,22 @@ def main():
             if rec["matched"][lang].get("post_id"):
                 done_matched_ids.add(rec["matched"][lang]["post_id"])
     late_done_ids = set()
-    en_sig_cache = {}
+    en_path_cache = {}
 
     def en_ref(en_id):
-        if en_id not in en_sig_cache:
+        if en_id not in en_path_cache:
             rec = en_records[en_id]
             if rec["is_video"] and rec.get("video_url"):
                 vp = curl_cached(
                     rec["video_url"],
                     "vid_" + rec["video_url"].split("/")[-1].split("?")[0],
                 )
-                en_sig_cache[en_id] = (None, None, frame_signature(vp, "late_" + en_id))
-            elif rec.get("image_url"):
-                path = _img_path(rec["image_url"])
-                en_sig_cache[en_id] = (signature(path), path, None)
+                en_path_cache[en_id] = frame_path(vp, "late_" + en_id)
+            elif not rec["is_video"] and rec.get("image_url"):
+                en_path_cache[en_id] = _img_path(rec["image_url"])
             else:
-                en_sig_cache[en_id] = (None, None, None)
-        return en_sig_cache[en_id]
+                en_path_cache[en_id] = None
+        return en_path_cache[en_id]
 
     leftover_ids = []
     for lang in COUNTERPART_LANGS:
@@ -1516,16 +1534,16 @@ def main():
                     "Nova Doodles",
                 ):
                     continue
-                en_sig, en_path, en_frame = en_ref(en_id)
-                if en_sig is None and en_frame is None:
+                en_path = en_ref(en_id)
+                if en_path is None:
                     continue
-                d, extra = score_vs_en(
-                    p, en_sig, en_path, rec["is_video"], en_frame, None
+                d, extra, is_gif = score_vs_en(
+                    p, en_path, rec["is_video"]
                 )
                 if d is not None and (best is None or d < best[0]):
-                    best = (d, en_id, extra)
-            if best and best[0] <= _MATCH["medium_distance"]:
-                d, en_id, extra = best
+                    best = (d, en_id, extra, is_gif)
+            if best and best[0] <= _score_thresholds(best[3])["medium"]:
+                d, en_id, extra, _ = best
                 rec = en_records[en_id]
                 target = target_of_row.get(rec["row_id"])
                 if not target:

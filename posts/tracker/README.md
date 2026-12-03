@@ -12,14 +12,24 @@ backfilled separately:
   Bilibili route covers image posts; video posts are not covered (see
   `BILIBILI_CN.md`).
 
-New posts are matched by image signature, uploaded in their source-native
-format, and added to the appropriate wiki pages. Unmatched posts are
-reported for review rather than filed automatically.
+The tracker narrows candidates by language and post time, then calls
+`sigmatch score` to compare wavelet hashes (wHash). It uses Hamming distance
+for still images and video frames, and mean Hamming distance across eight
+aligned frames for GIFs. The tracker uses the scores with its existing
+series, time, and match-margin rules.
 
-Run the tracker from the repository root.
+The tracker uploads matched posts in their source format and adds them to
+the appropriate wiki pages. It reports unmatched posts for review.
+
+Build the Go scorer and run the tracker from the repository root.
 
 ```sh
+(cd tools/sigmatch && go build -o sigmatch .)
 uv run -m posts.tracker.tracker_main
 ```
 
-The tracker saves its state and report in `data/ssab.db`.
+The container build includes the scorer. Set `SSAB_SIGMATCH_BINARY` to use a
+different binary. The score thresholds are in `flags/sigmatch.yaml`.
+The tracker saves its state and
+report in `data/ssab.db`. A run with `--dry-run` skips wiki writes and can
+refresh local post pools and the tracker report.

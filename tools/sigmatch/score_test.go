@@ -92,10 +92,10 @@ func TestCmdScoreRequestContract(t *testing.T) {
 }
 
 func TestWhashPairDistanceUsesAlignedFrames(t *testing.T) {
-	a := &whashImageRow{HashSize: 8, Hash: make(Whash, 8), FrameHashes: []Whash{
+	a := &imageRow{HashSize: 8, Hash: make(Whash, 8), FrameHashes: []Whash{
 		make(Whash, 8), make(Whash, 8),
 	}}
-	b := &whashImageRow{HashSize: 8, Hash: make(Whash, 8), FrameHashes: []Whash{
+	b := &imageRow{HashSize: 8, Hash: make(Whash, 8), FrameHashes: []Whash{
 		make(Whash, 8), make(Whash, 8),
 	}}
 	b.FrameHashes[0][0] = 0xff

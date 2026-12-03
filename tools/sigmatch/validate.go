@@ -1,10 +1,6 @@
 package main
 
-// Validation gate: reproduce the Python matcher's recorded verdicts
-// in ssab.db
-// from the signatures in this store. The Python matcher is not run.
-// For every recorded pair the Go engine must return the same
-// accept/reject call; distances are compared for numeric drift
+// Compare wHash acceptance with the recorded verdicts in ssab.db
 
 import (
 	"database/sql"
@@ -54,8 +50,6 @@ type valReport struct {
 	PairsChecked  int            `json:"pairs_checked"`
 	Agreements    int            `json:"agreements"`
 	Skipped       int            `json:"skipped"`
-	DriftMean     float64        `json:"drift_mean_abs"`
-	DriftMax      float64        `json:"drift_max_abs"`
 	Disagreements []disagreement `json:"disagreements"`
 }
 
@@ -83,8 +77,6 @@ func postRow(db *sql.DB, postID string, idx int) *imageRow {
 
 func runValidate(db *sql.DB) (*valReport, error) {
 	rep := &valReport{}
-	var driftSum float64
-	var driftN int
 	check := func(file string, row mRow, lang string, e *mEntry, wiki *imageRow, enTS *int64) {
 		if e == nil {
 			return
@@ -102,53 +94,20 @@ func runValidate(db *sql.DB) (*valReport, error) {
 			}
 			rep.PairsChecked++
 			d := frameDistance(wiki, pr)
-			drift := math.Abs(d - *e.Distance)
-			driftSum += drift
-			driftN++
-			if drift > rep.DriftMax {
-				rep.DriftMax = drift
-			}
+			thresholds := candidateThresholds(wiki.Kind)
 			accept := false
 			how := e.How
 			if strings.Contains(how, "rescue") {
-				sd := shiftedGrayDistance(wiki.Gray64, pr.Gray64)
-				accept = d <= postsConfig.Match.RescueDistance && sd <= postsConfig.Match.ShiftedDistance
-				if e.Shifted != nil && math.Abs(sd-*e.Shifted) > matcherConfig.ShiftedValidationDrift {
-					rep.Disagreements = append(rep.Disagreements, disagreement{
-						File: file, Row: row.RowID, Lang: lang, Kind: "shifted-drift",
-						Recorded: fmt.Sprintf("shifted %.2f", *e.Shifted),
-						Go:       fmt.Sprintf("shifted %.2f", sd),
-						RecDist:  e.Distance, GoDist: &d})
-					return
-				}
+				accept = d <= thresholds.Rescue
 			} else if lang == "en" {
-				// EN anchor rule: exception boundary is distance 10
-				accept = (d <= postsConfig.Match.IdenticalDistance) == (*e.Distance <= postsConfig.Match.IdenticalDistance)
-				if !accept {
-					rep.Disagreements = append(rep.Disagreements, disagreement{
-						File: file, Row: row.RowID, Lang: lang, Kind: "en-boundary",
-						Recorded: fmt.Sprintf("distance %.3f", *e.Distance),
-						Go:       fmt.Sprintf("distance %.3f", d),
-						RecDist:  e.Distance, GoDist: &d})
-					return
-				}
-				rep.Agreements++
-				return
+				accept = d <= thresholds.High
 			} else {
-				accept = d <= postsConfig.Match.MediumDistance
+				accept = d <= thresholds.Medium
 			}
 			if !accept {
 				rep.Disagreements = append(rep.Disagreements, disagreement{
 					File: file, Row: row.RowID, Lang: lang, Kind: "accept-flip",
 					Recorded: fmt.Sprintf("accepted (%s) distance %.3f", how, *e.Distance),
-					Go:       fmt.Sprintf("distance %.3f", d),
-					RecDist:  e.Distance, GoDist: &d})
-				return
-			}
-			if drift > matcherConfig.ValidationDrift {
-				rep.Disagreements = append(rep.Disagreements, disagreement{
-					File: file, Row: row.RowID, Lang: lang, Kind: "distance-drift",
-					Recorded: fmt.Sprintf("distance %.3f", *e.Distance),
 					Go:       fmt.Sprintf("distance %.3f", d),
 					RecDist:  e.Distance, GoDist: &d})
 				return
@@ -160,30 +119,22 @@ func runValidate(db *sql.DB) (*valReport, error) {
 		if e.PostID == nil && e.Confidence == "rejected" && len(e.Candidates) > 0 {
 			c0 := e.Candidates[0]
 			pr := postRow(db, c0.PostID, 0)
-			// recorded candidate distance refers to its best image; find
-			// the min over the candidate post's stored images instead
 			if wiki == nil || pr == nil {
 				rep.Skipped++
 				return
 			}
 			rep.PairsChecked++
-			d := bestDistanceToPost(db, wiki, c0.PostID)
-			var margin float64 = -1
-			if len(e.Candidates) > 1 {
-				margin = e.Candidates[1].Distance - c0.Distance
+			cands, err := rankCandidates(db, wiki, pr.Corpus, enTS, postsConfig.Match.WindowHours, []string{"image", "gif"})
+			if err != nil {
+				rep.Skipped++
+				return
 			}
-			rescuable := false
-			if c0.DeltaSeconds != nil && abs64(*c0.DeltaSeconds) <= postsConfig.Match.RescueSeconds && d <= postsConfig.Match.RescueDistance &&
-				(margin < 0 || margin >= postsConfig.Match.RescueMargin) {
-				sd := shiftedGrayDistance(wiki.Gray64, pr.Gray64)
-				rescuable = sd <= postsConfig.Match.ShiftedDistance
-			}
-			if d <= postsConfig.Match.MediumDistance || rescuable {
+			v := judge(wiki, cands)
+			if v.Confidence != "rejected" {
 				rep.Disagreements = append(rep.Disagreements, disagreement{
 					File: file, Row: row.RowID, Lang: lang, Kind: "reject-flip",
-					Recorded: fmt.Sprintf("rejected, best %s distance %.3f", c0.PostID, c0.Distance),
-					Go:       fmt.Sprintf("distance %.3f rescuable=%v", d, rescuable),
-					RecDist:  &c0.Distance, GoDist: &d})
+					Recorded: fmt.Sprintf("rejected, best %s", c0.PostID),
+					Go:       v.Confidence, GoDist: &v.Best})
 				return
 			}
 			rep.Agreements++
@@ -202,7 +153,7 @@ func runValidate(db *sql.DB) (*valReport, error) {
 				rep.Agreements++
 				return
 			}
-			if cands[0].Distance <= postsConfig.Match.MediumDistance {
+			if judge(wiki, cands).Confidence != "rejected" {
 				d := cands[0].Distance
 				rep.Disagreements = append(rep.Disagreements, disagreement{
 					File: file, Row: row.RowID, Lang: lang, Kind: "missing-flip",
@@ -238,9 +189,6 @@ func runValidate(db *sql.DB) (*valReport, error) {
 				check(fname, row, "cn", row.CN, wiki, enTS)
 			}
 		}
-	}
-	if driftN > 0 {
-		rep.DriftMean = driftSum / float64(driftN)
 	}
 	return rep, nil
 }

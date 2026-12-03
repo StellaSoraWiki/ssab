@@ -73,23 +73,43 @@ JSON. Flags and edit summaries remain YAML.
 
 ## Matcher signatures in `signatures.db`
 
-Go owns this SQLite database in WAL mode. `sigmatch ingest` inserts image
-signatures. `match`, `validate`, `cnmatch`, and `stats` query the store.
-`SSAB_SIGNATURE_DB` overrides the path.
+Go owns this SQLite database in WAL mode. `sigmatch ingest` writes wavelet
+hashes (wHash). `match`, `validate`, `cnmatch`, and `stats` query the store.
+Set `SSAB_SIGNATURE_DB` to use another path.
 
-The `images` table uses an integer primary key `id` and a unique key on
+Schema version 2 records the version and hash algorithm in
+`store_metadata`. The `whash_images` table uses an integer primary key
+`id` and a unique key on
 `(corpus, post_id, image_index, kind)`. The kinds are `image`, `gif`, and
 `video`. `post_id` contains a post ID or a filename, and `image_index`
 uses zero-based indexing. `ts_ms` is the optional Unix timestamp in
 milliseconds. `source` holds a URL or local path. `width` and `height`
-record the dimensions of the signature input. `lum` is the truncated mean
-of the `gray64` bytes.
+record the input dimensions. `hash_size` gives the side length of the square
+hash grid. The default is 16, which produces a 256-bit hash.
 
 | BLOB column | Format |
 | --- | --- |
-| `sig` | 12,288 bytes of interleaved RGB for a 64 × 64 image, or the first sample of a GIF. A video contributes one extracted frame. |
-| `gray64` | 4,096 grayscale bytes for shifted comparison. |
-| `gray8` | 64 block-averaged grayscale bytes for candidate filtering. |
-| `framesig` | GIF-only concatenated RGB samples in frame order, 12,288 bytes per sample and eight samples by default. Samples use composited, premultiplied pixels. |
+| `hash` | Packed bits in row-major order with the most significant bit first. A video contributes one extracted frame. A GIF stores its first sample here. |
+| `frame_hashes` | For GIFs, eight packed hashes of composited samples in frame order. |
 
-Indexes cover `(corpus, ts_ms)`, `post_id`, and `lum`.
+Indexes cover `(corpus, ts_ms)` and `post_id`. The matcher compares the
+candidate hashes by Hamming distance and averages aligned samples for GIFs.
+The hash follows the Haar wHash reference with two deviations. It upscales
+images smaller than the hash grid and snaps coefficients with absolute
+value below `1e-12` to zero before thresholding.
+
+Build a replacement database from the original media. Run from the
+repository root after making the sticker tree and media caches available
+to the ingest process.
+
+```sh
+(cd tools/sigmatch && go build -o sigmatch .)
+export SSAB_SIGNATURE_DB="$PWD/data/signatures-whash.db"
+tools/sigmatch/sigmatch ingest
+tools/sigmatch/sigmatch stats
+```
+
+Check the rebuilt store against the input corpus before switching the
+configured path. Keep the previous database until the first successful
+tracker run on wHash. The rebuild reads post and wiki records from
+`ssab.db`.

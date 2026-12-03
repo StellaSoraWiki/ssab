@@ -19,9 +19,9 @@ import csv, os, subprocess, sys
 
 from PIL import Image, ImageDraw, ImageFont
 
+from posts.smp.post_records import build_pool
 from shared.media import curl_cached
 from shared.storage import load_json
-from shared.legacy_matcher import build_pool  # noqa: E402
 
 OUT = "./visuals"
 os.makedirs(OUT, exist_ok=True)

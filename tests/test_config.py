@@ -270,7 +270,6 @@ with (patch.object(tracker, 'hunt_incremental', return_value=([], 0)) as hunt,
       patch.object(tracker, 'live_wikitext', return_value=None),
       patch.object(tracker, 'classify_post', return_value='Stella Odyssey'),
       patch.object(tracker, '_img_path', return_value='test.png'),
-      patch.object(tracker, 'signature'),
       patch.object(tracker, 'extract_title', return_value=(None, None)) as title,
       patch.object(tracker, 'match_counterpart') as match):
     assert tracker.main() == 0

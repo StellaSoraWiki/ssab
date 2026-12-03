@@ -1,8 +1,8 @@
 # sigmatch — Go perceptual-hash matcher
 
-The Go command stores image signatures in SQLite and provides matching,
-validation, and calibration commands. Python orchestrates tracker runs
-and wiki operations.
+The Go command scores media with wavelet hashes (wHash) and stores hashes
+in SQLite for offline matching. Python calls the scorer during tracker runs
+and manages wiki operations.
 
 ## Toolchain
 
@@ -14,13 +14,10 @@ Dependencies: github.com/mattn/go-sqlite3 (cgo), golang.org/x/image.
 
 ## Store
 
-`data/signatures.db` (SQLite, WAL).
-Per image: 64×64 RGB signature blob, 64×64 grayscale blob, an 8×8
-grayscale block-average stored for narrowing, mean-luminance index
-column, and metadata (corpus, post/file id, image index, kind,
-timestamp, source URL/path, dimensions). Indexes on (corpus, ts_ms),
-(post_id), (lum). Narrowing = SQL prefilter on corpus + time window,
-then a gray8 pass over survivors, then exact distance math in Go.
+The store is a SQLite database in WAL mode. Matching narrows candidates
+by corpus and time window, then scans the hashes for exact Hamming
+distances. See the [signature database schema](../../data/README.md#matcher-signatures-in-signaturesdb)
+for the stored format and rebuild procedure.
 
 Corpora: X-EN / X-JP / X-KR (post pools in `ssab.db`), ODY-EN/JP/KR,
 CN (Bilibili pool), wiki (page preview files), and sticker inventory
@@ -34,7 +31,13 @@ files.
     sigmatch validate     # reproduce the recorded Python verdicts
     sigmatch cnmatch      # full CN match -> ssab.db (gated on validate)
     sigmatch stats
+    sigmatch score --hash-size N < input.json
     sigmatch calibrate --media-dir DIR [--manifest FILE] [--report FILE]
+
+`score` reads one JSON object with a local `reference` path and an ordered
+`candidates` array of `id` and `path` objects. It returns the hash size and
+one `id` and `distance` object per candidate in the same order. The caller
+applies the match rules.
 
 `calibrate` runs offline. It reads the preserved
 verdicts from `ssab.db`, the sticker inventory from `data/`, and media only

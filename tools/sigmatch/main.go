@@ -1,11 +1,7 @@
 package main
 
-// sigmatch — Go perceptual-hash matcher for the Stella Sora posts and
-// stickers pipelines. One SQLite store (data/signatures.db) of 64x64
-// RGB signatures for every image in the post pools (EN/JP/KR/CN),
-// GIFs (8-frame premultiplied-RGBA sampling) and the sticker sets.
-// Acceptance rules are ported 1:1 from the retired Python matcher;
-// see sig.go and match.go for the exact rules and sources
+// sigmatch stores and compares wavelet hashes for images, animations, and
+// extracted video frames
 
 import (
 	"database/sql"
@@ -13,7 +9,6 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"strings"
 	"time"
 )
 
@@ -145,6 +140,9 @@ func cmdIngest(args []string) error {
 	added, skipped, failed := runIngest(db, jobs, *workers)
 	fmt.Printf("ingest: added %d, already present %d, failed %d, in %s\n",
 		added, skipped, failed, time.Since(start).Round(time.Second))
+	if failed > 0 {
+		return fmt.Errorf("ingest failed for %d of %d images; rebuild is incomplete", failed, len(jobs))
+	}
 	return cmdStats()
 }
 
@@ -158,6 +156,16 @@ func cmdMatch(args []string) error {
 	windowH := fs.Float64("window-h", postsConfig.Match.WindowHours, "window half-width in hours")
 	limit := fs.Int("limit", matcherConfig.ResultLimit, "candidates to return")
 	fs.Parse(args)
+	if *limit < 0 {
+		return fmt.Errorf("--limit must be nonnegative")
+	}
+	// An explicit timestamp of zero is valid
+	var aroundMs *int64
+	fs.Visit(func(f *flag.Flag) {
+		if f.Name == "around" {
+			aroundMs = around
+		}
+	})
 	db, err := openStore()
 	if err != nil {
 		return err
@@ -170,9 +178,13 @@ func cmdMatch(args []string) error {
 		if err != nil {
 			return err
 		}
-		ref = &imageRow{PostID: *imgPath, Sig: ss.Sig, Gray64: ss.Gray64, Gray8: ss.Gray8, FrameSig: ss.FrameSig}
-		if *around == 0 {
-			return fmt.Errorf("--around TS_MS is required with --image")
+		kind := "image"
+		if ss.IsGIF {
+			kind = "gif"
+		}
+		ref = &imageRow{PostID: *imgPath, Kind: kind, HashSize: ss.HashSize, Hash: ss.Hash, FrameHashes: ss.FrameHashes}
+		if aroundMs == nil && *corpus == "" {
+			return fmt.Errorf("--around TS_MS or --corpus is required with --image")
 		}
 	case *postID != "":
 		ref = byPostImage(db, "", *postID, *index, "image")
@@ -180,15 +192,22 @@ func cmdMatch(args []string) error {
 			ref = byPostImage(db, "", *postID, *index, "gif")
 		}
 		if ref == nil {
+			ref = byPostImage(db, "", *postID, *index, "video")
+		}
+		if ref == nil {
 			return fmt.Errorf("no stored image for post %s index %d", *postID, *index)
 		}
-		if *around == 0 && ref.TSms != nil {
-			*around = *ref.TSms
+		if aroundMs == nil {
+			aroundMs = ref.TSms
 		}
 	default:
 		return fmt.Errorf("one of --image or --post is required")
 	}
-	cands, err := rankCandidates(db, ref, *corpus, around, *windowH, []string{"image", "gif"})
+	kinds := []string{"image", "gif"}
+	if ref.Kind == "video" {
+		kinds = []string{"video"}
+	}
+	cands, err := rankCandidates(db, ref, *corpus, aroundMs, *windowH, kinds)
 	if err != nil {
 		return err
 	}
@@ -218,12 +237,10 @@ func cmdValidate(args []string) error {
 	if err := enc.Encode(rep); err != nil {
 		return err
 	}
-	fmt.Fprintf(os.Stderr, "validation: %d pairs, %d agreements, %d disagreements, %d skipped; drift mean %.3f max %.3f\n",
-		rep.PairsChecked, rep.Agreements, len(rep.Disagreements), rep.Skipped, rep.DriftMean, rep.DriftMax)
+	fmt.Fprintf(os.Stderr, "validation: %d pairs, %d agreements, %d disagreements, %d skipped\n",
+		rep.PairsChecked, rep.Agreements, len(rep.Disagreements), rep.Skipped)
 	if len(rep.Disagreements) > 0 {
 		return fmt.Errorf("validation FAILED: %d disagreements", len(rep.Disagreements))
 	}
 	return nil
 }
-
-var _ = strings.TrimSpace

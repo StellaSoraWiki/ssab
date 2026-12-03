@@ -59,8 +59,8 @@ def image_sig(url):
         return signature(curl_cached(url, name))
 
 
-def frame_signature(video_path, tag):
-    """Signature of a video frame ~1s in (poster frame fallback)."""
+def frame_path(video_path, tag):
+    """Return a cached video frame, falling back to the first frame."""
     CACHE.mkdir(parents=True, exist_ok=True)
     out = CACHE / f"frame_{tag}.png"
     if not os.path.exists(out):
@@ -97,7 +97,12 @@ def frame_signature(video_path, tag):
             )
         if not os.path.exists(out):
             raise RuntimeError(f"ffmpeg frame extract failed for {video_path}")
-    return signature(out)
+    return str(out)
+
+
+def frame_signature(video_path, tag):
+    """Return the legacy signature of a cached video frame."""
+    return signature(frame_path(video_path, tag))
 
 
 def video_duration(path):

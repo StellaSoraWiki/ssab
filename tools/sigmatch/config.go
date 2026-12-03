@@ -19,29 +19,30 @@ var postsConfig struct {
 	FrameOffsetSeconds int               `yaml:"frame_offset_seconds"`
 	CNHeaderSeries     map[string]string `yaml:"cn_header_series"`
 	Match              struct {
-		WindowHours       float64 `yaml:"window_hours"`
-		HighDistance      float64 `yaml:"high_distance"`
-		MediumDistance    float64 `yaml:"medium_distance"`
-		RescueDistance    float64 `yaml:"rescue_distance"`
-		ShiftedDistance   float64 `yaml:"shifted_distance"`
-		Margin            float64 `yaml:"margin"`
-		RescueMargin      float64 `yaml:"rescue_margin"`
-		RescueSeconds     int64   `yaml:"rescue_seconds"`
-		IdenticalDistance float64 `yaml:"identical_distance"`
-		MaximumShift      int     `yaml:"maximum_shift"`
+		WindowHours float64 `yaml:"window_hours"`
 	} `yaml:"match"`
 }
 
 var matcherConfig struct {
-	Switches               map[string]bool
-	IngestAttempts         int `yaml:"ingest_attempts"`
-	Workers                int
-	GIFFrames              int     `yaml:"gif_frames"`
-	ResultLimit            int     `yaml:"result_limit"`
-	PrefilterLimit         int     `yaml:"prefilter_limit"`
-	BusyTimeoutMS          int     `yaml:"busy_timeout_ms"`
-	ValidationDrift        float64 `yaml:"validation_drift"`
-	ShiftedValidationDrift float64 `yaml:"shifted_validation_drift"`
+	Switches       map[string]bool
+	IngestAttempts int `yaml:"ingest_attempts"`
+	Workers        int
+	ResultLimit    int `yaml:"result_limit"`
+	BusyTimeoutMS  int `yaml:"busy_timeout_ms"`
+	HashSize       int `yaml:"hash_size"`
+	Match          struct {
+		High            float64 `yaml:"high"`
+		Medium          float64 `yaml:"medium"`
+		Rescue          float64 `yaml:"rescue"`
+		Margin          float64 `yaml:"margin"`
+		RescueMargin    float64 `yaml:"rescue_margin"`
+		GIFHigh         float64 `yaml:"gif_high"`
+		GIFMedium       float64 `yaml:"gif_medium"`
+		GIFRescue       float64 `yaml:"gif_rescue"`
+		GIFMargin       float64 `yaml:"gif_margin"`
+		GIFRescueMargin float64 `yaml:"gif_rescue_margin"`
+		RescueSeconds   int64   `yaml:"rescue_seconds"`
+	} `yaml:"match"`
 }
 
 func envOr(key, fallback string) string {
@@ -93,11 +94,15 @@ func loadConfig() error {
 			return err
 		}
 	}
+	if matcherConfig.HashSize != 8 && matcherConfig.HashSize != 16 && matcherConfig.HashSize != 32 {
+		return errors.New("hash_size must be 8, 16, or 32")
+	}
 	if matcherConfig.Workers < 1 || matcherConfig.IngestAttempts < 1 ||
-		matcherConfig.ResultLimit < 0 || matcherConfig.PrefilterLimit < 1 ||
-		matcherConfig.GIFFrames < 2 || postsConfig.Match.MaximumShift < 0 ||
-		postsConfig.Match.MaximumShift >= sigSize {
+		matcherConfig.ResultLimit < 0 {
 		return errors.New("invalid sigmatch worker, retry, result, frame, or shift settings")
+	}
+	if err := validateThresholds(); err != nil {
+		return err
 	}
 	return nil
 }
