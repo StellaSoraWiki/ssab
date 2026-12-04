@@ -19,7 +19,9 @@ Summaries come only from edit-summaries.yaml (load_summaries); a missing
 key stops the run. Idempotent: anything already in its target state is
 skipped. Anything whose live state matches neither the expected current
 state nor the target state is skipped and reported, never overwritten.
-Every action is logged to ../pilot-apply.log.
+Every action is logged to ../pilot-apply.log. All wiki writes go
+through the core publisher: this step classifies each item against
+the live wiki and hands the writes to the publisher as plan items.
 
 Usage: python3 step5_apply.py [--dry-run]
 """
@@ -28,10 +30,11 @@ import json, os, sys, time
 
 os.chdir(".")
 from core import wikitext
-from core.wiki import load_summaries, live_text
+from core.contracts import FileUploadItem, MoveItem, PageEditItem
 from core.media import curl_cached
+from core.publisher import Publisher
 from core.storage import load_json
-from core.wiki import login_wiki, wiki_client
+from core.wiki import api_get, load_summaries, live_text
 from core.config import load_flags
 
 WORK = "."
@@ -88,6 +91,21 @@ def log(msg):
     print(line, flush=True)
     _log_fh.write(line + "\n")
     _log_fh.flush()
+
+
+def file_exists(name):
+    """True if the file itself is on the wiki (imageinfo present),
+    regardless of whether its description page has any revision."""
+    r = api_get(
+        {
+            "action": "query",
+            "titles": "File:" + name,
+            "prop": "imageinfo",
+            "iiprop": "size",
+        }
+    )
+    page = r["query"]["pages"][0]
+    return "imageinfo" in page
 
 
 def cat_lines(text):
@@ -158,9 +176,6 @@ def main():
     log("=== step5 apply start (dry-run=%s) ===" % DRY)
     log("ep17 categories used: " + " + ".join(EP17_CATS))
 
-    site = wiki_client().Site()
-    if not DRY:
-        login_wiki(site)
     results = {
         "moves": [],
         "en_edits": [],
@@ -175,58 +190,36 @@ def main():
         results["problems"].append((where, what))
         log("PROBLEM %s: %s" % (where, what))
 
+    publisher = Publisher(
+        summaries,
+        REQUIRED_KEYS,
+        file_exists=file_exists,
+        apply_link_edit=lambda *args: None,
+        page_text=live_text,
+        download=curl_cached,
+        dry_run=DRY,
+        on_exception=problem,
+        log=lambda message: None,
+    )
+
     # ---- 1. moves ------------------------------------------------------
-    for mv in plan["moves"]:
-        src_t, dst_t = "File:" + mv["from"], "File:" + mv["to"]
+    move_items = [
+        MoveItem(from_file=mv["from"], to_file=mv["to"])
+        for mv in plan["moves"]
+    ]
+    move_statuses = publisher.apply_file_moves(move_items)
+    for mv, status in zip(plan["moves"], move_statuses):
         tag = "move %s -> %s" % (mv["from"], mv["to"])
-        src_live = live_text(src_t)
-        dst_live = live_text(dst_t)
-        already_moved = (
-            dst_live is not None
-            and src_live is not None
-            and src_live.startswith("#REDIRECT")
-            and ("[[" + dst_t + "]]") in src_live
-        )
-        if already_moved:
+        if status == "already":
             log(("DRY " if DRY else "SKIP ") + "already-moved " + tag)
             results["moves"].append((tag, "already"))
-            continue
-        if DRY:
-            if src_live is not None and dst_live is None:
-                log("DRY would " + tag)
-                results["moves"].append((tag, "would-move"))
-            else:
-                problem(
-                    tag,
-                    "unexpected state src=%s dst=%s"
-                    % (src_live is not None, dst_live is not None),
-                )
-            continue
-        src = wiki_client().FilePage(site, mv["from"])
-        dst = wiki_client().FilePage(site, mv["to"])
-        try:
-            if src.exists() and not dst.exists():
-                # the API move action needs the full title incl. the
-                # File: prefix, else it targets the main namespace and
-                # fails with 'nonfilenamespace'.
-                src.move(
-                    "File:" + mv["to"],
-                    reason=summaries["file_move_series"],
-                    noredirect=False,
-                )
-                log("DONE " + tag)
-                results["moves"].append((tag, "moved"))
-            elif not src.exists() and dst.exists():
-                log("SKIP already-moved " + tag)
-                results["moves"].append((tag, "already"))
-            else:
-                problem(
-                    tag,
-                    "unexpected state src.exists=%s dst.exists=%s"
-                    % (src.exists(), dst.exists()),
-                )
-        except Exception as ex:
-            problem(tag, "move failed: %r" % (ex,))
+        elif status == "would-move":
+            log("DRY would " + tag)
+            results["moves"].append((tag, "would-move"))
+        elif status == "moved":
+            log("DONE " + tag)
+            results["moves"].append((tag, "moved"))
+        # A "problem" status was already reported by the publisher
 
     # ---- 2. EN file edits ----------------------------------------------
     move_src = {mv["to"]: mv["from"] for mv in plan["moves"]}
@@ -260,14 +253,17 @@ def main():
             log("DRY would %s %s" % (action, tag))
             results["en_edits"].append((tag, "would-" + action))
             continue
-        try:
-            page = wiki_client().FilePage(site, e["file"])
-            page.text = e["final"]
-            page.save(summary=summaries[key])
+        item = PageEditItem(
+            title=title,
+            text=e["final"],
+            base_text=live,
+            summary_key=key,
+            tag=tag,
+        )
+        (ok,) = publisher.apply_page_edits([item])
+        if ok:
             log("DONE %s %s" % (action, tag))
             results["en_edits"].append((tag, action))
-        except Exception as ex:
-            problem(tag, "edit failed: %r" % (ex,))
 
     # ---- 3. standardize the 4 pre-existing JP/KR files ------------------
     for name, u in upload_finals.items():
@@ -300,14 +296,17 @@ def main():
             log("DRY would %s %s" % (action, tag))
             results["standardized"].append((tag, "would-" + action))
             continue
-        try:
-            page = wiki_client().FilePage(site, name)
-            page.text = u["final"]
-            page.save(summary=summaries["post_add_template_and_source"])
+        item = PageEditItem(
+            title=title,
+            text=u["final"],
+            base_text=live,
+            summary_key="post_add_template_and_source",
+            tag=tag,
+        )
+        (ok,) = publisher.apply_page_edits([item])
+        if ok:
             log("DONE %s %s" % (action, tag))
             results["standardized"].append((tag, action))
-        except Exception as ex:
-            problem(tag, "edit failed: %r" % (ex,))
 
     # ---- 4. JP/KR uploads ------------------------------------------------
     for name, u in upload_finals.items():
@@ -326,14 +325,17 @@ def main():
                 log("DRY would update file page " + tag)
                 results["uploads"].append((tag, "would-fixed-up"))
                 continue
-            try:
-                page = wiki_client().FilePage(site, name)
-                page.text = u["final"]
-                page.save(summary=summaries["post_add_template_and_source"])
+            item = PageEditItem(
+                title="File:" + name,
+                text=u["final"],
+                base_text=live,
+                summary_key="post_add_template_and_source",
+                tag=tag,
+            )
+            (ok,) = publisher.apply_page_edits([item])
+            if ok:
                 log("DONE fixed-up " + tag)
                 results["uploads"].append((tag, "fixed-up"))
-            except Exception as ex:
-                problem(tag, "fix-up edit failed: %r" % (ex,))
             continue
         if live is not None:
             problem(
@@ -345,26 +347,25 @@ def main():
             log("DRY would " + tag + " <- " + u["source_image"])
             results["uploads"].append((tag, "would-upload"))
             continue
-        try:
-            path = curl_cached(u["source_image"], name)
-            assert os.path.getsize(path) > 0, "empty download"
-            page = wiki_client().FilePage(site, name)
-            page.upload(
-                path,
-                comment=summaries["post_upload"],
-                text=u["final"],
-                ignore_warnings=True,
-            )
+        item = FileUploadItem(
+            file=name,
+            source_url=u["source_image"],
+            text=u["final"],
+        )
+        status = publisher.apply_file_uploads([item])[name]
+        if status == "uploaded":
             log("DONE " + tag)
             results["uploads"].append((tag, "uploaded"))
-        except Exception as ex:
-            problem(tag, "upload failed: %r" % (ex,))
+        elif status == "already":
+            log("SKIP already-done " + tag)
+            results["uploads"].append((tag, "already"))
+        elif status == "standardized":
+            log("DONE " + tag)
+            results["uploads"].append((tag, "uploaded"))
+        # A "problem" status was already reported by the publisher
 
     # ---- 5. Stella Odyssey page edits ------------------------------------
     fills = {f["episode"]: f for f in plan["page_link_fills"]}
-
-    def page_lines():
-        return live_text("Stella Odyssey").split("\n")
 
     def find_preview(lines, preview):
         hits = [i for i, ln in enumerate(lines) if ("[[File:" + preview) in ln]
@@ -375,7 +376,8 @@ def main():
         preview = row["preview_file"]
         en_url = row["links"]["EN"]
         tag = "link-fill ep%s" % ep
-        lines = page_lines()
+        text = live_text("Stella Odyssey")
+        lines = text.split("\n")
         hits = find_preview(lines, preview)
         if len(hits) != 1:
             problem(tag, "preview line found %d times" % len(hits))
@@ -407,26 +409,29 @@ def main():
             log("DRY would " + tag)
             results["fills"].append((tag, "would-edit"))
             continue
-        try:
-            page = wiki_client().Page(site, "Stella Odyssey")
-            text = page.text
-            old_block = links_line + "\n" + lines[i]
-            new_block = filled + "\n" + lines[i]
-            if text.count(old_block) != 1:
-                problem(tag, "row block not unique in fresh page text")
-                continue
-            page.text = text.replace(old_block, new_block)
-            page.save(summary=summaries["page_add_links"])
+        old_block = links_line + "\n" + lines[i]
+        new_block = filled + "\n" + lines[i]
+        if text.count(old_block) != 1:
+            problem(tag, "row block not unique in fresh page text")
+            continue
+        item = PageEditItem(
+            title="Stella Odyssey",
+            text=text.replace(old_block, new_block),
+            base_text=text,
+            summary_key="page_add_links",
+            tag=tag,
+        )
+        (ok,) = publisher.apply_page_edits([item])
+        if ok:
             log("DONE " + tag)
             results["fills"].append((tag, "edited"))
-        except Exception as ex:
-            problem(tag, "edit failed: %r" % (ex,))
 
     # ep 16 EN link fix (its own edit, page_fix_link)
     tag = "ep16-link-fix"
     wrong = "https://x.com/StellaSoraEN/status/2106670671246074186"
     right = "https://x.com/StellaSoraEN/status/2114280806634176719"
-    lines = page_lines()
+    text = live_text("Stella Odyssey")
+    lines = text.split("\n")
     hits = find_preview(lines, rows["16"]["preview_file"])
     if len(hits) != 1:
         problem(tag, "preview line found %d times" % len(hits))
@@ -442,39 +447,28 @@ def main():
             log("DRY would " + tag)
             results["fix"].append((tag, "would-edit"))
         else:
-            try:
-                page = wiki_client().Page(site, "Stella Odyssey")
-                text = page.text
-                old_block = links_line + "\n" + lines[i]
-                new_block = links_line.replace(wrong, right) + "\n" + lines[i]
-                if text.count(old_block) != 1:
-                    problem(tag, "row block not unique in fresh page text")
-                else:
-                    page.text = text.replace(old_block, new_block)
-                    page.save(summary=summaries["page_fix_link"])
+            old_block = links_line + "\n" + lines[i]
+            new_block = links_line.replace(wrong, right) + "\n" + lines[i]
+            if text.count(old_block) != 1:
+                problem(tag, "row block not unique in fresh page text")
+            else:
+                item = PageEditItem(
+                    title="Stella Odyssey",
+                    text=text.replace(old_block, new_block),
+                    base_text=text,
+                    summary_key="page_fix_link",
+                    tag=tag,
+                )
+                (ok,) = publisher.apply_page_edits([item])
+                if ok:
                     log("DONE " + tag)
                     results["fix"].append((tag, "edited"))
-            except Exception as ex:
-                problem(tag, "edit failed: %r" % (ex,))
 
     # ---- 6. purge ---------------------------------------------------------
-    if not DRY:
-        titles = (
-            ["Stella Odyssey"]
-            + ["File:" + e["file"] for e in en_finals.values()]
-            + ["File:" + mv["from"] for mv in plan["moves"]]
-            + ["File:" + n for n in upload_finals]
-        )
-        titles = list(dict.fromkeys(titles))
-        try:
-            for j in range(0, len(titles), 50):
-                req = site.simple_request(
-                    action="purge", titles="|".join(titles[j : j + 50])
-                )
-                req.submit()
-            log("purged %d titles (batched)" % len(titles))
-        except Exception as ex:
-            problem("purge", "purge failed: %r" % (ex,))
+    if not DRY and publisher.touched:
+        count = len(dict.fromkeys(publisher.touched))
+        publisher.purge()
+        log("purged %d titles (batched)" % count)
 
     # ---- 7. verify ---------------------------------------------------------
     log("--- verification ---")
