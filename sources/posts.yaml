@@ -1,0 +1,284 @@
+sources:
+  timeline_en:
+    kind: pacchi_timeline
+    enabled: true
+    account: ${X_ACCOUNT_EN}
+    language: EN
+    endpoint: ${PACCHI_BASE}
+    poll_interval_seconds: 3600
+    options:
+      store: timeline
+  timeline_jp:
+    kind: pacchi_timeline
+    enabled: true
+    account: ${X_ACCOUNT_JP}
+    language: JP
+    endpoint: ${PACCHI_BASE}
+    poll_interval_seconds: 3600
+    options:
+      store: timeline
+  timeline_kr:
+    kind: pacchi_timeline
+    enabled: true
+    account: ${X_ACCOUNT_KR}
+    language: KR
+    endpoint: ${PACCHI_BASE}
+    poll_interval_seconds: 3600
+    options:
+      store: timeline
+  odyssey_en:
+    kind: pacchi_search
+    enabled: true
+    account: ${X_ACCOUNT_EN}
+    language: EN
+    endpoint: ${PACCHI_BASE}
+    query: Stella Odyssey
+    poll_interval_seconds: 3600
+    options:
+      store: odyssey
+      queries:
+      - Stella Odyssey
+  odyssey_jp:
+    kind: pacchi_search
+    enabled: true
+    account: ${X_ACCOUNT_JP}
+    language: JP
+    endpoint: ${PACCHI_BASE}
+    query: ステラぱれーど
+    poll_interval_seconds: 3600
+    options:
+      store: odyssey
+      queries:
+      - ステラぱれーど
+  odyssey_kr:
+    kind: pacchi_search
+    enabled: true
+    account: ${X_ACCOUNT_KR}
+    language: KR
+    endpoint: ${PACCHI_BASE}
+    query: 스텔라 퍼레이드
+    poll_interval_seconds: 3600
+    options:
+      store: odyssey
+      queries:
+      - 스텔라 퍼레이드
+  search_nova_manga_en:
+    kind: pacchi_search
+    enabled: true
+    account: ${X_ACCOUNT_EN}
+    language: EN
+    endpoint: ${PACCHI_BASE}
+    query: Nova Manga
+    poll_interval_seconds: 3600
+    options:
+      store: search
+      series: nova_manga
+      queries:
+      - Nova Manga
+  search_nova_manga_jp:
+    kind: pacchi_search
+    enabled: true
+    account: ${X_ACCOUNT_JP}
+    language: JP
+    endpoint: ${PACCHI_BASE}
+    query: 4コマ漫画
+    poll_interval_seconds: 3600
+    options:
+      store: search
+      series: nova_manga
+      queries:
+      - 4コマ漫画
+  search_nova_doodles_en:
+    kind: pacchi_search
+    enabled: true
+    account: ${X_ACCOUNT_EN}
+    language: EN
+    endpoint: ${PACCHI_BASE}
+    query: Nova Doodles
+    poll_interval_seconds: 3600
+    options:
+      store: search
+      series: nova_doodles
+      queries:
+      - Nova Doodles
+  search_nova_doodles_jp:
+    kind: pacchi_search
+    enabled: true
+    account: ${X_ACCOUNT_JP}
+    language: JP
+    endpoint: ${PACCHI_BASE}
+    query: ゆるソラ★
+    poll_interval_seconds: 3600
+    options:
+      store: search
+      series: nova_doodles
+      queries:
+      - ゆるソラ★
+  search_nova_doodles_kr:
+    kind: pacchi_search
+    enabled: true
+    account: ${X_ACCOUNT_KR}
+    language: KR
+    endpoint: ${PACCHI_BASE}
+    query: 노바 낙서장
+    poll_interval_seconds: 3600
+    options:
+      store: search
+      series: nova_doodles
+      queries:
+      - 노바 낙서장
+  search_misti_en:
+    kind: pacchi_search
+    enabled: true
+    account: ${X_ACCOUNT_EN}
+    language: EN
+    endpoint: ${PACCHI_BASE}
+    query: Misti's Investigation Journal
+    poll_interval_seconds: 3600
+    options:
+      store: search
+      series: misti
+      queries:
+      - Misti's Investigation Journal
+  search_misti_jp:
+    kind: pacchi_search
+    enabled: true
+    account: ${X_ACCOUNT_JP}
+    language: JP
+    endpoint: ${PACCHI_BASE}
+    query: ミスティの調査日記
+    poll_interval_seconds: 3600
+    options:
+      store: search
+      series: misti
+      queries:
+      - ミスティの調査日記
+  search_misti_kr:
+    kind: pacchi_search
+    enabled: true
+    account: ${X_ACCOUNT_KR}
+    language: KR
+    endpoint: ${PACCHI_BASE}
+    query: 미스티인 취재 일기
+    poll_interval_seconds: 3600
+    options:
+      store: search
+      series: misti
+      queries:
+      - 미스티인 취재 일기
+      - 미스티의 취재 일기
+      - 미스티 취재 일기
+      - 취재 일기
+  search_trekker_tidbits_en:
+    kind: pacchi_search
+    enabled: true
+    account: ${X_ACCOUNT_EN}
+    language: EN
+    endpoint: ${PACCHI_BASE}
+    query: Trekker Tidbits
+    poll_interval_seconds: 3600
+    options:
+      store: search
+      series: trekker_tidbits
+      queries:
+      - Trekker Tidbits
+  search_trekker_tidbits_jp:
+    kind: pacchi_search
+    enabled: true
+    account: ${X_ACCOUNT_JP}
+    language: JP
+    endpoint: ${PACCHI_BASE}
+    query: 紹介漫画
+    poll_interval_seconds: 3600
+    options:
+      store: search
+      series: trekker_tidbits
+      queries:
+      - 紹介漫画
+  search_trekker_tidbits_kr:
+    kind: pacchi_search
+    enabled: true
+    account: ${X_ACCOUNT_KR}
+    language: KR
+    endpoint: ${PACCHI_BASE}
+    query: 여행가 낙서장
+    poll_interval_seconds: 3600
+    options:
+      store: search
+      series: trekker_tidbits
+      queries:
+      - 여행가 낙서장
+  search_client_observation_en:
+    kind: pacchi_search
+    enabled: true
+    account: ${X_ACCOUNT_EN}
+    language: EN
+    endpoint: ${PACCHI_BASE}
+    query: Client Observation Report
+    poll_interval_seconds: 3600
+    options:
+      store: search
+      series: client_observation
+      queries:
+      - Client Observation Report
+  search_nova_combined_kr_kr:
+    kind: pacchi_search
+    enabled: true
+    account: ${X_ACCOUNT_KR}
+    language: KR
+    endpoint: ${PACCHI_BASE}
+    query: 노바 낙서장
+    poll_interval_seconds: 3600
+    options:
+      store: search
+      series: nova_combined_kr
+      queries:
+      - 노바 낙서장
+  search_stickers_en:
+    kind: pacchi_search
+    enabled: true
+    account: ${X_ACCOUNT_EN}
+    language: EN
+    endpoint: ${PACCHI_BASE}
+    query: Stella Sora Stickers Pack
+    poll_interval_seconds: 3600
+    options:
+      store: search
+      series: stickers
+      queries:
+      - Stella Sora Stickers Pack
+  search_stickers_jp:
+    kind: pacchi_search
+    enabled: true
+    account: ${X_ACCOUNT_JP}
+    language: JP
+    endpoint: ${PACCHI_BASE}
+    query: スタンプ
+    poll_interval_seconds: 3600
+    options:
+      store: search
+      series: stickers
+      queries:
+      - スタンプ
+  search_stickers_kr:
+    kind: pacchi_search
+    enabled: true
+    account: ${X_ACCOUNT_KR}
+    language: KR
+    endpoint: ${PACCHI_BASE}
+    query: 이모티콘
+    poll_interval_seconds: 3600
+    options:
+      store: search
+      series: stickers
+      queries:
+      - 이모티콘
+  cn_bilibili:
+    kind: bilibili_feed
+    enabled: true
+    account: ${BILIBILI_ACCOUNT}
+    language: CN
+    endpoint: https://api.bilibili.com/x/polymer/web-dynamic/v1
+    poll_interval_seconds: 3600
+    options:
+      store: cn

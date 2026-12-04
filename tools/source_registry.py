@@ -36,6 +36,7 @@ _STRING_FIELDS = ("account", "language", "endpoint", "query")
 # Fields a kind must define beyond the base kind and enabled fields
 _KIND_REQUIRED = {
     "pacchi_search": ("account", "language", "endpoint", "query"),
+    "pacchi_timeline": ("account", "language", "endpoint"),
     "bilibili_feed": ("account", "language", "endpoint"),
 }
 
