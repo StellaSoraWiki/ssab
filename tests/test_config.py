@@ -263,9 +263,12 @@ for link, cn_url in (
             path.parent.mkdir(parents=True)
             path.write_text(
                 "languages: [EN]\nswitches:\n  wiki_writes: false\n"
-                "  timeline: false\n  bilibili_poll: false\n",
+                "  timeline: false\n",
                 encoding="utf-8",
             )
+            bilibili_path = Path(directory) / "connectors" / "bilibili-scrape.yaml"
+            bilibili_path.parent.mkdir(parents=True)
+            bilibili_path.write_text("poll_enabled: false\n", encoding="utf-8")
             self.run_python(
                 "-c",
                 """

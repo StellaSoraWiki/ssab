@@ -74,7 +74,6 @@ class TrackerWhashTest(unittest.TestCase):
             **tracker_main._SWITCHES,
             "timeline": True,
             "search": False,
-            "bilibili_poll": False,
         }
         applier = mock.Mock()
         applier.upload.return_value = "dry-run"
@@ -83,6 +82,7 @@ class TrackerWhashTest(unittest.TestCase):
             DRY=True,
             REPORT=copy.deepcopy(tracker_main.REPORT),
             _SWITCHES=switches,
+            _BILIBILI={**tracker_main._BILIBILI, "poll_enabled": False},
             load_summaries=mock.Mock(return_value={}),
             load_pool_files=mock.Mock(return_value=({}, {}, {})),
             fetch_timeline_heads=mock.Mock(return_value={"123"}),

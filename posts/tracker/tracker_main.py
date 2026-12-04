@@ -1101,7 +1101,7 @@ def main():
         new_ids |= fetch_timeline_heads(timelines)
     if _SWITCHES["search"]:
         new_ids |= fetch_searches(search_store, odyssey_store, timelines)
-    cn_new_ids = fetch_cn_incremental() if _SWITCHES["bilibili_poll"] else set()
+    cn_new_ids = fetch_cn_incremental() if _BILIBILI["poll_enabled"] else set()
     REPORT["fetched"] = {
         "new_post_ids": sorted(new_ids),
         "count": len(new_ids),

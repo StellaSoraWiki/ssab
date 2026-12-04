@@ -6,8 +6,6 @@ switches:
   search: true
   # Fetch recent posts from account timelines.
   timeline: true
-  # Fetch recent Chinese posts from Bilibili.
-  bilibili_poll: true
   # Allow post pipelines to update the wiki.
   wiki_writes: true
 # Maximum pages to fetch per incremental search.
@@ -48,8 +46,6 @@ match:
   reported_candidates: 3
   # Minimum lead for the Odyssey high-confidence margin check.
   odyssey_high_margin: 5
-# Number of opening lines to scan for a Chinese series heading.
-cn_header_lines: 3
 # Maximum attempts to fetch an individual Odyssey post.
 odyssey_direct_attempts: 3
 # Maximum characters to scan near a video attachment.
@@ -181,18 +177,6 @@ odyssey_queries:
   JP: ステラぱれーど
   # Search term for the Korean account.
   KR: 스텔라 퍼레이드
-# Mappings from Chinese post headings to series names.
-cn_header_series:
-  # Assign this series to posts headed 旅人涂鸦.
-  旅人涂鸦: Trekker Tidbits
-  # Assign this series to posts headed 诺瓦涂鸦.
-  诺瓦涂鸦: NOVA
-  # Assign this series to posts headed 雾语的调查日记.
-  雾语的调查日记: Misti's Investigation Journal
-  # Assign this series to posts headed 星塔巡游.
-  星塔巡游: Stella Odyssey
-  # Assign this series to posts headed 客户观察报告.
-  客户观察报告: Client Observation Report
 # Mappings from wiki section titles to series names.
 section_series:
   # Use this default series for the Client Observation Report section.

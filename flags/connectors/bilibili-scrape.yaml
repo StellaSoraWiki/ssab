@@ -25,6 +25,8 @@ retry_codes:
 - -412
 - -352
 - -799
+# Enable or disable the incremental Bilibili poll in the tracker.
+poll_enabled: true
 # Initial delay after a retryable API response, in seconds.
 backoff_start_seconds: 15
 # Maximum delay between API retries, in seconds.
@@ -37,3 +39,17 @@ poll_pages: 20
 blocked_detail_limit: 2
 # Maximum feed pages to fetch in a historical backfill.
 backfill_pages: 1000
+# Number of opening lines to scan for a Chinese series heading.
+cn_header_lines: 3
+# Mappings from Chinese post headings to series names.
+cn_header_series:
+  # Assign this series to posts headed 旅人涂鸦.
+  旅人涂鸦: Trekker Tidbits
+  # Assign this series to posts headed 诺瓦涂鸦.
+  诺瓦涂鸦: NOVA
+  # Assign this series to posts headed 雾语的调查日记.
+  雾语的调查日记: Misti's Investigation Journal
+  # Assign this series to posts headed 星塔巡游.
+  星塔巡游: Stella Odyssey
+  # Assign this series to posts headed 客户观察报告.
+  客户观察报告: Client Observation Report

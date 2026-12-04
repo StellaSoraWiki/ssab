@@ -39,18 +39,19 @@ from shared.matching import distance, shifted_gray_distance
 from shared.media import frame_signature, image_sig
 
 _FLAGS = load_flags("sources/posts")
+_BILIBILI = load_flags("connectors/bilibili-scrape")
 _MATCH = _FLAGS["match"]
 
 WINDOW_MS = _MATCH["window_hours"] * 3600 * 1000
 OUT = "cn_match.json"
 
-CN_HEADER_SERIES = _FLAGS["cn_header_series"]
+CN_HEADER_SERIES = _BILIBILI["cn_header_series"]
 HEADER_RE = re.compile(r"✧\s*([^丨|]+?)\s*[丨|]")
 
 
 def cn_header(text):
     """(header_name, mapped_series) from the post's own first lines."""
-    for ln in (text or "").split("\n")[: _FLAGS["cn_header_lines"]]:
+    for ln in (text or "").split("\n")[: _BILIBILI["cn_header_lines"]]:
         m = HEADER_RE.search(ln)
         if m:
             name = m.group(1).strip()

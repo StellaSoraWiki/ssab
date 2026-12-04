@@ -24,7 +24,7 @@ func cnHeader(text string) (string, string, bool) {
 	for _, ln := range lines {
 		if m := headerRe.FindStringSubmatch(ln); m != nil {
 			name := strings.TrimSpace(m[1])
-			if s, ok := postsConfig.CNHeaderSeries[name]; ok {
+			if s, ok := bilibiliConfig.CNHeaderSeries[name]; ok {
 				return name, s, true
 			}
 			return name, "OTHER:" + name, true

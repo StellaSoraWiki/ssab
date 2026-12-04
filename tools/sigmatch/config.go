@@ -15,12 +15,15 @@ var commonConfig struct {
 }
 
 var postsConfig struct {
-	Languages          []string          `yaml:"languages"`
-	FrameOffsetSeconds int               `yaml:"frame_offset_seconds"`
-	CNHeaderSeries     map[string]string `yaml:"cn_header_series"`
+	Languages          []string `yaml:"languages"`
+	FrameOffsetSeconds int      `yaml:"frame_offset_seconds"`
 	Match              struct {
 		WindowHours float64 `yaml:"window_hours"`
 	} `yaml:"match"`
+}
+
+var bilibiliConfig struct {
+	CNHeaderSeries map[string]string `yaml:"cn_header_series"`
 }
 
 var matcherConfig struct {
@@ -88,6 +91,7 @@ func loadConfig() error {
 	}{
 		{"core/common", &commonConfig},
 		{"sources/posts", &postsConfig},
+		{"connectors/bilibili-scrape", &bilibiliConfig},
 		{"core/sigmatch", &matcherConfig},
 	} {
 		if err := readFlags(root, area.name, area.target); err != nil {
