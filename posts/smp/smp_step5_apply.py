@@ -22,6 +22,7 @@ Usage: python3 smp_step5_apply.py [--dry-run] [--series NAME ...]
 import os, sys, time
 
 os.chdir(".")
+from shared import wikitext
 from shared.wiki import load_summaries, live_text
 from shared.media import curl_cached
 from shared.storage import load_json
@@ -88,11 +89,9 @@ def find_row_block(lines, preview):
 
 
 def block_links(block):
-    import re
-
     links = {}
     text = "\n".join(block)
-    for url, label in re.findall(r"\[(https?://[^\s\]]+)(?:\s+([^\]]+))?\]", text):
+    for url, label in wikitext.external_links(text):
         label = (label or "").strip()
         if label in ("EN", "JP", "KR", "CN"):
             links[label] = url

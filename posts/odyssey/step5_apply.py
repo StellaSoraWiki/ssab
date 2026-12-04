@@ -27,6 +27,7 @@ Usage: python3 step5_apply.py [--dry-run]
 import json, os, sys, time
 
 os.chdir(".")
+from shared import wikitext
 from shared.wiki import load_summaries, live_text
 from shared.media import curl_cached
 from shared.storage import load_json
@@ -90,7 +91,7 @@ def log(msg):
 
 
 def cat_lines(text):
-    return [ln for ln in text.split("\n") if ln.startswith("[[Category:")]
+    return wikitext.category_links(text)
 
 
 def swapped_cats(cats, lang):

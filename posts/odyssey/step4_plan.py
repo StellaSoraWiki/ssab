@@ -4,8 +4,9 @@ The plan adds missing post links and prepares file names and page text. It
 writes a JSON plan and does not edit the wiki.
 """
 
-import os, re, sys
+import os, sys
 
+from shared import wikitext
 from shared.storage import load_json, save_json
 from shared.wiki import api_get
 
@@ -72,11 +73,7 @@ def check_existence(titles):
 
 
 def category_lines(page_text, api_categories):
-    lines = [
-        ln.strip()
-        for ln in page_text.split("\n")
-        if ln.strip().startswith("[[Category:")
-    ]
+    lines = wikitext.category_links(page_text)
     if lines:
         return lines
     return [f"[[Category:{c}]]" for c in api_categories]
@@ -112,7 +109,7 @@ def main():
         api_cats = files[current]["categories"]
         effective, redirect_from = current, None
         if text.startswith("#REDIRECT"):
-            tgt = re.search(r"\[\[File:([^\]]+)\]\]", text).group(1)
+            tgt = wikitext.first_wikilink_title(text, "File:")[len("File:"):]
             redirect_from, effective = current, tgt
             text, api_cats = fetch_file_state(tgt)
             exceptions.append(

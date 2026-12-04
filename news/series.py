@@ -18,7 +18,7 @@ instead of guessed.
 
 import time
 
-from news import baseline
+from shared import wikitext
 from shared.config import load_flags
 from shared.wiki import api_get
 
@@ -30,11 +30,11 @@ _ROTATING_RUNS = 3
 
 def first_drop(text):
     """First featured item of a banner page's {{BannerDrops}} block."""
-    span = baseline.template_span(text, "BannerDrops")
-    if span is None:
+    node = wikitext.find_template(text, "BannerDrops")
+    if node is None:
         return None
-    for part in baseline.split_top_level(span[2]):
-        item = part.strip()
+    for param in node.params:
+        item = str(param).strip()
         if item and not item.lower().startswith("type"):
             return item
     return None
@@ -83,10 +83,9 @@ def plan_series_pages(banner_texts, series_pages, stored):
         text = banner_texts[title]
         if text is None:
             continue
-        span = baseline.template_span(text, "BannerData")
-        if span is None:
+        data = wikitext.template_params(text, "BannerData")
+        if data is None:
             continue
-        data = baseline.parse_params(span[2])
         series = data.get("series", "")
         if not series:
             continue

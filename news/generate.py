@@ -11,6 +11,8 @@ that, banners that share an identical window.
 import os
 import re
 
+from shared import wikitext
+
 _TYPE_NAMES = {"trekker": "Limited Trekker Banner",
                "disc": "Limited Disc Banner"}
 
@@ -111,15 +113,12 @@ def _normalized(name):
 
 
 def _link_target(value):
-    match = re.search(r"\[\[([^\]|]+)", value or "")
-    return match.group(1).strip() if match else ""
+    titles = wikitext.wikilink_titles(value or "")
+    return titles[0] if titles else ""
 
 
 def _link_targets(value):
-    return [
-        match.strip()
-        for match in re.findall(r"\[\[([^\]|]+)", value or "")
-    ]
+    return wikitext.wikilink_titles(value or "")
 
 
 def _assign_tracks(runs):

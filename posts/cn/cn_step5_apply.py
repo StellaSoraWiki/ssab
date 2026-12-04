@@ -8,6 +8,7 @@ Usage: python3 cn_step5_apply.py [--dry-run] [--verify-only]
 """
 
 import json, os, re, subprocess, sys, time
+from shared import wikitext
 from shared.http import bilibili_ua
 from shared.wiki import load_summaries, api_get, live_text
 from shared.config import ROOT
@@ -65,7 +66,7 @@ def live_texts(titles):
 def cat_lines(text):
     if text is None:
         return None
-    return [ln for ln in text.split("\n") if ln.startswith("[[Category:")]
+    return wikitext.category_links(text)
 
 
 def swapped_cats(cats):
@@ -358,7 +359,7 @@ def find_row_block(lines, preview):
 def block_links(block):
     links = {}
     text = "\n".join(block)
-    for url, label in re.findall(r"\[(https?://[^\s\]]+)(?:\s+([^\]]+))?\]", text):
+    for url, label in wikitext.external_links(text):
         label = (label or "").strip()
         if label in ("EN", "JP", "KR", "CN"):
             links[label] = url
@@ -499,9 +500,10 @@ def apply_ody_edit(site, edit, summaries, results, problem, touched):
     i = hits[0]
     links_line = lines[i - 1]
     links = {}
-    for url, label in re.findall(
-        r"\[(https?://[^\s\]]+)(?:\s+(EN|JP|KR|CN))?\]", links_line
-    ):
+    for url, label in wikitext.external_links(links_line):
+        label = label.strip()
+        if label and label not in ("EN", "JP", "KR", "CN"):
+            continue
         if label:
             links[label] = url
         elif "bilibili.com" in url:
@@ -637,11 +639,12 @@ def verify(plan, problem):
             if len(hits) != 1:
                 problem("verify", "%s preview found %d times" % (rid, len(hits)))
                 continue
-            pairs = re.findall(
-                r"\[(https?://[^\s\]]+)(?:\s+(EN|JP|KR|CN))?\]", lines[hits[0] - 1]
-            )
+            pairs = wikitext.external_links(lines[hits[0] - 1])
             linkmap = {}
             for url, label in pairs:
+                label = label.strip()
+                if label and label not in ("EN", "JP", "KR", "CN"):
+                    continue
                 if label:
                     linkmap[label] = url
                 elif "bilibili.com" in url:

@@ -23,9 +23,10 @@ Reads data/smp_rows.json, data/smp_files.json, data/smp_match.json.
 Writes data/smp_plan.json. No wiki changes.
 """
 
-import os, re, sys
+import os, sys
 from collections import Counter
 
+from shared import wikitext
 from shared.wiki import load_summaries
 from shared.storage import load_json, save_json
 from shared.wiki import api_get
@@ -63,11 +64,7 @@ def target_name(series, title, lang, ext, number=None):
 
 
 def cat_lines(text):
-    return [
-        ln.strip()
-        for ln in (text or "").split("\n")
-        if ln.strip().startswith("[[Category:")
-    ]
+    return wikitext.category_links(text)
 
 
 def other_lines(text, drop_retrieved_urls=()):
@@ -77,7 +74,7 @@ def other_lines(text, drop_retrieved_urls=()):
     out = []
     for ln in (text or "").split("\n"):
         s = ln.strip()
-        if not s or s == "{{Sticker}}" or s.startswith("[[Category:"):
+        if not s or s == "{{Sticker}}" or wikitext.is_category_link(s):
             continue
         if s.startswith("Retrieved from ") and any(u in s for u in drop_retrieved_urls):
             continue
@@ -135,8 +132,7 @@ def build_text(is_video, retrieved_url, cats, preserved):
 def swap_cats(cats, lang):
     out = []
     for c in cats:
-        name = c[len("[[Category:") :].rstrip("]]").rstrip("|]]")
-        inner = c[len("[[Category:") : -2] if c.endswith("]]") else name
+        inner = wikitext.category_name(c)
         if inner in LANG_CAT.values():
             out.append(f"[[Category:{LANG_CAT[lang]}]]")
         else:
@@ -190,9 +186,9 @@ def main():
         api_cats = files[fname].get("categories") or []
         effective = fname
         if text.startswith("#REDIRECT"):
-            mt = re.search(r"\[\[File:([^\]]+)\]\]", text)
-            if mt:
-                effective = mt.group(1)
+            file_title = wikitext.first_wikilink_title(text, "File:")
+            if file_title:
+                effective = file_title[len("File:"):]
                 text, api_cats = fetch_file_state(effective)
                 text = text or ""
                 exceptions.append(

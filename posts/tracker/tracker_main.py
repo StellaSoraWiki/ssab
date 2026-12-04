@@ -16,6 +16,7 @@ from collections import Counter
 from posts.odyssey.step3_match import post_body as odyssey_body
 from posts.smp.post_records import post_body as smp_body
 from shared import bilibili as bili
+from shared import wikitext
 from shared.config import ROOT, load_flags
 from shared.media import curl_cached, frame_path
 from shared.pacchi import (
@@ -736,17 +737,13 @@ def match_counterpart(en_post, lang, pool_list, is_video, reference_path):
 
 # ---------------------------------------------------- sibling categories
 def cat_lines(text):
-    return [
-        ln.strip()
-        for ln in (text or "").split("\n")
-        if ln.strip().startswith("[[Category:")
-    ]
+    return wikitext.category_links(text)
 
 
 def swap_cats(cats, lang):
     out = []
     for c in cats:
-        inner = c[len("[[Category:") : -2] if c.endswith("]]") else c
+        inner = wikitext.category_name(c)
         if inner in LANG_CAT.values():
             out.append(f"[[Category:{LANG_CAT[lang]}]]")
         else:
@@ -861,12 +858,7 @@ def build_smp_block(template, title, desc, links, en_file, is_video):
 
 
 def section_span(text, section):
-    m = re.search(r"^==\s*" + re.escape(section) + r"\s*==\s*$", text, flags=re.M)
-    if not m:
-        return None
-    nxt = re.search(r"^==[^=].*==\s*$", text[m.end() :], flags=re.M)
-    end = m.end() + nxt.start() if nxt else len(text)
-    return m.start(), end
+    return wikitext.section_span(text, section)
 
 
 # ------------------------------------------- page row helpers (fills)
@@ -894,7 +886,7 @@ def find_row_block(lines, preview):
 def block_links(block):
     links = {}
     text = "\n".join(block)
-    for url, label in re.findall(r"\[(https?://[^\s\]]+)(?:\s+([^\]]+))?\]", text):
+    for url, label in wikitext.external_links(text):
         label = (label or "").strip()
         if (
             label in ("CN", "中文")

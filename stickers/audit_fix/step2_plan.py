@@ -17,6 +17,7 @@ Writes plan.json: {edits, moves, category_creates, report_only}.
 """
 
 import json, sys, os
+from shared import wikitext
 from shared.config import ROOT
 from shared.sticker_names import parse_name, rename_target, LANG
 from shared.wiki import api_get
@@ -92,7 +93,7 @@ def main():
             LANG[parsed["region"]],
             _FLAGS["pack_category"].format(pack=parsed["pack"]),
         ] + chars
-        has_template = "{{sticker" in text.lower().replace(" ", "")
+        has_template = wikitext.has_template(text, "Sticker")
         missing = [w for w in wants if w not in cats]
         if not has_template or missing:
             # template line
@@ -134,7 +135,7 @@ def main():
                 ln
                 for ln in text.split("\n")[1 if has_template else 0 :]
                 if ln.strip()
-                and not ln.startswith("[[Category:")
+                and not wikitext.is_category_link(ln)
                 and not ln.startswith("File uploaded with MsUpload")
             ]
             lines = [tline] + kept + [f"[[Category:{w}]]" for w in wants]

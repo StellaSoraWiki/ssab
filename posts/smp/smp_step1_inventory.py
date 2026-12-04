@@ -12,8 +12,9 @@ Usage: python3 smp_step1_inventory.py
 Writes data/smp_rows.json and data/smp_files.json.
 """
 
-import re, sys, os
+import sys, os
 
+from shared import wikitext
 from shared.storage import save_json
 from shared.wiki import api_get
 
@@ -47,12 +48,7 @@ def fetch_wikitext(title):
 
 def split_sections(text):
     """Split page text into [(section_name, section_text)]."""
-    parts = re.split(r"^==\s*(.+?)\s*==\s*$", text, flags=re.M)
-    # parts: [prelude, name1, body1, name2, body2, ...]
-    out = []
-    for i in range(1, len(parts), 2):
-        out.append((parts[i], parts[i + 1]))
-    return out
+    return wikitext.split_sections(text)
 
 
 def split_rows(text):
@@ -90,7 +86,7 @@ def split_rows(text):
 
 def parse_links(cell):
     links = {}
-    for url, label in re.findall(r"\[(https?://[^\s\]]+)(?:\s+([^\]]+))?\]", cell):
+    for url, label in wikitext.external_links(cell):
         label = (label or "").strip()
         if label in ("EN", "JP", "KR", "CN"):
             lang = label
@@ -120,7 +116,7 @@ def parse_section_rows(section, text):
         preview_cell = cells[pidx]
         links_cell = cells[pidx - 1]
         desc = "\n".join(cells[1 : pidx - 1]).strip()
-        m = re.search(r"\[\[File:([^|\]]+)", preview_cell)
+        file_title = wikitext.first_wikilink_title(preview_cell, "File:")
         rows.append(
             {
                 "section": section,
@@ -128,7 +124,9 @@ def parse_section_rows(section, text):
                 "title": title,
                 "description": desc,
                 "links": parse_links(links_cell),
-                "preview_file": m.group(1).strip() if m else None,
+                "preview_file": (
+                    file_title[len("File:"):].strip() if file_title else None
+                ),
             }
         )
     return rows

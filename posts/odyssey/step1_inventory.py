@@ -9,8 +9,9 @@ Usage: python3 step1_inventory.py
 Writes data/odyssey_rows.json and data/odyssey_files.json.
 """
 
-import re, sys, os
+import sys, os
 
+from shared import wikitext
 from shared.storage import save_json
 from shared.wiki import api_get
 
@@ -57,7 +58,7 @@ def split_rows(text):
 
 def parse_links(cell):
     links = {}
-    for url, label in re.findall(r"\[(https?://[^\s\]]+)(?:\s+([^\]]+))?\]", cell):
+    for url, label in wikitext.external_links(cell):
         label = (label or "").strip()
         if label in ("EN", "JP", "KR", "CN"):
             lang = label
@@ -76,14 +77,16 @@ def parse_rows(text):
         if len(cells) != 5 or cells[0].startswith("Episode Number"):
             continue
         episode, title, desc, links_cell, preview_cell = cells
-        m = re.search(r"\[\[File:([^|\]]+)", preview_cell)
+        file_title = wikitext.first_wikilink_title(preview_cell, "File:")
         rows.append(
             {
                 "episode": episode.strip(),
                 "title": title.strip(),
                 "description": desc.strip(),
                 "links": parse_links(links_cell),
-                "preview_file": m.group(1).strip() if m else None,
+                "preview_file": (
+                    file_title[len("File:"):].strip() if file_title else None
+                ),
             }
         )
     return rows
