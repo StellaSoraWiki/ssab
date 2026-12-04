@@ -1,9 +1,7 @@
 """Tests for the tracker feeds as registry source definitions.
 
-The definitions in sources/posts.yaml are the tracker's live source
-of truth for its searches. These tests pin them to the search data
-the posts flags still carry for the SMP hunt, so the two cannot
-drift apart silently.
+The definitions in sources/posts.yaml are the live source of truth
+for the tracker polls and the SMP backfill hunt's searches.
 """
 
 import importlib.util
@@ -46,23 +44,49 @@ class TrackerSourcesTest(unittest.TestCase):
             written = {k: v for k, v in definition.items() if k != "area"}
             self.assertEqual(tool._validate_source(key, written), [])
 
-    def test_search_sources_mirror_the_flags_search_data(self):
-        expected = {}
-        for label, per_lang in self.flags["tracker_searches"].items():
-            for lang, queries in per_lang.items():
-                if queries:
-                    expected[(label, lang)] = list(queries)
+    def test_search_sources_carry_their_series_queries(self):
         found = {}
         for key, definition in self.sources.items():
             options = definition.get("options") or {}
             if options.get("store") != "search":
                 continue
             self.assertEqual(definition["kind"], "pacchi_search", key)
+            self.assertTrue(options["queries"], key)
             found[(options["series"], definition["language"])] = list(
                 options["queries"]
             )
             self.assertEqual(definition["query"], options["queries"][0], key)
-        self.assertEqual(found, expected)
+        self.assertEqual(
+            set(found),
+            {
+                ("nova_manga", "EN"),
+                ("nova_manga", "JP"),
+                ("nova_doodles", "EN"),
+                ("nova_doodles", "JP"),
+                ("nova_doodles", "KR"),
+                ("misti", "EN"),
+                ("misti", "JP"),
+                ("misti", "KR"),
+                ("trekker_tidbits", "EN"),
+                ("trekker_tidbits", "JP"),
+                ("trekker_tidbits", "KR"),
+                ("client_observation", "EN"),
+                ("nova_combined_kr", "KR"),
+                ("stickers", "EN"),
+                ("stickers", "JP"),
+                ("stickers", "KR"),
+            },
+        )
+        # The Misti KR fallbacks, in try order
+        self.assertEqual(
+            found[("misti", "KR")],
+            [
+                "미스티인 취재 일기",
+                "미스티의 취재 일기",
+                "미스티 취재 일기",
+                "취재 일기",
+            ],
+        )
 
     def test_odyssey_sources_mirror_the_flags_queries(self):
         for lang, query in self.flags["odyssey_queries"].items():

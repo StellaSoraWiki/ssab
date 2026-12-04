@@ -6,6 +6,8 @@ plus extra discovery searches for the two feed-less series (Trekker
 Tidbits, Client Observation Report). Every query is verified: if it
 returns nothing, recorded fallbacks are tried (the OPML's JP Odyssey
 query was broken in exactly this way) and the correction is reported.
+The searches come from the registry source definitions in
+sources/posts.yaml, grouped by series label.
 
 Usage: python3 smp_step2_hunt.py
 Stores the search pool and query report in ssab.db.
@@ -20,6 +22,7 @@ from connectors.pacchi import (
     parse_items,
     search_url,
 )
+from core import registry
 from core.storage import load_json, save_json
 
 from core.config import load_flags
@@ -29,8 +32,27 @@ _FLAGS = load_flags("sources/posts")
 
 MAX_PAGES = _FLAGS["smp_search_pages"]
 
-# label -> (lang, [queries in try order]); first non-empty wins
-SEARCHES = _FLAGS["tracker_searches"]
+
+def _registry_searches():
+    """Build the search map from the registry source definitions.
+
+    Returns label -> {lang: [queries in try order]}; the first
+    non-empty query wins. The definitions are the pacchi_search
+    sources in sources/posts.yaml, grouped by their series label.
+    """
+    searches = {}
+    for definition in registry.load_sources("posts").values():
+        options = definition.get("options") or {}
+        if options.get("store") != "search":
+            continue
+        label = options["series"]
+        searches.setdefault(label, {})[definition["language"]] = list(
+            options["queries"]
+        )
+    return searches
+
+
+SEARCHES = _registry_searches()
 
 
 def hunt_query(lang, query):

@@ -143,7 +143,6 @@ SCHEMAS = {
         },
         "odyssey_direct_attempts": "int",
         "odyssey_attachment_scan_chars": "int",
-        "tracker_searches": ("map", ("map", ("list", "str"))),
         "odyssey_categories": ("list", "str"),
         "filename_prefixes": ("map", "str"),
         "smp_sections": ("map", "str"),
