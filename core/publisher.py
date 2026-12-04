@@ -224,8 +224,8 @@ class Publisher:
         "already"; a file that exists with other text is a conflict
         and is not touched; a file that exists without its page
         text gets the text written under the item's exists summary
-        key. In dry-run mode nothing is written and the statuses
-        are the "would-" forms. A missing summary stops only the
+        key. In dry-run mode nothing is read or written and every
+        item reports "dry-run". A missing summary stops only the
         item that needs it, reported through the exception sink.
         """
         statuses = {}
@@ -236,6 +236,9 @@ class Publisher:
     def _apply_one_upload(self, item):
         name = item.file
         tag = f"upload {name}"
+        if self._dry_run:
+            self._say("DRY would " + tag)
+            return "dry-run"
         live = self._page_text("File:" + name)
         if live == item.text:
             self._say("SKIP already-done " + tag)
@@ -248,9 +251,6 @@ class Publisher:
             return "problem"
         if self._file_exists(name):
             return self._write_file_text(item)
-        if self._dry_run:
-            self._say("DRY would " + tag)
-            return "would-upload"
         if item.summary_key not in self._summaries:
             self._report(
                 "missing_summary",
@@ -287,9 +287,6 @@ class Publisher:
     def _write_file_text(self, item):
         name = item.file
         tag = f"standardize {name}"
-        if self._dry_run:
-            self._say("DRY would " + tag)
-            return "would-standardize"
         if item.exists_summary_key not in self._summaries:
             self._report(
                 "missing_summary",

@@ -457,7 +457,7 @@ class PostsPublisherTest(unittest.TestCase):
             log, exceptions, dry_run=True, client=no_client
         )
         statuses = publisher.apply_file_uploads([upload_item()])
-        self.assertEqual(statuses, {"A EN.png": "would-upload"})
+        self.assertEqual(statuses, {"A EN.png": "dry-run"})
         publisher = self.make_publisher(
             log,
             exceptions,
@@ -466,7 +466,7 @@ class PostsPublisherTest(unittest.TestCase):
             file_exists=lambda name: True,
         )
         statuses = publisher.apply_file_uploads([upload_item()])
-        self.assertEqual(statuses, {"A EN.png": "would-standardize"})
+        self.assertEqual(statuses, {"A EN.png": "dry-run"})
         self.assertEqual(log, [])
 
     def test_missing_upload_summary_stops_only_that_item(self):
