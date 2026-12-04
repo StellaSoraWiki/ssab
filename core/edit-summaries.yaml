@@ -89,3 +89,7 @@ banner_page_add_alongside: "Add alongside banner link"
 
 # Creating a new banner series page.
 banner_series_create: "Create banner series page"
+
+# Re-chaining an existing banner page's prev, next, and alongside
+# links so exclusive and rerun banners form parallel tracks.
+banner_track_rechain: "Parallelize exclusive/rerun banner tracks"
