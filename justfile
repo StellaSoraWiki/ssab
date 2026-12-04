@@ -23,6 +23,10 @@ check:
 add-source area kind key:
     uv run python tools/source_registry.py add {{area}} {{kind}} {{key}}
 
+# Scaffold a connector module, its contract test, and its flags file
+add-connector kind:
+    uv run python tools/source_registry.py add-connector {{kind}}
+
 # Validate every definition in sources/
 validate-sources:
     uv run python tools/source_registry.py validate

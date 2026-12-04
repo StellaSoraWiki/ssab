@@ -23,8 +23,9 @@ class ConfigTest(unittest.TestCase):
             path.relative_to(ROOT / "flags").with_suffix("").as_posix()
             for path in files
         }
-        self.assertEqual(
-            areas,
+        # Connector areas grow with `just add-connector`; the fixed
+        # areas must all ship, and every shipped file must load
+        self.assertLessEqual(
             {
                 "core/common",
                 "core/sigmatch",
@@ -34,6 +35,7 @@ class ConfigTest(unittest.TestCase):
                 "sources/stickers",
                 "sources/news",
             },
+            areas,
         )
         with patch.dict(os.environ, {"SSAB_FLAGS_DIR": ""}):
             for area in sorted(areas):
