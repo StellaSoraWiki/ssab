@@ -47,7 +47,7 @@ _COMMON = load_flags("core/common")
 _FLAGS = load_flags("sources/posts")
 _MATCH = _FLAGS["match"]
 _SWITCHES = _FLAGS["switches"]
-_BILIBILI = load_flags("connectors/bilibili-scrape")
+_BILIBILI = load_flags("connectors/bilibili")
 _WHASH = load_flags("core/sigmatch")
 _SIGMATCH_BINARY = os.getenv("SSAB_SIGMATCH_BINARY") or (
     ROOT / "tools" / "sigmatch" / "sigmatch"

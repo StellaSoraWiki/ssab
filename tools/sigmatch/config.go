@@ -91,7 +91,7 @@ func loadConfig() error {
 	}{
 		{"core/common", &commonConfig},
 		{"sources/posts", &postsConfig},
-		{"connectors/bilibili-scrape", &bilibiliConfig},
+		{"connectors/bilibili", &bilibiliConfig},
 		{"core/sigmatch", &matcherConfig},
 	} {
 		if err := readFlags(root, area.name, area.target); err != nil {

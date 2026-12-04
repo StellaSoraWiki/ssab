@@ -24,7 +24,7 @@ _COMMON = load_flags("core/common")
 def _bilibili_flags():
     """Load the Bilibili settings when a step first needs them, so
     importing this module does not require the scraper settings."""
-    return load_flags("connectors/bilibili-scrape")
+    return load_flags("connectors/bilibili")
 
 
 LOG_PATH = "cn-apply.log"

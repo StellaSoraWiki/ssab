@@ -28,7 +28,7 @@ class ConfigTest(unittest.TestCase):
             {
                 "core/common",
                 "core/sigmatch",
-                "connectors/bilibili-scrape",
+                "connectors/bilibili",
                 "connectors/pacchi",
                 "sources/posts",
                 "sources/stickers",
@@ -147,7 +147,7 @@ class ConfigTest(unittest.TestCase):
 
     def test_cn_apply_imports_without_scraper_settings(self):
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "connectors" / "bilibili-scrape.yaml"
+            path = Path(directory) / "connectors" / "bilibili.yaml"
             path.parent.mkdir(parents=True)
             path.write_text("obsolete_setting: true\n", encoding="utf-8")
             self.run_python(
@@ -230,7 +230,7 @@ assert not Path('data').exists() and not Path('cache').exists()
 
     def test_tracker_keeps_cn_link_when_filling_late_counterpart(self):
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "connectors" / "bilibili-scrape.yaml"
+            path = Path(directory) / "connectors" / "bilibili.yaml"
             path.parent.mkdir(parents=True)
             path.write_text(
                 "post_base: https://mirror.example.invalid/posts/\n",
@@ -267,7 +267,7 @@ for link, cn_url in (
                 "  timeline: false\n",
                 encoding="utf-8",
             )
-            bilibili_path = Path(directory) / "connectors" / "bilibili-scrape.yaml"
+            bilibili_path = Path(directory) / "connectors" / "bilibili.yaml"
             bilibili_path.parent.mkdir(parents=True)
             bilibili_path.write_text("poll_enabled: false\n", encoding="utf-8")
             self.run_python(

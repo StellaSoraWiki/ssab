@@ -39,7 +39,7 @@ from core.matching import RESCUE_SECONDS, distance, shifted_gray_distance
 from core.media import frame_signature, image_sig
 
 _FLAGS = load_flags("sources/posts")
-_BILIBILI = load_flags("connectors/bilibili-scrape")
+_BILIBILI = load_flags("connectors/bilibili")
 _MATCH = _FLAGS["match"]
 
 WINDOW_MS = _MATCH["window_hours"] * 3600 * 1000
