@@ -35,7 +35,7 @@ from collections import Counter, defaultdict
 from shared.media import CACHE, curl_cached
 from shared.storage import load_json, save_json
 from shared.config import load_flags
-from shared.matching import distance, shifted_gray_distance
+from shared.matching import RESCUE_SECONDS, distance, shifted_gray_distance
 from shared.media import frame_signature, image_sig
 
 _FLAGS = load_flags("sources/posts")
@@ -122,7 +122,7 @@ def apply_rules(ref, en_ts, cand, allow_rescue=True):
     if best["distance"] > _MATCH["medium_distance"]:
         if (
             allow_rescue
-            and abs(best["delta_s"]) <= _MATCH["rescue_seconds"]
+            and abs(best["delta_s"]) <= RESCUE_SECONDS
             and best["distance"] <= _MATCH["rescue_distance"]
             and (second is None or second >= best["distance"] + _MATCH["rescue_margin"])
         ):

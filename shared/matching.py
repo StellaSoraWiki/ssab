@@ -5,6 +5,9 @@ from PIL import Image
 from shared.config import load_flags
 
 _MATCH = load_flags("sources/posts")["match"]
+# The rescue window is shared with the wHash engine and lives in the
+# sigmatch flags rather than the posts match block
+RESCUE_SECONDS = load_flags("core/sigmatch")["match"]["rescue_seconds"]
 _SIGNATURE_SIZE = _MATCH["signature_size"]
 
 

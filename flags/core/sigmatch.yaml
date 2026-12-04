@@ -9,7 +9,10 @@ switches:
   stats: true
 # Hash size in pixels per side (8, 16, or 32).
 hash_size: 16
-# Provisional Hamming-distance thresholds in bits.
+# Maximum seconds to wait for the sigmatch worker when scoring.
+score_timeout_seconds: 120
+# Provisional Hamming-distance thresholds in bits for the wHash
+# engine (tools/sigmatch and the tracker hash path).
 match:
   high: 20
   medium: 28
@@ -28,6 +31,5 @@ ingest_attempts: 3
 workers: 8
 # Maximum matches to include in a result.
 result_limit: 5
-# Number of frames to sample from an animated image.
 # Maximum milliseconds to wait for a SQLite lock.
 busy_timeout_ms: 30000

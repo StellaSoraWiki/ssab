@@ -4,12 +4,18 @@ import json
 import math
 import subprocess
 
+from shared.config import load_flags
+
+_SCORE_TIMEOUT_SECONDS = load_flags("core/sigmatch")["score_timeout_seconds"]
+
 
 class SigmatchError(RuntimeError):
     """Raised when the sigmatch worker fails or violates its contract."""
 
 
-def score_candidates(binary_path, hash_size, reference, candidates, timeout=120):
+def score_candidates(
+    binary_path, hash_size, reference, candidates, timeout=_SCORE_TIMEOUT_SECONDS
+):
     """Return ordered ``{id, distance}`` scores from the sigmatch worker.
 
     ``binary_path`` and ``hash_size`` must come from caller configuration.

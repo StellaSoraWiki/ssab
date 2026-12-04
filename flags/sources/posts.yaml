@@ -18,7 +18,8 @@ page_spacing_seconds: 1
 frame_offset_seconds: 1
 # Seconds to wait between Social Media Posts file moves.
 smp_move_pause_seconds: 8.0
-# Settings for matching posts across languages.
+# Settings for matching posts across languages with the Python
+# signature matcher in shared/matching.py.
 match:
   # Maximum time difference between candidate posts, in hours.
   window_hours: 72
@@ -34,8 +35,6 @@ match:
   margin: 3
   # Minimum lead over the next candidate for a rescue match.
   rescue_margin: 8
-  # Maximum time difference for a rescue match, in seconds.
-  rescue_seconds: 10800
   # Maximum distance for images treated as identical.
   identical_distance: 10
   # Width and height of a full image signature, in pixels.
