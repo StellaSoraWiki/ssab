@@ -24,10 +24,11 @@ from shared.pacchi import (
 from shared.storage import load_records, save_records
 
 from shared.config import load_flags
+from posts.smp.smp_step2c_windows import load_backfill_windows
 
 _FLAGS = load_flags("sources/posts")
 
-CUTOFF_MS = _FLAGS["smp_timeline_cutoff_ms"]
+CUTOFF_MS = load_backfill_windows()["timeline_cutoff_ms"]
 MAX_PAGES = _FLAGS["smp_timeline_pages"]
 
 
