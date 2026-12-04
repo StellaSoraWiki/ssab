@@ -2,7 +2,7 @@
 
 import unittest
 
-from shared import wikitext
+from core import wikitext
 
 PAGE = (
     "{{BannerData\n"

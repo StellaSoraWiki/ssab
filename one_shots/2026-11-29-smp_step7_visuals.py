@@ -20,8 +20,8 @@ import csv, os, subprocess, sys
 from PIL import Image, ImageDraw, ImageFont
 
 from pipelines.posts.smp.post_records import build_pool
-from shared.media import curl_cached
-from shared.storage import load_json
+from core.media import curl_cached
+from core.storage import load_json
 
 OUT = "./visuals"
 os.makedirs(OUT, exist_ok=True)

@@ -14,15 +14,15 @@ Reads data/smp_plan.json, data/smp_match.json, data/smp_rows.json.
 """
 
 import os, sys
-from shared.storage import load_json
-from shared.wiki import live_text
+from core.storage import load_json
+from core.wiki import live_text
 from pipelines.posts.smp.smp_step1_inventory import (
     fetch_wikitext,
     parse_section_rows,
     split_sections,
 )  # noqa: E402
 
-from shared.config import load_flags
+from core.config import load_flags
 
 _FLAGS = load_flags("sources/posts")
 

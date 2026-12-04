@@ -19,8 +19,8 @@ import difflib
 import re
 import sys
 
-from shared.config import load_flags
-from shared.wiki import api_get, load_summaries, login_wiki, wiki_client
+from core.config import load_flags
+from core.wiki import api_get, load_summaries, login_wiki, wiki_client
 
 _COMMON = load_flags("core/common")
 SUMMARY_KEY = "banner_add_timezone"

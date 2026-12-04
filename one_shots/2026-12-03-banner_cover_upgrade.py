@@ -24,10 +24,10 @@ from pathlib import Path
 from PIL import Image
 
 from pipelines.news import baseline, store
-from shared.config import ROOT, load_flags
-from shared.http import curl_bytes
-from shared.sigmatch import score_candidates
-from shared.wiki import api_get, load_summaries, login_wiki, wiki_client
+from core.config import ROOT, load_flags
+from core.http import curl_bytes
+from core.sigmatch import score_candidates
+from core.wiki import api_get, load_summaries, login_wiki, wiki_client
 
 _COMMON = load_flags("core/common")
 _SIGMATCH = load_flags("core/sigmatch")

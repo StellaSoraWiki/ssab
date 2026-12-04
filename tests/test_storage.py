@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from connectors import bilibili
 
-from shared import migrate_storage, storage
+from core import migrate_storage, storage
 
 
 class StorageTest(unittest.TestCase):

@@ -11,9 +11,9 @@ Writes data/odyssey_rows.json and data/odyssey_files.json.
 
 import sys, os
 
-from shared import wikitext
-from shared.storage import save_json
-from shared.wiki import api_get
+from core import wikitext
+from core.storage import save_json
+from core.wiki import api_get
 
 PAGE = "Stella Odyssey"
 ACCOUNT_LANG = {"StellaSoraEN": "EN", "StellaSoraJP": "JP", "StellaSoraKR": "KR"}

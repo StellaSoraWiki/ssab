@@ -18,11 +18,11 @@ from connectors.pacchi import (
     parse_items,
     search_url,
 )
-from shared.storage import load_json, save_json
+from core.storage import load_json, save_json
 
 import yaml
 
-from shared.config import ROOT, load_flags
+from core.config import ROOT, load_flags
 
 _FLAGS = load_flags("sources/posts")
 

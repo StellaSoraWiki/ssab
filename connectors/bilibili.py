@@ -6,9 +6,9 @@ import subprocess
 import time
 from datetime import datetime, timezone
 
-from shared.config import load_flags
-from shared.http import browser_ua
-from shared.storage import is_record, load_json, load_records, save_json, save_records
+from core.config import load_flags
+from core.http import browser_ua
+from core.storage import is_record, load_json, load_records, save_json, save_records
 
 _FLAGS = load_flags("connectors/bilibili-scrape")
 MID = os.getenv("BILIBILI_MID", "")

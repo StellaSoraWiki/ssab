@@ -5,7 +5,7 @@ import subprocess
 import time
 from functools import cache
 
-from shared.config import load_flags
+from core.config import load_flags
 
 _COMMON = load_flags("core/common")
 UA = os.getenv("USER_AGENT", "")

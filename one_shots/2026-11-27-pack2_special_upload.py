@@ -14,7 +14,7 @@ Usage: python3 pack2_special_upload.py [--dry-run]
 import glob, json, os, sys, zipfile
 
 os.chdir(".")
-from shared.wiki import load_summaries
+from core.wiki import load_summaries
 import pywikibot
 
 WORK = "."

@@ -8,15 +8,15 @@ Usage: python3 cn_step5_apply.py [--dry-run] [--verify-only]
 """
 
 import json, os, re, subprocess, sys, time
-from shared import wikitext
-from shared.http import bilibili_ua
-from shared.wiki import load_summaries, api_get, live_text
-from shared.config import ROOT
-from shared.media import CACHE
-from shared.storage import load_json, save_json
-from shared.wiki import login_wiki, wiki_client
+from core import wikitext
+from core.http import bilibili_ua
+from core.wiki import load_summaries, api_get, live_text
+from core.config import ROOT
+from core.media import CACHE
+from core.storage import load_json, save_json
+from core.wiki import login_wiki, wiki_client
 
-from shared.config import load_flags
+from core.config import load_flags
 
 _COMMON = load_flags("core/common")
 

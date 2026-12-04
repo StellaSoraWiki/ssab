@@ -9,7 +9,7 @@ prints the proposed wiki names plus anything uncertain.
 import json, os, re, sys
 from PIL import Image
 from pipelines.stickers.uploads import names as namemaps
-from shared.config import load_flags
+from core.config import load_flags
 
 _FLAGS = load_flags("sources/stickers")
 _HASH_SIZE = _FLAGS["hash_size"]

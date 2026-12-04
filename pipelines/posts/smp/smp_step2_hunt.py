@@ -20,9 +20,9 @@ from connectors.pacchi import (
     parse_items,
     search_url,
 )
-from shared.storage import load_json, save_json
+from core.storage import load_json, save_json
 
-from shared.config import load_flags
+from core.config import load_flags
 
 _FLAGS = load_flags("sources/posts")
 

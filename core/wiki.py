@@ -6,11 +6,11 @@ import time
 
 import requests
 
-from shared.config import ROOT, load_flags
-from shared.http import UA
+from core.config import ROOT, load_flags
+from core.http import UA
 
 _COMMON = load_flags("core/common")
-SUMMARIES_PATH = ROOT / "edit-summaries.yaml"
+SUMMARIES_PATH = ROOT / "core" / "edit-summaries.yaml"
 API = os.getenv("WIKI_API", "")
 WIKI_USERNAME = os.getenv("WIKI_USERNAME", "")
 _session = None

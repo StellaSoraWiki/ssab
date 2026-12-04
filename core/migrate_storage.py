@@ -1,9 +1,9 @@
-"""Import existing pipeline records with python -m shared.migrate_storage."""
+"""Import existing pipeline records with python -m core.migrate_storage."""
 
 import argparse
 import json
 
-from shared.storage import (
+from core.storage import (
     DATA,
     is_record,
     record_transaction,
@@ -34,7 +34,7 @@ def migrate(replace_current=False):
     sqlite_sources = {}
     if (DATA / "ssab.db").exists():
         from contextlib import closing
-        from shared.storage import _connect
+        from core.storage import _connect
 
         with closing(_connect("ro")) as db:
             for name, payload in db.execute("SELECT name,payload FROM records"):

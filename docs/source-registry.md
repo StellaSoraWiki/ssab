@@ -53,7 +53,7 @@ A small registry module loads YAML, validates definitions, resolves
 environment-variable references, and returns enabled source records. Each
 adapter implements a narrow interface that accepts a source definition and
 poll state, then returns normalized post records and the next poll state.
-Shared HTTP, retry, storage, and logging behavior stays in existing shared
+Shared HTTP, retry, storage, and logging behavior stays in existing core
 modules.
 
 The registry does not own source-specific parsing. Adapters convert external

@@ -19,7 +19,7 @@ frame_offset_seconds: 1
 # Seconds to wait between Social Media Posts file moves.
 smp_move_pause_seconds: 8.0
 # Settings for matching posts across languages with the Python
-# signature matcher in shared/matching.py.
+# signature matcher in core/matching.py.
 match:
   # Maximum time difference between candidate posts, in hours.
   window_hours: 72

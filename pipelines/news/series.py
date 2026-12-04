@@ -15,9 +15,9 @@ on the featured item is reported instead of guessed.
 
 import time
 
-from shared import wikitext
-from shared.config import load_flags
-from shared.wiki import api_get
+from core import wikitext
+from core.config import load_flags
+from core.wiki import api_get
 
 _COMMON = load_flags("core/common")
 

@@ -14,10 +14,10 @@ Reads data/smp_rows.json. Writes data/smp_wiki_evidence.json:
 
 import re, sys, os
 
-from shared.storage import load_json, save_json
-from shared.wiki import api_get, live_text as fetch_text
+from core.storage import load_json, save_json
+from core.wiki import api_get, live_text as fetch_text
 
-from shared.config import load_flags
+from core.config import load_flags
 
 _COMMON = load_flags("core/common")
 

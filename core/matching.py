@@ -2,7 +2,7 @@
 
 from PIL import Image
 
-from shared.config import load_flags
+from core.config import load_flags
 
 _MATCH = load_flags("sources/posts")["match"]
 # The rescue window is shared with the wHash engine and lives in the

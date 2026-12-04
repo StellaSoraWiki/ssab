@@ -16,7 +16,7 @@ Usage: python3 tyrie_nazuna_kr_upload.py [--dry-run]
 import json, os, sys
 
 os.chdir(".")
-from shared.wiki import load_summaries
+from core.wiki import load_summaries
 import pywikibot
 
 WORK = "."

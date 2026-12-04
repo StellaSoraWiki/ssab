@@ -2,12 +2,12 @@
 
 The plan treats existing pages as read-only except for prev, next,
 and alongside link edits. Wikitext reads and edits go through
-shared.wikitext, which parses with mwparserfromhell.
+core.wikitext, which parses with mwparserfromhell.
 """
 
-from shared import wikitext
-from shared.config import load_flags
-from shared.wiki import api_get
+from core import wikitext
+from core.config import load_flags
+from core.wiki import api_get
 
 _COMMON = load_flags("core/common")
 

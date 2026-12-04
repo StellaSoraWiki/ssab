@@ -11,7 +11,7 @@ from pathlib import Path
 
 import yaml
 
-from shared.config import ROOT
+from core.config import ROOT
 
 SOURCES_DIR = ROOT / "sources"
 _ENV_REF = re.compile(r"^\$\{([A-Za-z0-9_]+)\}$")

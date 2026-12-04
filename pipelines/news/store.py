@@ -9,8 +9,8 @@ from contextlib import closing
 import json
 import sqlite3
 
-from shared.config import load_flags
-from shared.storage import DATA
+from core.config import load_flags
+from core.storage import DATA
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS news_posts (

@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 from dotenv import dotenv_values
 
-from shared.config import ROOT, load_flags, load_local_config
+from core.config import ROOT, load_flags, load_local_config
 
 
 class ConfigTest(unittest.TestCase):
@@ -98,7 +98,7 @@ class ConfigTest(unittest.TestCase):
                 )
                 self.assertEqual(os.environ["PYWIKIBOT_DIR"], "/operator/settings")
 
-    def test_shared_modules_have_no_operator_defaults(self):
+    def test_client_modules_have_no_operator_defaults(self):
         keys = (
             "WIKI_API",
             "WIKI_USERNAME",
@@ -112,7 +112,7 @@ class ConfigTest(unittest.TestCase):
         self.run_python(
             "-c",
             "from connectors import bilibili, pacchi\n"
-            "from shared import http, wiki\n"
+            "from core import http, wiki\n"
             "assert not any((wiki.API, wiki.WIKI_USERNAME, http.UA, "
             "pacchi.PACCHI, bilibili.MID, *pacchi.ACCOUNTS.values()))",
             **dict.fromkeys(keys, ""),
@@ -136,7 +136,7 @@ class ConfigTest(unittest.TestCase):
 
     def test_compile_and_import_modules(self):
         modules = []
-        for name in ("shared", "posts", "stickers"):
+        for name in ("connectors", "core", "pipelines"):
             self.assertTrue(compileall.compile_dir(ROOT / name, quiet=2))
             modules.extend(
                 ".".join(path.relative_to(ROOT).with_suffix("").parts)
@@ -195,8 +195,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 from pipelines.posts.cn import cn_step5_apply as apply
-from shared.media import CACHE
-from shared.storage import DATA, load_json, save_json
+from core.media import CACHE
+from core.storage import DATA, load_json, save_json
 
 assert DATA == Path('custom-data') and CACHE == Path('custom-cache')
 save_json('cn_match.json', {'rows': []})
@@ -275,7 +275,7 @@ for link, cn_url in (
                 """
 from unittest.mock import patch
 from pipelines.posts.tracker import tracker_main as tracker
-from shared.storage import load_json, save_json
+from core.storage import load_json, save_json
 
 en = dict(id='1', timestamp_ms=1, date_utc='2026-01-01', text='Episode 1:',
           url='https://example.invalid/status/1', images=['test.png'], videos=[])

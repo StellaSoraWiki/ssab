@@ -24,7 +24,7 @@ BASE = "."
 OUT = os.path.join(BASE, "gap-match-2026-11-28.json")
 WIKI_DIR = "/tmp/gap_wiki"
 TMPJP = "/tmp/jp-fankit-extract"
-UA = os.environ.get("USER_AGENT", "")  # the shared ssab UA, as in shared/http.py
+UA = os.environ.get("USER_AGENT", "")  # the shared ssab UA, as in core/http.py
 API = "https://stellasora.miraheze.org/w/api.php"
 
 

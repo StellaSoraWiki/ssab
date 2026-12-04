@@ -27,12 +27,12 @@ Usage: python3 step5_apply.py [--dry-run]
 import json, os, sys, time
 
 os.chdir(".")
-from shared import wikitext
-from shared.wiki import load_summaries, live_text
-from shared.media import curl_cached
-from shared.storage import load_json
-from shared.wiki import login_wiki, wiki_client
-from shared.config import load_flags
+from core import wikitext
+from core.wiki import load_summaries, live_text
+from core.media import curl_cached
+from core.storage import load_json
+from core.wiki import login_wiki, wiki_client
+from core.config import load_flags
 
 WORK = "."
 LOG_PATH = os.path.join(WORK, "pilot-apply.log")

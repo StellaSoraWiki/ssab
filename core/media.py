@@ -6,8 +6,8 @@ from pathlib import Path
 
 from PIL import Image
 
-from shared.config import ROOT, load_flags
-from shared.http import UA
+from core.config import ROOT, load_flags
+from core.http import UA
 
 _COMMON = load_flags("core/common")
 _FLAGS = load_flags("sources/posts")

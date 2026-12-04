@@ -5,7 +5,7 @@ import subprocess
 import unittest
 from unittest.mock import patch
 
-from shared.sigmatch import SigmatchError, score_candidates
+from core.sigmatch import SigmatchError, score_candidates
 
 
 class ScoreCandidatesTest(unittest.TestCase):
@@ -17,7 +17,7 @@ class ScoreCandidatesTest(unittest.TestCase):
             {"id": "second", "path": "/media/second.gif"},
         ]
 
-    @patch("shared.sigmatch.subprocess.run")
+    @patch("core.sigmatch.subprocess.run")
     def test_sends_batch_and_returns_ordered_scores(self, run):
         run.return_value = subprocess.CompletedProcess(
             args=[],
@@ -45,7 +45,7 @@ class ScoreCandidatesTest(unittest.TestCase):
             {"reference": "/media/reference.png", "candidates": self.candidates},
         )
 
-    @patch("shared.sigmatch.subprocess.run")
+    @patch("core.sigmatch.subprocess.run")
     def test_rejects_worker_order_mismatch(self, run):
         run.return_value = subprocess.CompletedProcess(
             args=[],
@@ -64,14 +64,14 @@ class ScoreCandidatesTest(unittest.TestCase):
     def test_rejects_invalid_hash_size_before_running(self):
         for hash_size in (8.0, True, False, -8, 64):
             with self.subTest(hash_size=hash_size):
-                with patch("shared.sigmatch.subprocess.run") as run:
+                with patch("core.sigmatch.subprocess.run") as run:
                     with self.assertRaisesRegex(ValueError, "hash_size"):
                         score_candidates(
                             "sigmatch", hash_size, "reference", self.candidates
                         )
                     run.assert_not_called()
 
-    @patch("shared.sigmatch.subprocess.run")
+    @patch("core.sigmatch.subprocess.run")
     def test_rejects_invalid_distances_independently(self, run):
         for distance in (float("nan"), -1, 65, 10**400):
             with self.subTest(distance=distance):
@@ -94,12 +94,12 @@ class ScoreCandidatesTest(unittest.TestCase):
 
     def test_rejects_duplicate_candidate_ids_before_running(self):
         duplicate = [self.candidates[0], dict(self.candidates[0])]
-        with patch("shared.sigmatch.subprocess.run") as run:
+        with patch("core.sigmatch.subprocess.run") as run:
             with self.assertRaisesRegex(ValueError, "unique"):
                 score_candidates("sigmatch", 8, "reference", duplicate)
             run.assert_not_called()
 
-    @patch("shared.sigmatch.subprocess.run")
+    @patch("core.sigmatch.subprocess.run")
     def test_wraps_worker_failure(self, run):
         run.return_value = subprocess.CompletedProcess(
             args=[], returncode=2, stdout="", stderr="invalid arguments"

@@ -32,11 +32,11 @@ Writes data/cn_match.json, checkpointed after every row.
 import re
 from collections import Counter, defaultdict
 
-from shared.media import CACHE, curl_cached
-from shared.storage import load_json, save_json
-from shared.config import load_flags
-from shared.matching import RESCUE_SECONDS, distance, shifted_gray_distance
-from shared.media import frame_signature, image_sig
+from core.media import CACHE, curl_cached
+from core.storage import load_json, save_json
+from core.config import load_flags
+from core.matching import RESCUE_SECONDS, distance, shifted_gray_distance
+from core.media import frame_signature, image_sig
 
 _FLAGS = load_flags("sources/posts")
 _BILIBILI = load_flags("connectors/bilibili-scrape")

@@ -21,12 +21,12 @@ from connectors.pacchi import (
     parse_items,
     search_url,
 )
-from shared.storage import save_json
+from core.storage import save_json
 
 # NOTE: the OPML's JP query is ステラぱれぼだ, but the JP posts actually use
 # ステラぱれーど！ (long-vowel mark) -- the OPML query matches nothing.
 # Hunt JP with the posts' real series name; flagged in the run report
-from shared.config import load_flags
+from core.config import load_flags
 
 _FLAGS = load_flags("sources/posts")
 _PACCHI = load_flags("connectors/pacchi")

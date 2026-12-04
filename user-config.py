@@ -2,7 +2,7 @@
 
 import os
 
-from shared.config import load_flags as _load_flags
+from core.config import load_flags as _load_flags
 
 family = "ssab"
 family_files[family] = os.environ["WIKI_API"]

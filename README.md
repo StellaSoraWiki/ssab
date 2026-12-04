@@ -39,7 +39,7 @@ environment. Choose the command for the workflow you want to run.
 
 The pipelines keep media in its original format, apply the English file
 categories to translated post files, copy English descriptions as supplied, and
-search series feeds incrementally. The `edit-summaries.yaml` file defines edit
+search series feeds incrementally. The `core/edit-summaries.yaml` file defines edit
 summaries.
 
 ## Build the media matcher
@@ -68,13 +68,15 @@ uv run python -m unittest discover -s tests
 
 | Path | Contents |
 | ---- | -------- |
-| `shared/` | Configuration, source clients, and shared helpers |
-| `posts/smp/` | Social Media Posts workflow |
-| `posts/odyssey/` | Stella Odyssey workflow |
-| `posts/cn/` | Bilibili Chinese-language workflow |
-| `posts/tracker/` | Incremental post tracker |
-| `stickers/audit_fix/` | Sticker inventory and corrections |
-| `stickers/uploads/` | Sticker pack uploads |
+| `connectors/` | Source clients for external services |
+| `core/` | Configuration, storage, and shared helpers |
+| `pipelines/posts/smp/` | Social Media Posts workflow |
+| `pipelines/posts/odyssey/` | Stella Odyssey workflow |
+| `pipelines/posts/cn/` | Bilibili Chinese-language workflow |
+| `pipelines/posts/tracker/` | Incremental post tracker |
+| `pipelines/news/` | Official news and banner workflow |
+| `pipelines/stickers/audit_fix/` | Sticker inventory and corrections |
+| `pipelines/stickers/uploads/` | Sticker pack uploads |
 | `tools/sigmatch/` | Go media matcher and SQLite signature store |
 | `one_shots/` | Standalone maintenance scripts |
 | `data/` | Pipeline databases and structured records |

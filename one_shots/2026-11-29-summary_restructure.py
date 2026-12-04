@@ -25,9 +25,9 @@ import re
 import sys
 import time
 
-from shared.storage import load_json, save_json
-from shared.wiki import API, SUMMARIES_PATH, session
-from shared.config import load_flags
+from core.storage import load_json, save_json
+from core.wiki import API, SUMMARIES_PATH, session
+from core.config import load_flags
 
 _COMMON = load_flags("core/common")
 # Settings for this restructuring pass, kept with the script.

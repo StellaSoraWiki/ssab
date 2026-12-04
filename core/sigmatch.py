@@ -4,7 +4,7 @@ import json
 import math
 import subprocess
 
-from shared.config import load_flags
+from core.config import load_flags
 
 _SCORE_TIMEOUT_SECONDS = load_flags("core/sigmatch")["score_timeout_seconds"]
 

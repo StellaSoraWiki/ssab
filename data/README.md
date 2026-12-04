@@ -57,7 +57,7 @@ To migrate an existing data directory, hydrate its Git LFS files, stop
 pipeline writers, and run this command from the repository root:
 
 ```bash
-uv run -m shared.migrate_storage --replace-current
+uv run -m core.migrate_storage --replace-current
 ```
 
 Use this command for the initial upgrade when the legacy files are your

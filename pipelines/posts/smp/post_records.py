@@ -3,7 +3,7 @@
 import re
 
 from connectors.pacchi import ACCOUNTS
-from shared.storage import load_json
+from core.storage import load_json
 
 
 _SERIES_NAMES = ("Trekker Tidbits", "Nova Manga", "Nova Doodles")

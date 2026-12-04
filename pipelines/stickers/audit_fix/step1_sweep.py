@@ -8,9 +8,9 @@ Writes inventory.json: {title: {text, categories}}.
 """
 
 import json, sys, os
-from shared.config import ROOT
-from shared.wiki import api_get
-from shared.config import load_flags
+from core.config import ROOT
+from core.wiki import api_get
+from core.config import load_flags
 
 _COMMON = load_flags("core/common")
 _FLAGS = load_flags("sources/stickers")

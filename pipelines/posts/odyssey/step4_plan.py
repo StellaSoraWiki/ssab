@@ -6,9 +6,9 @@ writes a JSON plan and does not edit the wiki.
 
 import os, sys
 
-from shared import wikitext
-from shared.storage import load_json, save_json
-from shared.wiki import api_get
+from core import wikitext
+from core.storage import load_json, save_json
+from core.wiki import api_get
 
 SERIES = "Stella Odyssey"
 SUMMARIES = {

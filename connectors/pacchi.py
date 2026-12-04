@@ -7,9 +7,9 @@ import time
 import urllib.parse
 from datetime import datetime, timezone
 
-from shared import http
-from shared.config import load_flags
-from shared.http import curl_with_status as _curl_once
+from core import http
+from core.config import load_flags
+from core.http import curl_with_status as _curl_once
 
 _FLAGS = load_flags("sources/posts")
 _PACCHI = load_flags("connectors/pacchi")

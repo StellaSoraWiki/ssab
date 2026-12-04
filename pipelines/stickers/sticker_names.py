@@ -2,7 +2,7 @@
 
 import re
 
-from shared.config import load_flags
+from core.config import load_flags
 
 LANG = load_flags("sources/stickers")["language_categories"]
 

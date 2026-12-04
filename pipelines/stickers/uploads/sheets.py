@@ -1,6 +1,6 @@
 import os, glob, sys
 from PIL import Image, ImageDraw
-from shared.config import load_flags
+from core.config import load_flags
 
 _FLAGS = load_flags("sources/stickers")
 

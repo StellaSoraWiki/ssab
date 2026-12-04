@@ -15,10 +15,10 @@ Usage: python3 smp_step2d_extra.py
 
 import os, sys
 
-from shared.storage import save_json
+from core.storage import save_json
 from pipelines.posts.smp.smp_step2_hunt import hunt_query  # noqa: E402
 
-from shared.config import load_flags
+from core.config import load_flags
 
 _FLAGS = load_flags("sources/posts")
 
@@ -36,7 +36,7 @@ def main():
         path = f"smp_posts_extra_{lang}.json"
         existing = {}
         try:
-            from shared.storage import load_json
+            from core.storage import load_json
 
             existing = {p["id"]: p for p in load_json(path)["posts"]}
         except FileNotFoundError:

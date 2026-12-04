@@ -11,7 +11,7 @@ import time
 
 import requests
 
-from shared.http import browser_ua
+from core.http import browser_ua
 
 # Canonical category for each type label a site can report
 _LABEL_CATEGORIES = {

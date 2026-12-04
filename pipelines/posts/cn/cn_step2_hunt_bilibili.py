@@ -22,7 +22,7 @@ from connectors.bilibili import (
     meta_name_for,
     save_checkpoint,
 )
-from shared.config import load_flags
+from core.config import load_flags
 
 SAFETY_MAX_PAGES = load_flags("connectors/bilibili-scrape")["backfill_pages"]
 DEFAULT_OUT = "cn_posts_bilibili.json"

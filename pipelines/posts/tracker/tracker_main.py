@@ -16,9 +16,9 @@ from collections import Counter
 from pipelines.posts.odyssey.step3_match import post_body as odyssey_body
 from pipelines.posts.smp.post_records import post_body as smp_body
 from connectors import bilibili as bili
-from shared import wikitext
-from shared.config import ROOT, load_flags
-from shared.media import curl_cached, frame_path
+from core import wikitext
+from core.config import ROOT, load_flags
+from core.media import curl_cached, frame_path
 from connectors.pacchi import (
     ACCOUNTS,
     PACCHI,
@@ -31,8 +31,8 @@ from connectors.pacchi import (
     post_url,
     search_url,
 )
-from shared.sigmatch import score_candidates
-from shared.storage import (
+from core.sigmatch import score_candidates
+from core.storage import (
     load_json,
     load_records,
     load_tracker_state,
@@ -40,8 +40,8 @@ from shared.storage import (
     save_records,
     save_tracker_checkpoint,
 )
-from shared.wiki import api_get, live_text, load_summaries, login_wiki, wiki_client
-from shared.wiki import live_text as live_wikitext
+from core.wiki import api_get, live_text, load_summaries, login_wiki, wiki_client
+from core.wiki import live_text as live_wikitext
 
 _COMMON = load_flags("core/common")
 _FLAGS = load_flags("sources/posts")

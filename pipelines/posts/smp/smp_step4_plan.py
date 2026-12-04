@@ -26,12 +26,12 @@ Writes data/smp_plan.json. No wiki changes.
 import os, sys
 from collections import Counter
 
-from shared import wikitext
-from shared.wiki import load_summaries
-from shared.storage import load_json, save_json
-from shared.wiki import api_get
+from core import wikitext
+from core.wiki import load_summaries
+from core.storage import load_json, save_json
+from core.wiki import api_get
 
-from shared.config import load_flags
+from core.config import load_flags
 
 _COMMON = load_flags("core/common")
 

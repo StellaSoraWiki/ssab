@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import sqlite3
 
-from shared.config import ROOT, load_flags
+from core.config import ROOT, load_flags
 
 DATA = Path(os.getenv("SSAB_DATA") or ROOT / "data")
 

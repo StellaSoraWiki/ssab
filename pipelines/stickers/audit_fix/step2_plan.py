@@ -17,11 +17,11 @@ Writes plan.json: {edits, moves, category_creates, report_only}.
 """
 
 import json, sys, os
-from shared import wikitext
-from shared.config import ROOT
+from core import wikitext
+from core.config import ROOT
 from pipelines.stickers.sticker_names import parse_name, rename_target, LANG
-from shared.wiki import api_get
-from shared.config import load_flags
+from core.wiki import api_get
+from core.config import load_flags
 
 _COMMON = load_flags("core/common")
 _FLAGS = load_flags("sources/stickers")

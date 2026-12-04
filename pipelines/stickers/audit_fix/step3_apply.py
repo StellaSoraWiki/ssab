@@ -9,10 +9,10 @@ no longer match the plan's "old" text / source titles and are skipped.
 import json, sys, os
 
 os.chdir(".")
-from shared.config import ROOT
-from shared.wiki import load_summaries
-from shared.wiki import login_wiki, wiki_client
-from shared.config import load_flags
+from core.config import ROOT
+from core.wiki import load_summaries
+from core.wiki import login_wiki, wiki_client
+from core.config import load_flags
 
 SUMMARY_FOR_KIND = {
     "template": "file_add_template",

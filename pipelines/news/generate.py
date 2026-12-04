@@ -11,7 +11,7 @@ that, banners that share an identical window.
 import os
 import re
 
-from shared import wikitext
+from core import wikitext
 
 _TYPE_NAMES = {"trekker": "Limited Trekker Banner",
                "disc": "Limited Disc Banner"}

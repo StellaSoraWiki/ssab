@@ -14,11 +14,11 @@ Writes data/smp_rows.json and data/smp_files.json.
 
 import sys, os
 
-from shared import wikitext
-from shared.storage import save_json
-from shared.wiki import api_get
+from core import wikitext
+from core.storage import save_json
+from core.wiki import api_get
 
-from shared.config import load_flags
+from core.config import load_flags
 
 _COMMON = load_flags("core/common")
 

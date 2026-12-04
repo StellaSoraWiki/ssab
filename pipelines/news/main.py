@@ -13,12 +13,12 @@ import sys
 import time
 
 from pipelines.news import baseline, extract, generate, link, series, store
-from shared import registry
+from core import registry
 from connectors import official_news
-from shared.config import load_flags
-from shared.media import curl_cached
-from shared.storage import load_json, save_json
-from shared.wiki import live_text, load_summaries, login_wiki, wiki_client
+from core.config import load_flags
+from core.media import curl_cached
+from core.storage import load_json, save_json
+from core.wiki import live_text, load_summaries, login_wiki, wiki_client
 
 _FLAGS = load_flags("sources/news")
 _SWITCHES = _FLAGS["switches"]
@@ -300,7 +300,7 @@ def stage_verify():
     """
     import datetime
 
-    from shared.wiki import api_get
+    from core.wiki import api_get
 
     wiki_pages = baseline.load_baseline()
     now = datetime.datetime.now(datetime.timezone.utc)

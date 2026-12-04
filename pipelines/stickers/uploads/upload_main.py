@@ -12,10 +12,10 @@ import glob, importlib, os, sys
 
 os.chdir(".")
 from pipelines.stickers.sticker_names import LANG
-from shared.wiki import load_summaries
-from shared.wiki import login_wiki, wiki_client
+from core.wiki import load_summaries
+from core.wiki import login_wiki, wiki_client
 
-from shared.config import load_flags
+from core.config import load_flags
 
 _FLAGS = load_flags("sources/stickers")
 _COMMON = load_flags("core/common")
