@@ -119,6 +119,8 @@ class Publisher:
             print(f"EDIT PAGE {item.title}: {item.tag}")
         for item in plan.moves:
             print(f"MOVE {item.from_file} -> {item.to_file}")
+        for item in plan.page_creates:
+            print(f"CREATE PAGE {item.title}: {item.tag}")
 
     def apply(self, plan, post_links):
         """Apply a plan and return the counts of what was written.
@@ -345,6 +347,37 @@ class Publisher:
             self._report("page_edit_failed", f"{item.tag}: {ex!r}")
             return False
 
+    def apply_page_creates(self, items):
+        """Create planned pages; return one success flag per item.
+
+        Callers classify existence themselves, so an item is
+        written as planned. A missing summary stops the item even
+        in dry-run mode.
+        """
+        return [self._apply_one_create(item) for item in items]
+
+    def _apply_one_create(self, item):
+        if item.summary_key not in self._summaries:
+            self._report(
+                "missing_summary",
+                f"{item.summary_key} missing; {item.tag} stopped",
+            )
+            return False
+        if self._dry_run:
+            self._say("DRY would create page " + item.tag)
+            return True
+        try:
+            client, site = self._ensure_site()
+            page = client.Page(site, item.title)
+            page.text = item.text
+            page.save(summary=self._summaries[item.summary_key])
+            self._say("DONE create page " + item.tag)
+            self._touched.append(item.title)
+            return True
+        except Exception as ex:
+            self._report("create_failed", f"{item.tag}: {ex!r}")
+            return False
+
     def apply_file_moves(self, items, pace_seconds=0.0):
         """Move planned files; return one status per item.
 
@@ -429,9 +462,18 @@ class Publisher:
 
     def purge(self):
         """Purge the cache for every title this publisher wrote."""
-        if self._dry_run or not self._touched:
+        self.purge_titles(self._touched)
+
+    def purge_titles(self, titles):
+        """Purge the cache for the given titles, batched.
+
+        Callers that purge a set they chose themselves, such as
+        every file in a category, pass the titles here; purge()
+        passes the titles this publisher wrote.
+        """
+        if self._dry_run or not titles:
             return
-        titles = list(dict.fromkeys(self._touched))
+        titles = list(dict.fromkeys(titles))
         try:
             _, site = self._ensure_site()
             batch = _COMMON["wiki_batch_size"]

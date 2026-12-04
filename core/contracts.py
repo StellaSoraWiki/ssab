@@ -302,6 +302,45 @@ class PageEditItem:
 
 
 @dataclasses.dataclass(frozen=True)
+class PageCreateItem:
+    """Create one page with the given text under a summary key.
+
+    Unlike CreateItem, which is specific to banner pages, this item
+    carries its own summary key. The tag names the creation in logs
+    and reports. Callers classify existence themselves; the
+    publisher writes the page as planned.
+    """
+
+    title: str
+    text: str
+    summary_key: str
+    tag: str
+
+    def __post_init__(self):
+        _require_text("PageCreateItem", "title", self.title)
+        _require_text("PageCreateItem", "text", self.text)
+        _require_text("PageCreateItem", "summary_key", self.summary_key)
+        _require_text("PageCreateItem", "tag", self.tag)
+
+    def to_dict(self):
+        return {
+            "title": self.title,
+            "text": self.text,
+            "summary_key": self.summary_key,
+            "tag": self.tag,
+        }
+
+    @classmethod
+    def from_dict(cls, data):
+        return cls(
+            title=data["title"],
+            text=data["text"],
+            summary_key=data["summary_key"],
+            tag=data["tag"],
+        )
+
+
+@dataclasses.dataclass(frozen=True)
 class MoveItem:
     """Move one file to a new name, leaving a redirect behind."""
 
@@ -347,6 +386,7 @@ class Plan:
     file_uploads: tuple = ()
     page_edits: tuple = ()
     moves: tuple = ()
+    page_creates: tuple = ()
 
     def __post_init__(self):
         object.__setattr__(
@@ -399,6 +439,13 @@ class Plan:
             "moves",
             _coerce_items("Plan", "moves", self.moves, MoveItem),
         )
+        object.__setattr__(
+            self,
+            "page_creates",
+            _coerce_items(
+                "Plan", "page_creates", self.page_creates, PageCreateItem
+            ),
+        )
 
     def summary_keys(self):
         """Edit summary keys this plan needs, in first-use order."""
@@ -422,6 +469,9 @@ class Plan:
         for item in self.moves:
             if item.summary_key not in keys:
                 keys.append(item.summary_key)
+        for item in self.page_creates:
+            if item.summary_key not in keys:
+                keys.append(item.summary_key)
         return keys
 
     def to_dict(self):
@@ -439,6 +489,9 @@ class Plan:
             ],
             "page_edits": [item.to_dict() for item in self.page_edits],
             "moves": [item.to_dict() for item in self.moves],
+            "page_creates": [
+                item.to_dict() for item in self.page_creates
+            ],
         }
 
     @classmethod
@@ -453,6 +506,7 @@ class Plan:
             "file_uploads",
             "page_edits",
             "moves",
+            "page_creates",
         }
         for key in data:
             if key not in known:
@@ -484,5 +538,9 @@ class Plan:
             ),
             moves=tuple(
                 MoveItem.from_dict(item) for item in data.get("moves", ())
+            ),
+            page_creates=tuple(
+                PageCreateItem.from_dict(item)
+                for item in data.get("page_creates", ())
             ),
         )

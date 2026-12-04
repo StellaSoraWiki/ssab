@@ -8,6 +8,7 @@ from core.contracts import (
     EditItem,
     FileUploadItem,
     MoveItem,
+    PageCreateItem,
     PageEditItem,
     Plan,
     RawRecord,
@@ -134,6 +135,7 @@ class PlanTest(unittest.TestCase):
                 "file_uploads",
                 "page_edits",
                 "moves",
+                "page_creates",
             ],
         )
         self.assertEqual(
@@ -271,6 +273,27 @@ class PostsItemsTest(unittest.TestCase):
         self.assertEqual(plan.summary_keys(), ["file_move_series"])
         with self.assertRaisesRegex(ValueError, "MoveItem.to_file"):
             MoveItem(from_file="A.png", to_file="")
+
+    def test_page_create_item_round_trip_and_summary_key(self):
+        item = PageCreateItem(
+            title="Category:Pack 17 stickers",
+            text="{{Catnav|Stickers}}\n[[Category:Stickers]]",
+            summary_key="category_create_pack",
+            tag="create Category:Pack 17 stickers",
+        )
+        plan = Plan(page_creates=[item])
+        self.assertEqual(Plan.from_dict(plan.to_dict()), plan)
+        self.assertEqual(
+            list(plan.to_dict()["page_creates"][0]),
+            ["title", "text", "summary_key", "tag"],
+        )
+        self.assertEqual(plan.summary_keys(), ["category_create_pack"])
+        with self.assertRaisesRegex(ValueError, "Plan.page_creates"):
+            Plan(page_creates=[{"title": "x"}])
+        with self.assertRaisesRegex(ValueError, "PageCreateItem.tag"):
+            PageCreateItem(
+                title="T", text="x", summary_key="k", tag=""
+            )
 
 
 class PlanItemTest(unittest.TestCase):

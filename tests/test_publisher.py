@@ -11,6 +11,7 @@ from core.contracts import (
     EditItem,
     FileUploadItem,
     MoveItem,
+    PageCreateItem,
     PageEditItem,
     Plan,
     SeriesCreateItem,
@@ -570,6 +571,98 @@ class PostsPublisherTest(unittest.TestCase):
         publisher.apply_file_uploads([upload_item()])
         publisher.purge()
         self.assertEqual(log, [])
+
+
+CREATE_SUMMARIES = {
+    "category_create_pack": "Create missing sticker pack category page",
+}
+
+
+def create_item(**overrides):
+    values = {
+        "title": "Category:Pack 17 stickers",
+        "text": "{{Catnav|Stickers}}\n[[Category:Stickers]]",
+        "summary_key": "category_create_pack",
+        "tag": "create Category:Pack 17 stickers",
+    }
+    values.update(overrides)
+    return PageCreateItem(**values)
+
+
+class PageCreatePublisherTest(unittest.TestCase):
+    def make_publisher(self, log, exceptions, **overrides):
+        summaries = overrides.pop("summaries", CREATE_SUMMARIES)
+        kwargs = {
+            "file_exists": lambda name: False,
+            "apply_link_edit": lambda *args: None,
+            "page_text": lambda title: None,
+            "download": lambda url, name: "/tmp/x",
+            "client": lambda: PostsFakeClient(log),
+            "login": lambda site: None,
+            "on_exception": lambda kind, detail: exceptions.append(
+                (kind, detail)
+            ),
+            "log": lambda message: None,
+        }
+        kwargs.update(overrides)
+        return Publisher(summaries, (), **kwargs)
+
+    def test_create_success(self):
+        log, exceptions = [], []
+        publisher = self.make_publisher(log, exceptions)
+        results = publisher.apply_page_creates([create_item()])
+        self.assertEqual(results, [True])
+        self.assertEqual(
+            log,
+            [
+                (
+                    "save",
+                    "Category:Pack 17 stickers",
+                    create_item().text,
+                    "Create missing sticker pack category page",
+                )
+            ],
+        )
+        self.assertEqual(publisher.touched, ["Category:Pack 17 stickers"])
+        self.assertEqual(exceptions, [])
+
+    def test_create_missing_summary_stops_even_in_dry_run(self):
+        log, exceptions = [], []
+        publisher = self.make_publisher(
+            log, exceptions, dry_run=True, summaries={}
+        )
+        results = publisher.apply_page_creates([create_item()])
+        self.assertEqual(results, [False])
+        self.assertEqual(
+            exceptions,
+            [
+                (
+                    "missing_summary",
+                    "category_create_pack missing; "
+                    "create Category:Pack 17 stickers stopped",
+                )
+            ],
+        )
+        self.assertEqual(log, [])
+
+    def test_create_dry_run_writes_nothing(self):
+        log, exceptions = [], []
+
+        def no_client():
+            raise AssertionError("client built in dry-run mode")
+
+        publisher = self.make_publisher(
+            log, exceptions, dry_run=True, client=no_client
+        )
+        self.assertEqual(publisher.apply_page_creates([create_item()]), [True])
+        self.assertEqual(log, [])
+
+    def test_purge_titles_purges_the_given_titles_once(self):
+        log, exceptions = [], []
+        publisher = self.make_publisher(log, exceptions)
+        publisher.purge_titles(["A", "B", "A"])
+        self.assertEqual(log, [("purge", "A|B")])
+        self.assertEqual(exceptions, [])
 
 
 MOVE_SUMMARIES = {"file_move_series": "Add series to file name"}
