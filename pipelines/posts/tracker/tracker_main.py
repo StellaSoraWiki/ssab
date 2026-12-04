@@ -1,10 +1,13 @@
 """Poll configured post sources and update tracker state and wiki pages.
 
-The tracker fetches new records incrementally, merges them into persistent
-pools, classifies and matches eligible posts, and records exceptions for
-review. Checkpoints make completed work safe to resume.
+The runtime polls the registry sources in sources/posts.yaml
+through their connectors into the tracker pools. The tracker
+classifies and matches eligible posts, plans file uploads and
+page row edits as plan items, and applies them through the
+publisher. Exceptions are recorded for review, and checkpoints
+make completed work safe to resume.
 
-Usage: python3 tracker_main.py [--dry-run]
+Usage: python -m pipelines.posts.tracker.tracker_main [--dry-run]
 """
 
 import os
@@ -16,21 +19,19 @@ from collections import Counter
 from pipelines.posts.odyssey.step3_match import post_body as odyssey_body
 from pipelines.posts.smp.post_records import post_body as smp_body
 from connectors import bilibili as bili
-from core import wikitext
+from connectors import pacchi as pacchi_connector
+from core import registry, wikitext
 from core.config import ROOT, load_flags
+from core.contracts import FileUploadItem, PageEditItem, Plan
 from core.media import curl_cached, frame_path
 from connectors.pacchi import (
     ACCOUNTS,
     PACCHI,
-    PacchiError,
     fetch_post_direct,
-    fetch_search_page,
-    fetch_timeline_page,
-    next_page_url,
-    parse_items,
     post_url,
-    search_url,
 )
+from core.publisher import Publisher
+from core.runtime import Runtime
 from core.sigmatch import score_candidates
 from core.storage import (
     load_json,
@@ -40,7 +41,7 @@ from core.storage import (
     save_records,
     save_tracker_checkpoint,
 )
-from core.wiki import api_get, live_text, load_summaries, login_wiki, wiki_client
+from core.wiki import api_get, live_text, load_summaries
 from core.wiki import live_text as live_wikitext
 
 _COMMON = load_flags("core/common")
@@ -67,7 +68,11 @@ SMP_SECTION = _FLAGS["smp_sections"]
 PREFIX = _FLAGS["filename_prefixes"]
 ODYSSEY_CATS = _FLAGS["odyssey_categories"]
 
-TRACKER_SEARCHES = _FLAGS["tracker_searches"]
+_ADAPTERS = {
+    "pacchi_search": pacchi_connector,
+    "pacchi_timeline": pacchi_connector,
+    "bilibili_feed": bili,
+}
 
 REPORT = {
     "fetched": {},
@@ -156,255 +161,195 @@ def merge_posts(existing, fetched):
 
 
 # ------------------------------------------------------------------ fetch
-# Pacchi outage latch: the first PacchiError of the run is recorded as
-# an exception and every later Pacchi fetch short-circuits to '' (the
-# callers treat that as an empty page and stop paging)
-_PACCHI_DOWN = [False]
+class TrackerSink:
+    """Runtime sink that merges polled posts into the tracker pools.
 
-CN_BACKOFF_RETRIES = _BILIBILI["poll_retries"]
+    The pools keep their established stores: the search store, the
+    Odyssey store, the per-language timelines, and the CN pool. The
+    sink routes each record by its source's registry definition,
+    tracks which post IDs are new to each store, and collects the
+    polls' query counts and error reports for the run report.
+    """
 
+    def __init__(self, search_store, odyssey_store, timelines):
+        self._search_store = search_store
+        self._odyssey_store = odyssey_store
+        self._timelines = timelines
+        self._definitions = registry.load_sources("posts")
+        self.new_ids = set()
+        self.cn_new_ids = set()
+        self.errors = []
+        self._cn_pool = None
+        self._cn_known_at_start = set()
 
-def _fetch_page(fetch_fn, url, net):
-    """One Pacchi page fetch through the outage latch."""
-    if _PACCHI_DOWN[0]:
-        return ""
-    try:
-        return fetch_fn(url)
-    except PacchiError as ex:
-        _PACCHI_DOWN[0] = True
-        exception(
-            "pacchi_unavailable",
-            f"{net}: skipping Pacchi fetches for the rest of this " f"run ({ex})",
-        )
-        return ""
+    def _route(self, source):
+        definition = self._definitions[source]
+        options = definition.get("options") or {}
+        return definition, options.get("store"), options
 
+    def known_ids(self, source):
+        """Post IDs the source's incremental stop compares against.
 
-def hunt_incremental(lang, query, known_ids):
-    """One incremental Pacchi search: page newest-first and stop
-    after the first page whose items are all already in known_ids
-    (that page is the one-page overlap buffer and is still merged).
-    The pools are fully backfilled, so anything older than the first
-    all-known page is already stored; this never pages to exhaustion.
-    Returns (posts, pages_fetched)."""
-    account = ACCOUNTS[lang]
-    if not PACCHI or not account:
-        raise RuntimeError(f"Set PACCHI_BASE and X_ACCOUNT_{lang} for this search")
-    url = search_url(account, query)
-    seen, posts = set(), []
-    pages = 0
-    for page_no in range(1, _FLAGS["search_pages"] + 1):
-        raw = _fetch_page(fetch_search_page, url, "search")
-        pages += 1
-        items = parse_items(raw, account)
-        fresh = [p for p in items if p["id"] not in known_ids]
-        for p in items:
-            if p["id"] not in seen:
-                seen.add(p["id"])
-                posts.append(p)
-        log(
-            f"  search {lang} q={query!r} page {page_no}: "
-            f"{len(items)} items, {len(fresh)} new to pool"
-        )
-        if not items or not fresh:
-            break
-        next_url = next_page_url(url, raw)
-        if not next_url:
-            break
-        url = next_url
-        time.sleep(_FLAGS["page_spacing_seconds"])
-    posts.sort(key=lambda p: p["timestamp_ms"])
-    return posts, pages
+        Searches and Odyssey polls stop against the union of every
+        pool for their language; timelines and the CN feed stop
+        against their own pools.
+        """
+        definition, store, _ = self._route(source)
+        lang = definition["language"]
+        if store == "timeline":
+            return {p["id"] for p in self._timelines[lang]}
+        if store == "cn":
+            return set(self._load_cn_pool())
+        known = {p["id"] for p in self._timelines[lang]}
+        for per_lang in (self._search_store.get("searches") or {}).values():
+            known.update(p["id"] for p in per_lang.get(lang, []))
+        known.update(p["id"] for p in self._odyssey_store.get(lang, []))
+        return known
 
+    def load_state(self, source):
+        return {}
 
-def fetch_searches(search_store, odyssey_store, timelines):
-    """Net (a): series searches with corrected queries, incremental —
-    each search pages newest-first and stops at the first page whose
-    posts are all already in the stored pools (one-page overlap
-    buffer), exactly like the timeline head scan. Merges into the
-    stores and saves them. Returns newly seen post IDs."""
-    known = {lang: {p["id"] for p in timelines[lang]} for lang in LANGS}
-    for per_lang in (search_store.get("searches") or {}).values():
-        for lang, posts in per_lang.items():
-            if lang in known:
-                known[lang].update(p["id"] for p in posts)
-    for lang in LANGS:
-        known[lang].update(p["id"] for p in odyssey_store.get(lang, []))
-    new_ids = set()
-    pages_total = 0
-    # Odyssey (its own store + query table)
-    for lang in LANGS:
-        posts, pages = hunt_incremental(
-            lang, _FLAGS["odyssey_queries"][lang], known[lang]
-        )
-        pages_total += pages
-        merged, fresh = merge_posts(odyssey_store.get(lang, []), posts)
-        odyssey_store[lang] = merged
-        known[lang].update(p["id"] for p in posts)
-        new_ids.update(fresh)
-        log(
-            f"fetch odyssey search {lang}: {len(posts)} found in "
-            f"{pages} page(s), {len(fresh)} new to pool"
-        )
-    save_json("odyssey_posts.json", odyssey_store)
-    # SMP series + stickers
-    searches = search_store.setdefault("searches", {})
-    report = search_store.setdefault("query_report", {})
-    for label, per_lang in TRACKER_SEARCHES.items():
-        searches.setdefault(label, {})
-        for lang, queries in per_lang.items():
-            if lang not in known:
-                continue
-            got = []
-            for query in queries:
-                got, pages = hunt_incremental(lang, query, known[lang])
-                pages_total += pages
-                report[f"{label}/{lang}/{query}"] = len(got)
-                if got:
-                    break
-            merged, fresh = merge_posts(searches[label].get(lang, []), got)
-            searches[label][lang] = merged
-            known[lang].update(p["id"] for p in got)
-            new_ids.update(fresh)
-            log(
-                f"fetch search {label} {lang}: {len(got)} found, "
-                f"{len(fresh)} new to pool"
+    def save_state(self, source, state):
+        _, store, options = self._route(source)
+        for entry in state.get("errors") or []:
+            self.errors.append((entry[0], entry[1]))
+        if store == "search":
+            counts = state.get("query_counts") or {}
+            if counts:
+                report = self._search_store.setdefault("query_report", {})
+                label = options["series"]
+                lang = self._definitions[source]["language"]
+                for query, count in counts.items():
+                    report[f"{label}/{lang}/{query}"] = count
+
+    def save_records(self, records):
+        by_source = {}
+        for record in records:
+            post = {
+                key: value
+                for key, value in record.payload.items()
+                if key != "post_id"
+            }
+            by_source.setdefault(record.source, []).append(post)
+        for source, posts in by_source.items():
+            self._merge(source, posts)
+
+    def _merge(self, source, posts):
+        definition, store, options = self._route(source)
+        lang = definition["language"]
+        if store == "timeline":
+            merged, fresh = merge_posts(self._timelines[lang], posts)
+            if fresh:
+                self._timelines[lang] = merged
+                self.new_ids.update(fresh)
+                save_json(f"smp_posts_timeline_{lang}.json", merged)
+            return
+        if store == "odyssey":
+            merged, fresh = merge_posts(
+                self._odyssey_store.get(lang, []), posts
             )
-        save_json("smp_posts_search.json", search_store)
-    REPORT["fetched"]["search_mode"] = "incremental"
-    REPORT["fetched"]["search_pages"] = pages_total
-    log(f"fetch searches complete: {pages_total} page(s) total " f"(incremental)")
-    return new_ids
+            self._odyssey_store[lang] = merged
+            self.new_ids.update(fresh)
+            save_json("odyssey_posts.json", self._odyssey_store)
+            return
+        if store == "search":
+            searches = self._search_store.setdefault("searches", {})
+            per_label = searches.setdefault(options["series"], {})
+            merged, fresh = merge_posts(per_label.get(lang, []), posts)
+            per_label[lang] = merged
+            self.new_ids.update(fresh)
+            save_json("smp_posts_search.json", self._search_store)
+            return
+        if store == "cn":
+            pool = self._load_cn_pool()
+            for post in posts:
+                if post["id"] not in self._cn_known_at_start:
+                    self.cn_new_ids.add(post["id"])
+                pool[post["id"]] = post
+            self._save_cn_pool()
+            return
+        raise ValueError(f"{source}: unknown store {store!r}")
 
-
-def fetch_timeline_heads(timelines):
-    """Net (b): page each account's profile from the head until a page
-    is entirely known (reconnected with the stored timeline). Merges
-    and saves per account. The saved .cursor files (backfill resume
-    points for older pages) are left untouched."""
-    new_ids = set()
-    for lang in LANGS:
-        account = ACCOUNTS[lang]
-        if not PACCHI or not account:
-            raise RuntimeError(
-                f"Set PACCHI_BASE and X_ACCOUNT_{lang} for this timeline"
+    def _load_cn_pool(self):
+        if self._cn_pool is None:
+            out_name = "cn_posts_bilibili.json"
+            self._cn_pool, _ = bili.load_existing(
+                out_name, bili.meta_name_for(out_name)
             )
-        known = {p["id"] for p in timelines[lang]}
-        url = f"{PACCHI}/{account}"
-        fresh_all = []
-        for page_no in range(1, _FLAGS["timeline_pages"] + 1):
-            raw = _fetch_page(fetch_timeline_page, url, "timeline")
-            items = parse_items(raw, account)
-            fresh = [p for p in items if p["id"] not in known]
-            fresh_all.extend(fresh)
-            log(
-                f"fetch timeline head {lang} page {page_no}: "
-                f"{len(items)} items, {len(fresh)} new"
-            )
-            if not items or not fresh:
-                break
-            next_url = next_page_url(url, raw)
-            if not next_url:
-                break
-            url = next_url
-            time.sleep(_FLAGS["page_spacing_seconds"])
-        if fresh_all:
-            merged, fresh = merge_posts(timelines[lang], fresh_all)
-            timelines[lang] = merged
-            new_ids.update(fresh)
-            save_json(f"smp_posts_timeline_{lang}.json", timelines[lang])
-    return new_ids
+            self._cn_known_at_start = set(self._cn_pool)
+        return self._cn_pool
 
+    def _save_cn_pool(self):
+        from datetime import datetime, timezone
 
-def fetch_cn_incremental(out_name="cn_posts_bilibili.json", meta_name=None):
-    """Net (c): the Bilibili CN opus feed, incremental like the other
-    nets -- page newest-first and stop after the first page whose
-    posts are all already in the CN pool (the pool is backfilled, so
-    anything older is already stored). One detail call per new post;
-    records land in the CN pool in the same shape as
-    the Pacchi pools, so the CN matching/filing path consumes them exactly
-    like other post pools. Risk and rate codes (-412/-352/-799) retry
-    with the bounded backoff (CN_BACKOFF_RETRIES); a net that stays
-    blocked is exceptioned and the run continues. 图文 only: video
-    posts are not covered by this route (see docs/BILIBILI_CN.md).
-    Returns the set of new CN post IDs."""
-    from datetime import datetime, timezone
-
-    meta_name = meta_name or bili.meta_name_for(out_name)
-    known, meta = bili.load_existing(out_name, meta_name)
-    if not meta.get("backfill_complete"):
-        exception(
-            "cn_poll_skipped",
-            "CN pool backfill is not complete; the tracker poll "
-            "only runs on a backfilled pool",
-        )
-        return set()
-    known_at_start = set(known)
-    new_ids = set()
-    blocked_details = 0
-
-    def checkpoint():
-        recs = sorted(known.values(), key=lambda p: p["timestamp_ms"])
+        out_name = "cn_posts_bilibili.json"
+        pool = self._load_cn_pool()
+        recs = sorted(pool.values(), key=lambda p: p["timestamp_ms"])
         bili.save_checkpoint(
             out_name,
-            meta_name,
+            bili.meta_name_for(out_name),
             recs,
             {
                 "mid": bili.MID,
                 "account": bili.ACCOUNT,
-                "fetched_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "fetched_at": datetime.now(timezone.utc).strftime(
+                    "%Y-%m-%dT%H:%M:%SZ"
+                ),
                 "backfill_complete": True,
                 "feed_offset_cursor": None,
                 "count": len(recs),
             },
         )
 
-    offset = None
-    for page_no in range(1, _BILIBILI["poll_pages"] + 1):
-        try:
-            items, offset, has_more = bili.fetch_feed_page(
-                offset, max_retries=CN_BACKOFF_RETRIES
-            )
-        except bili.BiliBlocked as ex:
-            exception("cn_fetch_blocked", f"CN feed page {page_no}: {ex}")
-            break
-        except bili.BiliAbort as ex:
-            exception("cn_fetch_failed", f"CN feed page {page_no}: {ex}")
-            break
-        page_ids = [str(it["opus_id"]) for it in items]
-        for it in items:
-            pid = str(it["opus_id"])
-            if pid in known:
-                continue
-            try:
-                pub_ts, images = bili.fetch_detail(pid, max_retries=CN_BACKOFF_RETRIES)
-            except bili.BiliBlocked as ex:
-                blocked_details += 1
-                exception("cn_detail_blocked", f"CN post {pid}: {ex}")
-                if blocked_details >= _BILIBILI["blocked_detail_limit"]:
-                    break
-                continue
-            except bili.DetailFailed as ex:
-                exception("cn_detail_failed", f"CN post {pid}: {ex}")
-                continue
-            known[pid] = bili.build_record(it, pub_ts, images)
-            new_ids.add(pid)
-        log(
-            f"fetch CN page {page_no}: {len(items)} items, "
-            f"{len(new_ids)} new to pool so far"
-        )
-        if new_ids:
-            checkpoint()
-        if blocked_details >= _BILIBILI["blocked_detail_limit"]:
-            log("CN poll aborted: repeated blocked detail calls")
-            break
-        if not items or not has_more:
-            break
-        if page_ids and all(p in known_at_start for p in page_ids):
-            log("fetch CN: page of only known ids -- incremental stop")
-            break
-    REPORT["fetched"]["cn_new_post_ids"] = sorted(new_ids)
-    log(f"fetch CN complete: {len(new_ids)} new post(s)")
-    return new_ids
+
+def _poll_groups():
+    """Registry keys grouped for polling, in run order.
+
+    Only sources in a polled language are included; the CN feed is
+    gated by its own switch instead of the language list.
+    """
+    timeline, searches, cn = [], [], []
+    for key, definition in registry.load_sources("posts").items():
+        store = (definition.get("options") or {}).get("store")
+        if store == "cn":
+            cn.append(key)
+        elif definition.get("language") not in LANGS:
+            continue
+        elif store == "timeline":
+            timeline.append(key)
+        else:
+            searches.append(key)
+    return timeline, searches, cn
+
+
+def fetch_pools(search_store, odyssey_store, timelines):
+    """Poll the tracker's sources through the runtime into the pools.
+
+    Timeline heads run first (they carry the genuinely new posts),
+    then the Odyssey and series searches, then the CN opus feed;
+    each group is gated by the same switches the direct fetches
+    used. Returns (new post IDs, new CN post IDs).
+    """
+    if _SWITCHES["timeline"] or _SWITCHES["search"]:
+        for lang in LANGS:
+            if not PACCHI or not ACCOUNTS[lang]:
+                raise RuntimeError(
+                    f"Set PACCHI_BASE and X_ACCOUNT_{lang} for this search"
+                )
+    timeline_keys, search_keys, cn_keys = _poll_groups()
+    sink = TrackerSink(search_store, odyssey_store, timelines)
+    runtime = Runtime(_ADAPTERS, sink)
+    if _SWITCHES["timeline"]:
+        runtime.poll_area("posts", keys=timeline_keys)
+    if _SWITCHES["search"]:
+        runtime.poll_area("posts", keys=search_keys)
+    if _BILIBILI["poll_enabled"]:
+        runtime.poll_area("posts", keys=cn_keys)
+    for kind, detail in sink.errors:
+        exception(kind, detail)
+    return sink.new_ids, sink.cn_new_ids
+
+
 
 
 # ------------------------------------------------------------------ index
@@ -920,130 +865,6 @@ def rebuild_block(block, links):
     return out + ([""] if trailing_blank else [])
 
 
-# ---------------------------------------------------------------- apply
-class Applier:
-    def __init__(self, summaries):
-        self.summaries = summaries
-        self.site = None
-        self.touched = []
-        if not DRY:
-            self.site = wiki_client().Site()
-            login_wiki(self.site)
-
-    def upload(self, name, source_url, text):
-        """Born-compliant upload; returns status string. A file that
-        already exists with the same content but a missing/empty page
-        (the fileexists-no-change race) gets its page text written
-        instead, under post_add_template_and_source -- the initial filing workflow
-        standardize path for pre-existing files."""
-        tag = f"upload {name}"
-        live = live_text("File:" + name)
-        if live == text:
-            log("SKIP already-done " + tag)
-            return "already"
-        if live:
-            exception(
-                "upload_conflict", f"{name} exists with unexpected text; not touching"
-            )
-            return "problem"
-        if file_exists(name):
-            return self._write_file_text(name, text)
-        if DRY:
-            log("DRY would " + tag)
-            return "would-upload"
-        if "post_upload" not in self.summaries:
-            exception(
-                "missing_summary", f"post_upload missing; upload of {name} stopped"
-            )
-            return "problem"
-        try:
-            path = curl_cached(source_url, name)
-            if os.path.getsize(path) == 0:
-                raise RuntimeError("empty download")
-            page = wiki_client().FilePage(self.site, name)
-            page.upload(
-                path,
-                comment=self.summaries["post_upload"],
-                text=text,
-                ignore_warnings=True,
-            )
-            log("DONE " + tag)
-            self.touched.append("File:" + name)
-            return "uploaded"
-        except Exception as ex:
-            if "fileexists-no-change" in str(ex) and file_exists(name):
-                log(
-                    "NOTE " + tag + ": file content already present "
-                    "(duplicate-completion race); writing page text"
-                )
-                return self._write_file_text(name, text)
-            exception("upload_failed", f"{name}: {ex!r}")
-            return "problem"
-
-    def _write_file_text(self, name, text):
-        tag = f"standardize {name}"
-        if DRY:
-            log("DRY would " + tag)
-            return "would-standardize"
-        if "post_add_template_and_source" not in self.summaries:
-            exception(
-                "missing_summary",
-                "post_add_template_and_source missing; " f"{tag} stopped",
-            )
-            return "problem"
-        try:
-            page = wiki_client().FilePage(self.site, name)
-            page.text = text
-            page.save(summary=self.summaries["post_add_template_and_source"])
-            log("DONE " + tag)
-            self.touched.append("File:" + name)
-            return "standardized"
-        except Exception as ex:
-            exception("edit_failed", f"{tag}: {ex!r}")
-            return "problem"
-
-    def save_page(self, title, new_text, base_text, summary_key, tag):
-        if "page_add_post" not in self.summaries and summary_key == "page_add_post":
-            exception("missing_summary", f"page_add_post missing; {tag} stopped")
-            return False
-        if summary_key not in self.summaries:
-            exception("missing_summary", f"{summary_key} missing; {tag} stopped")
-            return False
-        if DRY:
-            log("DRY would edit page " + tag)
-            return True
-        try:
-            page = wiki_client().Page(self.site, title)
-            if page.text != base_text:
-                exception(
-                    "page_changed", f"{title} changed under the run; {tag} aborted"
-                )
-                return False
-            page.text = new_text
-            page.save(summary=self.summaries[summary_key])
-            log("DONE page edit " + tag)
-            self.touched.append(title)
-            return True
-        except Exception as ex:
-            exception("page_edit_failed", f"{tag}: {ex!r}")
-            return False
-
-    def purge(self):
-        if DRY or not self.touched:
-            return
-        titles = list(dict.fromkeys(self.touched))
-        try:
-            for j in range(0, len(titles), _COMMON["wiki_batch_size"]):
-                req = self.site.simple_request(
-                    action="purge",
-                    titles="|".join(titles[j : j + _COMMON["wiki_batch_size"]]),
-                )
-                req.submit()
-            log(f"purged {len(titles)} titles (batched)")
-        except Exception as ex:
-            exception("purge_failed", repr(ex))
-
-
 def file_exists(name):
     """True if the file itself is on the wiki (imageinfo present),
     regardless of whether its description page has any revision."""
@@ -1098,12 +919,7 @@ def main():
     # ---- fetch all three nets (timeline heads first: they carry the
     # genuinely new posts; the incremental series searches and the CN
     # opus poll follow) ------------------------------------------------
-    new_ids = set()
-    if _SWITCHES["timeline"]:
-        new_ids |= fetch_timeline_heads(timelines)
-    if _SWITCHES["search"]:
-        new_ids |= fetch_searches(search_store, odyssey_store, timelines)
-    cn_new_ids = fetch_cn_incremental() if _BILIBILI["poll_enabled"] else set()
+    new_ids, cn_new_ids = fetch_pools(search_store, odyssey_store, timelines)
     REPORT["fetched"] = {
         "new_post_ids": sorted(new_ids),
         "count": len(new_ids),
@@ -1175,7 +991,18 @@ def main():
     if any(classified["EN"].get(p["id"]) != "Stella Odyssey" for p in anchors):
         sib_cats = sibling_categories()
 
-    applier = Applier(summaries)
+    publisher = Publisher(
+        summaries,
+        (),
+        file_exists=file_exists,
+        apply_link_edit=lambda *args: None,
+        page_text=live_text,
+        download=curl_cached,
+        dry_run=DRY,
+        on_exception=exception,
+        log=log,
+    )
+    upload_items = []  # FileUploadItem values, in anchor order
     consumed = set()  # JP/KR ids used by processed anchors
     anchor_matched_ids = set()  # JP/KR ids matched to ANY anchor tried
     done_anchors = []  # fully processed anchor records
@@ -1306,7 +1133,6 @@ def main():
                             "EN",
                         )
                     )
-        skip_extras = False
         for lang in COUNTERPART_LANGS:
             entry = matched[lang]
             if not entry.get("post_id"):
@@ -1364,32 +1190,16 @@ def main():
                             lang,
                         )
                     )
-        results = {}
+        # ---- plan the uploads; they are applied in one publisher
+        # pass once every anchor is matched ---------------------------
         for name, src, text, lang in uploads:
-            results[name] = applier.upload(name, src, text)
-        if any(v == "problem" for v in results.values()):
-            exception(
-                "anchor_partial",
-                f"{tag}: one or more uploads failed; row not "
-                f"added, cluster left unprocessed for a later run",
+            upload_items.append(
+                FileUploadItem(file=name, source_url=src, text=text)
             )
-            continue
-        # ---- row block --------------------------------------------------
-        links = {"EN": en_post["url"]}
-        for lang in COUNTERPART_LANGS:
-            if matched[lang].get("post_id"):
-                links[lang] = matched[lang]["url"]
         if series == "Stella Odyssey":
             page, section = SERIES_PAGE[series], None
-            block = build_odyssey_block(
-                get_template(page, section), episode, title, desc, links, en_file
-            )
         else:
             page, section = _FLAGS["smp_page"], SMP_SECTION[series]
-            block = build_smp_block(
-                get_template(page, section), title, desc, links, en_file, is_video
-            )
-        page_blocks.setdefault((page, section), []).append(block)
         done_anchors.append(
             {
                 "series": series,
@@ -1399,19 +1209,65 @@ def main():
                 "matched": matched,
                 "desc": desc,
                 "en_file": en_file,
-                "uploads": results,
-                "block": block,
                 "page": page,
                 "section": section,
                 "is_video": is_video,
                 "file_texts": {name: text for name, src, text, lang in uploads},
+                "upload_names": [name for name, src, text, lang in uploads],
+                "tag": tag,
             }
         )
+
+    # ---- uploads (one publisher pass, in anchor order) ----------------
+    upload_statuses = (
+        publisher.apply_file_uploads(Plan(file_uploads=upload_items).file_uploads)
+        if upload_items
+        else {}
+    )
+    ready_anchors = []
+    for rec in done_anchors:
+        results = {name: upload_statuses[name] for name in rec["upload_names"]}
+        rec["uploads"] = results
+        if any(v == "problem" for v in results.values()):
+            exception(
+                "anchor_partial",
+                f"{rec['tag']}: one or more uploads failed; row not "
+                f"added, cluster left unprocessed for a later run",
+            )
+            continue
+        # ---- row block ------------------------------------------------
+        links = {"EN": rec["en_post"]["url"]}
+        for lang in COUNTERPART_LANGS:
+            if rec["matched"][lang].get("post_id"):
+                links[lang] = rec["matched"][lang]["url"]
+        if rec["series"] == "Stella Odyssey":
+            block = build_odyssey_block(
+                get_template(rec["page"], rec["section"]),
+                rec["episode"],
+                rec["title"],
+                rec["desc"],
+                links,
+                rec["en_file"],
+            )
+        else:
+            block = build_smp_block(
+                get_template(rec["page"], rec["section"]),
+                rec["title"],
+                rec["desc"],
+                links,
+                rec["en_file"],
+                rec["is_video"],
+            )
+        rec["block"] = block
+        page_blocks.setdefault((rec["page"], rec["section"]), []).append(block)
+        ready_anchors.append(rec)
         log(
-            f'anchor ready: {series} "{title}" '
-            f"(EN {en_post['id']}, JP {matched.get('JP', {}).get('post_id')}, "
-            f"KR {matched.get('KR', {}).get('post_id')})"
+            f'anchor ready: {rec["series"]} "{rec["title"]}" '
+            f"(EN {rec['en_post']['id']}, "
+            f"JP {rec['matched'].get('JP', {}).get('post_id')}, "
+            f"KR {rec['matched'].get('KR', {}).get('post_id')})"
         )
+    done_anchors = ready_anchors
 
     # ---- page row additions (one save per page/section) ----------------
     row_added = {}
@@ -1426,13 +1282,14 @@ def main():
         else:
             head, last_block, tail = split_last_row(base)
             new_text = head + last_block + "\n" + "\n".join(blocks) + "\n" + tail
-        ok = applier.save_page(
-            page,
-            new_text,
-            base,
-            "page_add_post",
-            f"add {len(blocks)} row(s) to {page}" f"/{section}",
+        edit = PageEditItem(
+            title=page,
+            text=new_text,
+            base_text=base,
+            summary_key="page_add_post",
+            tag=f"add {len(blocks)} row(s) to {page}/{section}",
         )
+        (ok,) = publisher.apply_page_edits(Plan(page_edits=[edit]).page_edits)
         if ok:
             # rolling base: later sections of the same page splice
             # from the text this save produced
@@ -1552,11 +1409,16 @@ def main():
                 en_text = live_text("File:" + target) or ""
                 cats = swap_cats(cat_lines(en_text), lang)
                 ftext = build_file_text(rec["is_video"], p["url"], cats)
-                status = applier.upload(
-                    name,
-                    (p["videos"][0] if rec["is_video"] else p["images"][extra]),
-                    ftext,
+                upload = FileUploadItem(
+                    file=name,
+                    source_url=(
+                        p["videos"][0] if rec["is_video"] else p["images"][extra]
+                    ),
+                    text=ftext,
                 )
+                status = publisher.apply_file_uploads(
+                    Plan(file_uploads=[upload]).file_uploads
+                )[name]
                 if status in ("uploaded", "already"):
                     # fill the row's missing link
                     page = SERIES_PAGE.get(rec["series"], _FLAGS["smp_page"])
@@ -1575,12 +1437,18 @@ def main():
                                 new_chunk = "\n".join(nb + [lines[pi]])
                                 if text.count(old_chunk) == 1:
                                     new_text = text.replace(old_chunk, new_chunk)
-                                    filled = applier.save_page(
-                                        page,
-                                        new_text,
-                                        text,
-                                        "page_add_links",
-                                        f"late {lang} link for " f"{rec['row_id']}",
+                                    edit = PageEditItem(
+                                        title=page,
+                                        text=new_text,
+                                        base_text=text,
+                                        summary_key="page_add_links",
+                                        tag=(
+                                            f"late {lang} link for "
+                                            f"{rec['row_id']}"
+                                        ),
+                                    )
+                                    (filled,) = publisher.apply_page_edits(
+                                        Plan(page_edits=[edit]).page_edits
                                     )
                     if filled:
                         late_done_ids.add(p["id"])
@@ -1633,7 +1501,7 @@ def main():
             leftover_reported.add(p["id"])
         state["leftover_reported"] = sorted(leftover_reported)
 
-    applier.purge()
+    publisher.purge()
 
     # ---- verification ---------------------------------------------------
     if DRY:

@@ -1,8 +1,13 @@
 # posts/tracker — daily tracker
 
-`tracker_main` is the incremental tracker. It polls configured sources
-newest-first and stops paging when it reaches known posts. Source pools are
-backfilled separately:
+`tracker_main` is the incremental tracker. Its feeds are registry
+sources in `sources/posts.yaml`: one Pacchi timeline per language, one
+Pacchi search per series and language, and the Bilibili feed for Chinese
+posts. The runtime polls them through a sink that merges records into
+the post pools, newest-first, stopping when it reaches known posts.
+Matching and row planning build a plan, and the publisher applies the
+plan's file uploads and page edits. Source pools are backfilled
+separately:
 
 - Pacchi series searches and the configured English, Japanese, and Korean
   account timelines,

@@ -9,6 +9,24 @@ from unittest import mock
 from pipelines.posts.tracker import tracker_main
 
 
+class FakePublisher:
+    """Stand-in publisher that records planned file uploads."""
+
+    def __init__(self):
+        self.upload_calls = []
+
+    def apply_file_uploads(self, items):
+        items = list(items)
+        self.upload_calls.append(items)
+        return {item.file: "dry-run" for item in items}
+
+    def apply_page_edits(self, items):
+        return [True] * len(list(items))
+
+    def purge(self):
+        pass
+
+
 class TrackerWhashTest(unittest.TestCase):
 
     def test_scores_extracted_video_frames(self):
@@ -75,8 +93,7 @@ class TrackerWhashTest(unittest.TestCase):
             "timeline": True,
             "search": False,
         }
-        applier = mock.Mock()
-        applier.upload.return_value = "dry-run"
+        publisher = FakePublisher()
         with mock.patch.multiple(
             tracker_main,
             DRY=True,
@@ -85,7 +102,7 @@ class TrackerWhashTest(unittest.TestCase):
             _BILIBILI={**tracker_main._BILIBILI, "poll_enabled": False},
             load_summaries=mock.Mock(return_value={}),
             load_pool_files=mock.Mock(return_value=({}, {}, {})),
-            fetch_timeline_heads=mock.Mock(return_value={"123"}),
+            fetch_pools=mock.Mock(return_value=({"123"}, set())),
             build_pool=mock.Mock(return_value=pool),
             build_index=mock.Mock(return_value=(set(), en_records, {}, {}, {})),
             classify_post=mock.Mock(return_value="Nova Manga"),
@@ -98,15 +115,16 @@ class TrackerWhashTest(unittest.TestCase):
                 }
             ),
             live_text=mock.Mock(return_value=""),
-            Applier=mock.Mock(return_value=applier),
+            Publisher=mock.Mock(return_value=publisher),
             save_records=mock.Mock(),
             log=mock.Mock(),
         ):
             self.assertEqual(tracker_main.main(), 0)
             tracker_main._score_paths.assert_called_once_with("en.png", ["jp.png"])
-        applier.upload.assert_called_once()
+        self.assertEqual(len(publisher.upload_calls), 1)
+        (item,) = publisher.upload_calls[0]
         self.assertEqual(
-            applier.upload.call_args.args[:2],
+            (item.file, item.source_url),
             ("Preview JP.png", post["images"][0]),
         )
 

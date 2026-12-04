@@ -276,6 +276,7 @@ for link, cn_url in (
                 "-c",
                 """
 from unittest.mock import patch
+from connectors import pacchi as pacchi_connector
 from pipelines.posts.tracker import tracker_main as tracker
 from core.storage import load_json, save_json
 
@@ -289,14 +290,20 @@ save_json('odyssey_posts.json', {'JP': [jp], 'KR': [kr]})
 for name in ('smp_match.json', 'odyssey_match.json', 'smp_plan.json'):
     save_json(name, {'rows': []})
 
-with (patch.object(tracker, 'hunt_incremental', return_value=([], 0)) as hunt,
+polled = []
+def fake_poll(source_key, source, state, **kwargs):
+    polled.append(source['language'])
+    return [], {}
+
+with (patch.object(pacchi_connector, 'poll', fake_poll),
+      patch.object(tracker, 'PACCHI', 'https://pacchi.example.invalid'),
       patch.object(tracker, 'live_wikitext', return_value=None),
       patch.object(tracker, 'classify_post', return_value='Stella Odyssey'),
       patch.object(tracker, '_img_path', return_value='test.png'),
       patch.object(tracker, 'extract_title', return_value=(None, None)) as title,
       patch.object(tracker, 'match_counterpart') as match):
     assert tracker.main() == 0
-    assert hunt.call_count and {call.args[0] for call in hunt.call_args_list} == {'EN'}
+    assert polled and set(polled) == {'EN'}
     title.assert_called_once()
     match.assert_not_called()
 assert load_json('smp_posts_search.json')['searches']['old'] == searches['searches']['old']

@@ -144,7 +144,6 @@ DIRECT_WRITERS_TODO = {
     "pipelines/posts/cn/cn_step5_apply.py",
     "pipelines/posts/odyssey/step5_apply.py",
     "pipelines/posts/smp/smp_step5_apply.py",
-    "pipelines/posts/tracker/tracker_main.py",
     "pipelines/stickers/audit_fix/step3_apply.py",
     "pipelines/stickers/uploads/upload_main.py",
 }
