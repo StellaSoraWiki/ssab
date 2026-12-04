@@ -14,8 +14,8 @@ from shared.wiki import api_get
 _COMMON = load_flags("common")
 
 
-def banner_page_titles():
-    """Titles of every page that transcludes Template:BannerData."""
+def _transcluding_titles(template):
+    """Titles of every page that transcludes the named template."""
     titles = []
     cont = {}
     while True:
@@ -23,7 +23,7 @@ def banner_page_titles():
             {
                 "action": "query",
                 "list": "embeddedin",
-                "eititle": "Template:BannerData",
+                "eititle": template,
                 "einamespace": "0",
                 "eilimit": str(_COMMON["wiki_list_limit"]),
                 **cont,
@@ -34,6 +34,16 @@ def banner_page_titles():
             break
         cont = data["continue"]
     return titles
+
+
+def banner_page_titles():
+    """Titles of every page that transcludes Template:BannerData."""
+    return _transcluding_titles("Template:BannerData")
+
+
+def series_page_titles():
+    """Titles of every page that transcludes Template:BannerSeriesTop."""
+    return _transcluding_titles("Template:BannerSeriesTop")
 
 
 def fetch_texts(titles):
@@ -61,9 +71,13 @@ def fetch_texts(titles):
     return out
 
 
-def load_baseline():
-    """Return {title: BannerData parameters} for every banner page."""
-    texts = fetch_texts(banner_page_titles())
+def load_baseline_texts():
+    """Return {title: wikitext} for every banner page."""
+    return fetch_texts(banner_page_titles())
+
+
+def parse_baseline(texts):
+    """Return {title: BannerData parameters} from banner page texts."""
     baseline = {}
     for title, text in texts.items():
         if text is None:
@@ -72,6 +86,11 @@ def load_baseline():
         if span is not None:
             baseline[title] = parse_params(span[2])
     return baseline
+
+
+def load_baseline():
+    """Return {title: BannerData parameters} for every banner page."""
+    return parse_baseline(load_baseline_texts())
 
 
 def file_exists(file_name):
@@ -109,8 +128,8 @@ def template_span(text, name):
     return None
 
 
-def parse_params(inner):
-    """Split a template body into {key: value} on top-level pipes."""
+def split_top_level(inner):
+    """Split a template body on top-level pipes."""
     parts = []
     depth = 0
     link = 0
@@ -142,8 +161,13 @@ def parse_params(inner):
             buf.append(inner[i])
             i += 1
     parts.append("".join(buf))
+    return parts
+
+
+def parse_params(inner):
+    """Split a template body into {key: value} on top-level pipes."""
     params = {}
-    for part in parts:
+    for part in split_top_level(inner):
         key, sep, value = part.partition("=")
         if sep:
             params[key.strip().lower()] = value.strip()

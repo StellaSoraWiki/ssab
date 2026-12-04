@@ -12,7 +12,7 @@ import argparse
 import sys
 import time
 
-from news import baseline, extract, generate, link, store
+from news import baseline, extract, generate, link, series, store
 from shared import registry
 from shared.adapters import official_news
 from shared.config import load_flags
@@ -30,6 +30,7 @@ _SUMMARY_KEYS = (
     "banner_page_add_prev",
     "banner_page_add_next",
     "banner_page_add_alongside",
+    "banner_series_create",
 )
 _ADAPTERS = {"official_news": official_news}
 
@@ -119,7 +120,8 @@ def stage_plan():
         print("generate stage is disabled in flags/news.yaml")
         return 0
     banners = store.load_banners()
-    wiki_pages = baseline.load_baseline()
+    texts = baseline.load_baseline_texts()
+    wiki_pages = baseline.parse_baseline(texts)
     plan = generate.build_plan(banners, wiki_pages, _OFFSET)
     store.save_banners(banners)
     kept_uploads = []
@@ -129,15 +131,44 @@ def stage_plan():
         else:
             kept_uploads.append(upload)
     plan["uploads"] = kept_uploads
+    creations, reports = series.plan_series_pages(
+        texts,
+        set(baseline.series_page_titles()),
+        series.stored_features(banners),
+    )
+    if creations:
+        # A series title can exist as a page without the series
+        # template; never overwrite a page that is already there
+        existing = baseline.fetch_texts(sorted(creations))
+        for name in sorted(creations):
+            if existing.get(name) is not None:
+                reports.append(
+                    (
+                        name,
+                        "page exists without BannerSeriesTop; "
+                        "not overwritten",
+                    )
+                )
+                del creations[name]
+    plan["series_creates"] = [
+        {"title": name, "text": text, "runs": run_titles}
+        for name, (text, run_titles) in sorted(creations.items())
+    ]
+    plan["exceptions"] += [
+        f"{name} (series): {reason}" for name, reason in reports
+    ]
     save_json(_PLAN_NAME, plan)
     print(
         f"plan: {len(plan['uploads'])} upload(s), "
         f"{len(plan['creates'])} page(s) to create, "
+        f"{len(plan['series_creates'])} series page(s) to create, "
         f"{len(plan['link_edits'])} link edit(s), "
         f"{len(plan['exceptions'])} exception(s)"
     )
     for item in plan["creates"]:
         print(f"CREATE {item['title']}")
+    for item in plan["series_creates"]:
+        print(f"CREATE SERIES {item['title']}")
     for item in plan["uploads"]:
         print(f"UPLOAD {item['file']} <- {item['image_url']}")
     for item in plan["link_edits"]:
@@ -174,7 +205,12 @@ def stage_apply():
     site = wiki_client().Site()
     login_wiki(site)
     links = _post_links()
-    done = {"uploads": 0, "creates": 0, "link_edits": 0}
+    done = {
+        "uploads": 0,
+        "creates": 0,
+        "series_creates": 0,
+        "link_edits": 0,
+    }
 
     for upload in plan["uploads"]:
         name = upload["file"]
@@ -207,6 +243,26 @@ def stage_apply():
         done["creates"] += 1
         print(f"CREATED {item['title']}")
 
+    for item in plan.get("series_creates", []):
+        if live_text(item["title"]) is not None:
+            print(f"SKIP series create, page exists: {item['title']}")
+            continue
+        page = wiki_client().Page(site, item["title"])
+        page.text = item["text"]
+        page.save(summary=summaries["banner_series_create"])
+        done["series_creates"] += 1
+        print(f"CREATED SERIES {item['title']}")
+        if series.history_renders(item["title"], item["runs"]):
+            print(
+                f"VERIFIED {item['title']}: History lists "
+                f"{len(item['runs'])} run(s)"
+            )
+        else:
+            print(
+                f"REPORT {item['title']}: History does not list "
+                "its runs yet"
+            )
+
     for edit in plan["link_edits"]:
         text = live_text(edit["title"])
         if text is None:
@@ -229,6 +285,7 @@ def stage_apply():
         time.sleep(1)
     print(
         f"apply: {done['uploads']} upload(s), {done['creates']} page(s), "
+        f"{done['series_creates']} series page(s), "
         f"{done['link_edits']} link edit(s)"
     )
     return 0

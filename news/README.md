@@ -2,7 +2,8 @@
 
 This workflow dumps posts from the official news sites into the
 pipeline database, extracts limited banner announcements from the
-English posts, and creates the missing banner pages on the wiki.
+English posts, and creates the missing banner pages and banner
+series pages on the wiki.
 
 Sources are defined in `sources/news.yaml` and polled through the
 `official_news` adapter. Each source's `enabled` field controls
@@ -21,8 +22,9 @@ just run news.main verify           # check the Main Page window
 
 The first dump is a backfill. Later dumps are incremental and stop at
 posts the database already knows. The plan stage writes
-`data/news_plan.json` and prints every upload, page creation, link
-edit, and exception before anything is written to the wiki.
+`data/news_plan.json` and prints every upload, page creation, series
+page creation, link edit, and exception before anything is written
+to the wiki.
 
 English posts are authoritative for banner names, periods, featured
 items, and images. Japanese and Traditional Chinese posts corroborate
