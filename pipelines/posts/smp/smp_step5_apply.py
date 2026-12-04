@@ -9,12 +9,15 @@ in SERIES_ORDER:
   4. JP/KR (+EN extra) uploads, images and videos
   5. Social Media Posts page link fixes (page_fix_link), then link
      fills (page_add_links) -- each row exact-matched before saving
-  6. purge of the series' touched pages (batched, <=50 per call)
+  6. purge of all touched pages (batched, <=50 per call)
 
 Summaries come only from edit-summaries.yaml (load_summaries); a missing
 key stops the run. Idempotent: anything already in its target state is
 skipped; anything in an unexpected state is skipped and reported, never
-overwritten. Every action is logged to ../smp-apply.log.
+overwritten. Every action is logged to ../smp-apply.log. All wiki
+writes go through the core publisher: this step classifies each item
+against the live wiki and hands the writes to the publisher as plan
+items.
 
 Usage: python3 smp_step5_apply.py [--dry-run] [--series NAME ...]
 """
@@ -23,16 +26,15 @@ import os, sys, time
 
 os.chdir(".")
 from core import wikitext
-from core.wiki import load_summaries, live_text
+from core.contracts import FileUploadItem, MoveItem, PageEditItem
 from core.media import curl_cached
+from core.publisher import Publisher
 from core.storage import load_json
-from core.wiki import login_wiki, wiki_client
+from core.wiki import api_get, load_summaries, live_text
 from core.config import load_flags
 
 WORK = "."
 LOG_PATH = os.path.join(WORK, "smp-apply.log")
-
-_COMMON = load_flags("core/common")
 
 _FLAGS = load_flags("sources/posts")
 DRY = "--dry-run" in sys.argv or not _FLAGS["switches"]["wiki_writes"]
@@ -61,6 +63,21 @@ def log(msg):
     print(line, flush=True)
     _log_fh.write(line + "\n")
     _log_fh.flush()
+
+
+def file_exists(name):
+    """True if the file itself is on the wiki (imageinfo present),
+    regardless of whether its description page has any revision."""
+    r = api_get(
+        {
+            "action": "query",
+            "titles": "File:" + name,
+            "prop": "imageinfo",
+            "iiprop": "size",
+        }
+    )
+    page = r["query"]["pages"][0]
+    return "imageinfo" in page
 
 
 def is_link_line(line):
@@ -134,9 +151,6 @@ def main():
     rows_by_id = {r["row_id"]: r for r in load_json("smp_rows.json")}
     log("=== smp step5 apply start (dry-run=%s) ===" % DRY)
 
-    site = wiki_client().Site()
-    if not DRY:
-        login_wiki(site)
     results = {
         "moves": [],
         "en_edits": [],
@@ -150,6 +164,18 @@ def main():
     def problem(where, what):
         results["problems"].append((where, what))
         log("PROBLEM %s: %s" % (where, what))
+
+    publisher = Publisher(
+        summaries,
+        REQUIRED_KEYS,
+        file_exists=file_exists,
+        apply_link_edit=lambda *args: None,
+        page_text=live_text,
+        download=curl_cached,
+        dry_run=DRY,
+        on_exception=problem,
+        log=lambda message: None,
+    )
 
     def by_series(items):
         out = {s: [] for s in SERIES_ORDER}
@@ -170,62 +196,27 @@ def main():
         if ONLY and series not in ONLY:
             continue
         log(f"--- series: {series} ---")
-        touched = []
 
         # ---- 1. moves (paced) --------------------------------------
-        first_move = True
-        for mv in moves_s[series]:
-            src_t, dst_t = "File:" + mv["from"], "File:" + mv["to"]
+        move_items = [
+            MoveItem(from_file=mv["from"], to_file=mv["to"])
+            for mv in moves_s[series]
+        ]
+        move_statuses = publisher.apply_file_moves(
+            move_items, pace_seconds=MOVE_PAUSE
+        )
+        for mv, status in zip(moves_s[series], move_statuses):
             tag = "move %s -> %s" % (mv["from"], mv["to"])
-            src_live = live_text(src_t)
-            dst_live = live_text(dst_t)
-            already = (
-                dst_live is not None
-                and src_live is not None
-                and src_live.startswith("#REDIRECT")
-                and ("[[" + dst_t + "]]") in src_live
-            )
-            if already:
+            if status == "already":
                 log("SKIP already-moved " + tag)
                 results["moves"].append((tag, "already"))
-                continue
-            if DRY:
-                if src_live is not None and dst_live is None:
-                    log("DRY would " + tag)
-                    results["moves"].append((tag, "would-move"))
-                else:
-                    problem(
-                        tag,
-                        "unexpected state src=%s dst=%s"
-                        % (src_live is not None, dst_live is not None),
-                    )
-                continue
-            if not first_move:
-                time.sleep(MOVE_PAUSE)
-            first_move = False
-            try:
-                src = wiki_client().FilePage(site, mv["from"])
-                dst = wiki_client().FilePage(site, mv["to"])
-                if src.exists() and not dst.exists():
-                    src.move(
-                        "File:" + mv["to"],
-                        reason=summaries["file_move_series"],
-                        noredirect=False,
-                    )
-                    log("DONE " + tag)
-                    results["moves"].append((tag, "moved"))
-                    touched += [src_t, dst_t]
-                elif not src.exists() and dst.exists():
-                    log("SKIP already-moved " + tag)
-                    results["moves"].append((tag, "already"))
-                else:
-                    problem(
-                        tag,
-                        "unexpected state src.exists=%s "
-                        "dst.exists=%s" % (src.exists(), dst.exists()),
-                    )
-            except Exception as ex:
-                problem(tag, "move failed: %r" % (ex,))
+            elif status == "would-move":
+                log("DRY would " + tag)
+                results["moves"].append((tag, "would-move"))
+            elif status == "moved":
+                log("DONE " + tag)
+                results["moves"].append((tag, "moved"))
+            # A "problem" status was already reported by the publisher
 
         # ---- 2. EN file edits ---------------------------------------
         move_src = {mv["to"]: mv["from"] for mv in plan["moves"]}
@@ -250,15 +241,17 @@ def main():
                 log("DRY would edit " + tag)
                 results["en_edits"].append((tag, "would-edit"))
                 continue
-            try:
-                page = wiki_client().FilePage(site, e["file"])
-                page.text = e["planned_text"]
-                page.save(summary=summaries[e["summary_key"]])
+            item = PageEditItem(
+                title=title,
+                text=e["planned_text"],
+                base_text=live,
+                summary_key=e["summary_key"],
+                tag=tag,
+            )
+            (ok,) = publisher.apply_page_edits([item])
+            if ok:
                 log("DONE " + tag)
                 results["en_edits"].append((tag, "edited"))
-                touched.append(title)
-            except Exception as ex:
-                problem(tag, "edit failed: %r" % (ex,))
 
         # ---- 3. standardize ------------------------------------------
         for e in std_s[series]:
@@ -282,15 +275,17 @@ def main():
                 log("DRY would edit " + tag)
                 results["standardized"].append((tag, "would-edit"))
                 continue
-            try:
-                page = wiki_client().FilePage(site, e["file"])
-                page.text = e["planned_text"]
-                page.save(summary=summaries[e["summary_key"]])
+            item = PageEditItem(
+                title=title,
+                text=e["planned_text"],
+                base_text=live,
+                summary_key=e["summary_key"],
+                tag=tag,
+            )
+            (ok,) = publisher.apply_page_edits([item])
+            if ok:
                 log("DONE " + tag)
                 results["standardized"].append((tag, "edited"))
-                touched.append(title)
-            except Exception as ex:
-                problem(tag, "edit failed: %r" % (ex,))
 
         # ---- 4. uploads ----------------------------------------------
         for u in uploads_s[series]:
@@ -312,24 +307,25 @@ def main():
                 log("DRY would " + tag + " <- " + str(u["source_media"]))
                 results["uploads"].append((tag, "would-upload"))
                 continue
-            try:
-                if not u["source_media"]:
-                    raise RuntimeError("no source media URL in plan")
-                path = curl_cached(u["source_media"], name)
-                size = os.path.getsize(path)
-                assert size > 0, "empty download"
-                page = wiki_client().FilePage(site, name)
-                page.upload(
-                    path,
-                    comment=summaries["post_upload"],
-                    text=u["planned_text"],
-                    ignore_warnings=True,
-                )
-                log("DONE %s (%d bytes)" % (tag, size))
+            if not u["source_media"]:
+                problem(tag, "no source media URL in plan")
+                continue
+            item = FileUploadItem(
+                file=name,
+                source_url=u["source_media"],
+                text=u["planned_text"],
+            )
+            status = publisher.apply_file_uploads([item])[name]
+            if status == "uploaded":
+                log("DONE " + tag)
                 results["uploads"].append((tag, "uploaded"))
-                touched.append("File:" + name)
-            except Exception as ex:
-                problem(tag, "upload failed: %r" % (ex,))
+            elif status == "already":
+                log("SKIP already-done " + tag)
+                results["uploads"].append((tag, "already"))
+            elif status == "standardized":
+                log("DONE " + tag)
+                results["uploads"].append((tag, "uploaded"))
+            # A "problem" status was already reported by the publisher
 
         # ---- 5. page fixes then fills ---------------------------------
         def apply_page_edit(row_id, kind, mutate, summary_key):
@@ -364,21 +360,19 @@ def main():
                     (tag, "would-edit")
                 )
                 return
-            try:
-                page = wiki_client().Page(site, _FLAGS["smp_page"])
-                fresh = page.text
-                if fresh.count(old_chunk) != 1:
-                    problem(tag, "row chunk not unique in fresh page text")
-                    return
-                page.text = fresh.replace(old_chunk, new_chunk)
-                page.save(summary=summaries[summary_key])
+            item = PageEditItem(
+                title=_FLAGS["smp_page"],
+                text=text.replace(old_chunk, new_chunk),
+                base_text=text,
+                summary_key=summary_key,
+                tag=tag,
+            )
+            (ok,) = publisher.apply_page_edits([item])
+            if ok:
                 log("DONE " + tag)
                 results["fixes" if kind == "link-fix" else "fills"].append(
                     (tag, "edited")
                 )
-                touched.append("Social Media Posts")
-            except Exception as ex:
-                problem(tag, "page edit failed: %r" % (ex,))
 
         for f in fixes_s[series]:
 
@@ -425,19 +419,11 @@ def main():
 
             apply_page_edit(f["row_id"], "link-fill", make_fill(f), "page_add_links")
 
-        # ---- 6. purge ---------------------------------------------------
-        if not DRY and touched:
-            titles = list(dict.fromkeys(touched))
-            try:
-                for j in range(0, len(titles), _COMMON["wiki_batch_size"]):
-                    req = site.simple_request(
-                        action="purge",
-                        titles="|".join(titles[j : j + _COMMON["wiki_batch_size"]]),
-                    )
-                    req.submit()
-                log(f"purged {len(titles)} titles for {series} (batched)")
-            except Exception as ex:
-                problem("purge", f"{series}: purge failed: %r" % (ex,))
+    # ---- 6. purge ---------------------------------------------------
+    if not DRY and publisher.touched:
+        count = len(dict.fromkeys(publisher.touched))
+        publisher.purge()
+        log(f"purged {count} titles (batched)")
 
     log("--- apply summary ---")
     for k in ("moves", "en_edits", "standardized", "uploads", "fills", "fixes"):
