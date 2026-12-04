@@ -12,8 +12,8 @@ from shared.config import ROOT
 from shared.wiki import api_get
 from shared.config import load_flags
 
-_COMMON = load_flags("common")
-_FLAGS = load_flags("stickers")
+_COMMON = load_flags("core/common")
+_FLAGS = load_flags("sources/stickers")
 
 
 def category_files():

@@ -20,7 +20,7 @@ from posts.smp.smp_step2_hunt import hunt_query  # noqa: E402
 
 from shared.config import load_flags
 
-_FLAGS = load_flags("posts")
+_FLAGS = load_flags("sources/posts")
 
 JOBS = _FLAGS["smp_extra_queries"]
 

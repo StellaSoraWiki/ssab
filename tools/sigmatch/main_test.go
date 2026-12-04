@@ -17,7 +17,10 @@ func TestDisabledCommand(t *testing.T) {
 	}
 
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "sigmatch.yaml"),
+	if err := os.MkdirAll(filepath.Join(dir, "core"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "core", "sigmatch.yaml"),
 		[]byte("switches:\n  match: false\n"), 0600); err != nil {
 		t.Fatal(err)
 	}

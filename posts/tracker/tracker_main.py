@@ -43,12 +43,12 @@ from shared.storage import (
 from shared.wiki import api_get, live_text, load_summaries, login_wiki, wiki_client
 from shared.wiki import live_text as live_wikitext
 
-_COMMON = load_flags("common")
-_FLAGS = load_flags("posts")
+_COMMON = load_flags("core/common")
+_FLAGS = load_flags("sources/posts")
 _MATCH = _FLAGS["match"]
 _SWITCHES = _FLAGS["switches"]
-_BILIBILI = load_flags("bilibili-scrape")
-_WHASH = load_flags("sigmatch")
+_BILIBILI = load_flags("connectors/bilibili-scrape")
+_WHASH = load_flags("core/sigmatch")
 _SIGMATCH_BINARY = os.getenv("SSAB_SIGMATCH_BINARY") or (
     ROOT / "tools" / "sigmatch" / "sigmatch"
 )

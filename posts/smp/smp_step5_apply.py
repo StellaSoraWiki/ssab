@@ -32,9 +32,9 @@ from shared.config import load_flags
 WORK = "."
 LOG_PATH = os.path.join(WORK, "smp-apply.log")
 
-_COMMON = load_flags("common")
+_COMMON = load_flags("core/common")
 
-_FLAGS = load_flags("posts")
+_FLAGS = load_flags("sources/posts")
 DRY = "--dry-run" in sys.argv or not _FLAGS["switches"]["wiki_writes"]
 SERIES_ORDER = _FLAGS["smp_series_order"]
 ONLY = None

@@ -145,7 +145,7 @@ def is_record(name):
 
 def _connect(mode):
     uri = (DATA / "ssab.db").resolve().as_uri()
-    timeout = load_flags("sigmatch")["busy_timeout_ms"] / 1000
+    timeout = load_flags("core/sigmatch")["busy_timeout_ms"] / 1000
     return sqlite3.connect(f"{uri}?mode={mode}", uri=True, timeout=timeout)
 
 

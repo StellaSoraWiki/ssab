@@ -20,7 +20,7 @@ from shared.media import curl_cached
 from shared.storage import load_json, save_json
 from shared.wiki import live_text, load_summaries, login_wiki, wiki_client
 
-_FLAGS = load_flags("news")
+_FLAGS = load_flags("sources/news")
 _SWITCHES = _FLAGS["switches"]
 _OFFSET = _FLAGS["banner_utc_offset"]
 _PLAN_NAME = "news_plan.json"
@@ -38,7 +38,7 @@ _ADAPTERS = {"official_news": official_news}
 def stage_dump(backfill=False):
     """Poll every enabled news source into the database."""
     if not _SWITCHES["dump"]:
-        print("dump stage is disabled in flags/news.yaml")
+        print("dump stage is disabled in flags/sources/news.yaml")
         return 0
     sources = registry.load_sources("news", enabled_only=True)
     total = 0
@@ -97,7 +97,7 @@ def stage_dump(backfill=False):
 def stage_extract():
     """Extract banner records from the dumped posts."""
     if not _SWITCHES["extract"]:
-        print("extract stage is disabled in flags/news.yaml")
+        print("extract stage is disabled in flags/sources/news.yaml")
         return 0
     posts = store.load_posts()
     en_posts = [post for post in posts if post["language"] == "en"]
@@ -117,7 +117,7 @@ def stage_extract():
 def stage_plan():
     """Build the wiki creation plan and save it for review."""
     if not _SWITCHES["generate"]:
-        print("generate stage is disabled in flags/news.yaml")
+        print("generate stage is disabled in flags/sources/news.yaml")
         return 0
     banners = store.load_banners()
     texts = baseline.load_baseline_texts()
@@ -194,7 +194,7 @@ def _post_links():
 def stage_apply():
     """Apply the saved plan to the wiki."""
     if not _SWITCHES["upload"]:
-        print("upload stage is disabled in flags/news.yaml")
+        print("upload stage is disabled in flags/sources/news.yaml")
         return 0
     summaries = load_summaries()
     missing = [key for key in _SUMMARY_KEYS if key not in summaries]

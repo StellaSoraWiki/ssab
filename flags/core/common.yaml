@@ -10,15 +10,6 @@ curl_attempts: 3
 curl_timeout_seconds: 60
 # Maximum seconds to wait for a media download.
 download_timeout_seconds: 120
-# Delay before each Pacchi retry, in seconds
-pacchi_backoff_seconds:
-- 15
-- 30
-- 60
-- 120
-- 240
-- 480
-- 600
 # Minimum seconds between bot writes.
 bot_put_throttle_seconds: 0
 # Maximum titles to include in a batched wiki request.

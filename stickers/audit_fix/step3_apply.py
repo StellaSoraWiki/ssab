@@ -22,9 +22,9 @@ SUMMARY_FOR_KIND = {
 
 
 def main():
-    if not load_flags("stickers")["switches"]["audit_apply"]:
+    if not load_flags("sources/stickers")["switches"]["audit_apply"]:
         return
-    if "--dry-run" in sys.argv or not load_flags("posts")["switches"]["wiki_writes"]:
+    if "--dry-run" in sys.argv or not load_flags("sources/posts")["switches"]["wiki_writes"]:
         print("step3: dry run, nothing applied")
         return
     summaries = load_summaries()

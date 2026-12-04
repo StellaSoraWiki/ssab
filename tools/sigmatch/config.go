@@ -62,12 +62,12 @@ func findRepoRoot() (string, error) {
 		return "", err
 	}
 	for {
-		if _, err := os.Stat(filepath.Join(dir, "flags", "sigmatch.yaml")); err == nil {
+		if _, err := os.Stat(filepath.Join(dir, "flags", "core", "sigmatch.yaml")); err == nil {
 			return dir, nil
 		}
 		parent := filepath.Dir(dir)
 		if parent == dir {
-			return "", errors.New("cannot locate flags/sigmatch.yaml from the current directory")
+			return "", errors.New("cannot locate flags/core/sigmatch.yaml from the current directory")
 		}
 		dir = parent
 	}
@@ -86,9 +86,9 @@ func loadConfig() error {
 		name   string
 		target any
 	}{
-		{"common", &commonConfig},
-		{"posts", &postsConfig},
-		{"sigmatch", &matcherConfig},
+		{"core/common", &commonConfig},
+		{"sources/posts", &postsConfig},
+		{"core/sigmatch", &matcherConfig},
 	} {
 		if err := readFlags(root, area.name, area.target); err != nil {
 			return err

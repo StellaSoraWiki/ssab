@@ -28,7 +28,7 @@ from shared.storage import save_json
 # Hunt JP with the posts' real series name; flagged in the run report
 from shared.config import load_flags
 
-_FLAGS = load_flags("posts")
+_FLAGS = load_flags("sources/posts")
 
 QUERIES = _FLAGS["odyssey_queries"]
 MAX_PAGES = 40

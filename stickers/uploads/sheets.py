@@ -2,7 +2,7 @@ import os, glob, sys
 from PIL import Image, ImageDraw
 from shared.config import load_flags
 
-_FLAGS = load_flags("stickers")
+_FLAGS = load_flags("sources/stickers")
 
 
 def sheet(files, out, cols=_FLAGS["sheet_columns"], cell=_FLAGS["sheet_cell_pixels"]):

@@ -7,7 +7,7 @@ from functools import cache
 
 from shared.config import load_flags
 
-_COMMON = load_flags("common")
+_COMMON = load_flags("core/common")
 UA = os.getenv("USER_AGENT", "")
 
 

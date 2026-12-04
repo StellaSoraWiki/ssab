@@ -24,7 +24,7 @@ from shared.storage import load_json, save_json
 
 from shared.config import load_flags
 
-_FLAGS = load_flags("posts")
+_FLAGS = load_flags("sources/posts")
 
 
 MAX_PAGES = _FLAGS["smp_search_pages"]

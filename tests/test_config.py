@@ -18,49 +18,55 @@ from shared.config import ROOT, load_flags, load_local_config
 class ConfigTest(unittest.TestCase):
 
     def test_shipped_flags(self):
-        files = sorted((ROOT / "flags").glob("*.yaml"))
+        files = sorted((ROOT / "flags").rglob("*.yaml"))
+        areas = {
+            path.relative_to(ROOT / "flags").with_suffix("").as_posix()
+            for path in files
+        }
         self.assertEqual(
-            {path.stem for path in files},
+            areas,
             {
-                "common",
-                "posts",
-                "bilibili-scrape",
-                "stickers",
-                "sigmatch",
-                "news",
+                "core/common",
+                "core/sigmatch",
+                "connectors/bilibili-scrape",
+                "connectors/pacchi",
+                "sources/posts",
+                "sources/stickers",
+                "sources/news",
             },
         )
         with patch.dict(os.environ, {"SSAB_FLAGS_DIR": ""}):
-            for path in files:
-                with self.subTest(area=path.stem):
-                    settings = load_flags(path.stem)
+            for area in sorted(areas):
+                with self.subTest(area=area):
+                    settings = load_flags(area)
                     self.assertTrue(settings)
                     for switch, enabled in settings.get("switches", {}).items():
                         self.assertIs(enabled, True, switch)
 
     def test_partial_override(self):
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "posts.yaml"
+            path = Path(directory) / "sources" / "posts.yaml"
+            path.parent.mkdir(parents=True)
             path.write_text(
                 "switches:\n  timeline: false\nmatch:\n  margin: 12\n",
                 encoding="utf-8",
             )
             with patch.dict(os.environ, {"SSAB_FLAGS_DIR": directory}):
-                settings = load_flags("posts")
+                settings = load_flags("sources/posts")
                 self.assertIs(settings["switches"]["timeline"], False)
                 self.assertIs(settings["switches"]["search"], True)
                 self.assertEqual(settings["match"]["margin"], 12)
                 self.assertGreater(settings["match"]["window_hours"], 0)
-                self.assertTrue(load_flags("common"))
+                self.assertTrue(load_flags("core/common"))
             path.write_text('switches:\n  timeline: "false"\n', encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "must be a boolean"):
-                load_flags("posts", override_dir=directory)
+                load_flags("sources/posts", override_dir=directory)
 
     def test_tracker_switch_stops_entry_point(self):
         with tempfile.TemporaryDirectory() as directory:
-            (Path(directory) / "posts.yaml").write_text(
-                "switches:\n  tracker: false\n", encoding="utf-8"
-            )
+            path = Path(directory) / "sources" / "posts.yaml"
+            path.parent.mkdir(parents=True)
+            path.write_text("switches:\n  tracker: false\n", encoding="utf-8")
             self.run_python(
                 "-c",
                 "from unittest.mock import patch\n"
@@ -140,9 +146,9 @@ class ConfigTest(unittest.TestCase):
 
     def test_cn_apply_imports_without_scraper_settings(self):
         with tempfile.TemporaryDirectory() as directory:
-            (Path(directory) / "bilibili-scrape.yaml").write_text(
-                "obsolete_setting: true\n", encoding="utf-8"
-            )
+            path = Path(directory) / "connectors" / "bilibili-scrape.yaml"
+            path.parent.mkdir(parents=True)
+            path.write_text("obsolete_setting: true\n", encoding="utf-8")
             self.run_python(
                 "-c",
                 "from posts.cn import cn_step5_apply",
@@ -151,9 +157,9 @@ class ConfigTest(unittest.TestCase):
 
     def test_wiki_writes_switch_enforces_dry_runs(self):
         with tempfile.TemporaryDirectory() as directory:
-            (Path(directory) / "posts.yaml").write_text(
-                "switches:\n  wiki_writes: false\n", encoding="utf-8"
-            )
+            path = Path(directory) / "sources" / "posts.yaml"
+            path.parent.mkdir(parents=True)
+            path.write_text("switches:\n  wiki_writes: false\n", encoding="utf-8")
             self.run_python(
                 "-c",
                 """
@@ -223,7 +229,9 @@ assert not Path('data').exists() and not Path('cache').exists()
 
     def test_tracker_keeps_cn_link_when_filling_late_counterpart(self):
         with tempfile.TemporaryDirectory() as directory:
-            (Path(directory) / "bilibili-scrape.yaml").write_text(
+            path = Path(directory) / "connectors" / "bilibili-scrape.yaml"
+            path.parent.mkdir(parents=True)
+            path.write_text(
                 "post_base: https://mirror.example.invalid/posts/\n",
                 encoding="utf-8",
             )
@@ -251,7 +259,9 @@ for link, cn_url in (
 
     def test_tracker_en_only_with_persisted_counterparts(self):
         with tempfile.TemporaryDirectory() as directory:
-            (Path(directory) / "posts.yaml").write_text(
+            path = Path(directory) / "sources" / "posts.yaml"
+            path.parent.mkdir(parents=True)
+            path.write_text(
                 "languages: [EN]\nswitches:\n  wiki_writes: false\n"
                 "  timeline: false\n  bilibili_poll: false\n",
                 encoding="utf-8",
@@ -293,9 +303,9 @@ assert load_json('odyssey_posts.json')['JP'] == [jp]
     @unittest.skipUnless(shutil.which("go"), "Go is required for the CLI check")
     def test_sigmatch_disabled_command_fails(self):
         with tempfile.TemporaryDirectory() as directory:
-            (Path(directory) / "sigmatch.yaml").write_text(
-                "switches:\n  match: false\n", encoding="utf-8"
-            )
+            path = Path(directory) / "core" / "sigmatch.yaml"
+            path.parent.mkdir(parents=True)
+            path.write_text("switches:\n  match: false\n", encoding="utf-8")
             result = subprocess.run(
                 ["go", "run", ".", "match"],
                 cwd=ROOT / "tools" / "sigmatch",

@@ -4,7 +4,7 @@ import re
 
 from shared.config import load_flags
 
-LANG = load_flags("stickers")["language_categories"]
+LANG = load_flags("sources/stickers")["language_categories"]
 
 
 NAME1 = re.compile(r"^Sticker (EN|JP|KR|CN) Pack (\S+) (.+) (\d+)\.(png|gif)$", re.I)

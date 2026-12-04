@@ -11,8 +11,8 @@ from shared import http
 from shared.config import load_flags
 from shared.http import curl_with_status as _curl_once
 
-_COMMON = load_flags("common")
-_FLAGS = load_flags("posts")
+_FLAGS = load_flags("sources/posts")
+_PACCHI = load_flags("connectors/pacchi")
 PACCHI = os.getenv("PACCHI_BASE", "").rstrip("/")
 ACCOUNTS = {
     language: os.getenv(f"X_ACCOUNT_{language}", "") for language in _FLAGS["languages"]
@@ -27,7 +27,7 @@ def curl_pacchi(url):
     """GET a Pacchi URL with capped exponential backoff (budget above).
     Returns the body bytes on any non-retryable response; raises
     PacchiError for a browser challenge or when the budget is exhausted."""
-    backoff = _COMMON["pacchi_backoff_seconds"]
+    backoff = _PACCHI["pacchi_backoff_seconds"]
     retries = len(backoff)
     last = "no attempt made"
     for attempt in range(retries + 1):
@@ -141,7 +141,7 @@ def fetch_post_direct(
     pid,
     *,
     images_only=False,
-    attempts=_FLAGS["direct_attempts"],
+    attempts=_PACCHI["direct_attempts"],
     scan_chars=6000,
 ):
     """Fetch one post (text, images, videos) from its Pacchi post page,
@@ -170,7 +170,7 @@ def fetch_post_direct(
                 ]
         if images or videos:
             break
-        time.sleep(_FLAGS["direct_retry_seconds"])
+        time.sleep(_PACCHI["direct_retry_seconds"])
     return {
         "account": account,
         "id": pid,
@@ -186,19 +186,19 @@ def fetch_post_direct(
 
 def _fetch_page(url, *, search):
     raw = ""
-    for i in range(_FLAGS["page_fetch_attempts"]):
+    for i in range(_PACCHI["page_fetch_attempts"]):
         try:
             raw = curl_bytes(url).decode("utf-8", "replace")
         except PacchiError:
             raise
         except RuntimeError as ex:
             print(f"  curl failed ({ex}); retry {i + 1}", flush=True)
-            time.sleep(_FLAGS["page_transport_backoff_seconds"] * (i + 1))
+            time.sleep(_PACCHI["page_transport_backoff_seconds"] * (i + 1))
             continue
         if "timeline-item" in raw or (search and "show-more" in raw):
             return raw
         print(f"  empty page, retry {i + 1}: {url[:80]}", flush=True)
-        time.sleep(_FLAGS["page_empty_backoff_seconds"] * (i + 1))
+        time.sleep(_PACCHI["page_empty_backoff_seconds"] * (i + 1))
     return raw
 
 
@@ -215,13 +215,13 @@ def fetch_timeline_page(url):
 def fetch_window_page(url):
     """Light fetch: 3 attempts, modest backoff; '' on failure."""
     raw = ""
-    for i in range(_FLAGS["window_fetch_attempts"]):
+    for i in range(_PACCHI["window_fetch_attempts"]):
         try:
             raw = curl_bytes(url).decode("utf-8", "replace")
         except RuntimeError:
-            time.sleep(_FLAGS["window_transport_backoff_seconds"] * (i + 1))
+            time.sleep(_PACCHI["window_transport_backoff_seconds"] * (i + 1))
             continue
         if "timeline-item" in raw or "show-more" in raw:
             return raw
-        time.sleep(_FLAGS["window_empty_backoff_seconds"] * (i + 1))
+        time.sleep(_PACCHI["window_empty_backoff_seconds"] * (i + 1))
     return raw

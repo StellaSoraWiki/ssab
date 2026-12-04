@@ -23,8 +23,8 @@ from shared.sticker_names import parse_name, rename_target, LANG
 from shared.wiki import api_get
 from shared.config import load_flags
 
-_COMMON = load_flags("common")
-_FLAGS = load_flags("stickers")
+_COMMON = load_flags("core/common")
+_FLAGS = load_flags("sources/stickers")
 
 
 def split_characters(char, roster):

@@ -1,0 +1,25 @@
+# Delay before each Pacchi retry, in seconds
+pacchi_backoff_seconds:
+- 15
+- 30
+- 60
+- 120
+- 240
+- 480
+- 600
+# Maximum attempts to fetch an individual post.
+direct_attempts: 4
+# Seconds to wait between individual post attempts.
+direct_retry_seconds: 5
+# Maximum attempts to fetch a search or timeline page.
+page_fetch_attempts: 6
+# Base delay between page transport retries, in seconds.
+page_transport_backoff_seconds: 20
+# Base delay before retrying an empty page, in seconds.
+page_empty_backoff_seconds: 8
+# Maximum attempts to fetch a date-window search page.
+window_fetch_attempts: 3
+# Base delay between date-window transport retries, in seconds.
+window_transport_backoff_seconds: 10
+# Base delay before retrying an empty date-window page, in seconds.
+window_empty_backoff_seconds: 5

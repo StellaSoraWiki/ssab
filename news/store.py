@@ -53,7 +53,7 @@ CREATE TABLE IF NOT EXISTS news_state (
 
 def _connect():
     DATA.mkdir(parents=True, exist_ok=True)
-    timeout = load_flags("sigmatch")["busy_timeout_ms"] / 1000
+    timeout = load_flags("core/sigmatch")["busy_timeout_ms"] / 1000
     db = sqlite3.connect(DATA / "ssab.db", timeout=timeout)
     db.executescript(_SCHEMA)
     return db

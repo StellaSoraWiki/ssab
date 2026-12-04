@@ -20,7 +20,7 @@ import sys
 from shared.config import load_flags
 from shared.wiki import api_get, load_summaries, login_wiki, wiki_client
 
-_COMMON = load_flags("common")
+_COMMON = load_flags("core/common")
 MOVE_SUMMARY_KEY = "banner_file_move_en"
 EDIT_SUMMARY_KEY = "banner_page_image_en"
 OTHER_LANG_RE = re.compile(r" (JP|KR|CN)(\.[^.]+)$")

@@ -10,7 +10,7 @@ from shared.config import load_flags
 from shared.http import browser_ua
 from shared.storage import is_record, load_json, load_records, save_json, save_records
 
-_FLAGS = load_flags("bilibili-scrape")
+_FLAGS = load_flags("connectors/bilibili-scrape")
 MID = os.getenv("BILIBILI_MID", "")
 ACCOUNT = os.getenv("BILIBILI_ACCOUNT", "")
 API = _FLAGS["api_base"]

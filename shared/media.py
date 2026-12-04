@@ -9,8 +9,8 @@ from PIL import Image
 from shared.config import ROOT, load_flags
 from shared.http import UA
 
-_COMMON = load_flags("common")
-_FLAGS = load_flags("posts")
+_COMMON = load_flags("core/common")
+_FLAGS = load_flags("sources/posts")
 _SIGNATURE_SIZE = _FLAGS["match"]["signature_size"]
 CACHE = Path(os.getenv("SSAB_CACHE") or ROOT / "cache")
 

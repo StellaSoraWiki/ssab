@@ -24,7 +24,7 @@ from posts.smp.smp_step1_inventory import (
 
 from shared.config import load_flags
 
-_FLAGS = load_flags("posts")
+_FLAGS = load_flags("sources/posts")
 
 SERIES_ORDER = _FLAGS["smp_series_order"]
 

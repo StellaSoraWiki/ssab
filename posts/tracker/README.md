@@ -29,7 +29,7 @@ uv run -m posts.tracker.tracker_main
 ```
 
 The container build includes the scorer. Set `SSAB_SIGMATCH_BINARY` to use a
-different binary. The score thresholds are in `flags/sigmatch.yaml`.
+different binary. The score thresholds are in `flags/core/sigmatch.yaml`.
 The tracker saves its state and
 report in `data/ssab.db`. A run with `--dry-run` skips wiki writes and can
 refresh local post pools and the tracker report.

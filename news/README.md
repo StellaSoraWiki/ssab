@@ -8,7 +8,7 @@ series pages on the wiki.
 Sources are defined in `sources/news.yaml` and polled through the
 `official_news` adapter. Each source's `enabled` field controls
 whether it participates. Pipeline stages are gated by the switches in
-`flags/news.yaml`: dump, extract, generate, and upload.
+`flags/sources/news.yaml`: dump, extract, generate, and upload.
 
 ## Run the workflow
 

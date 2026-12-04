@@ -11,7 +11,7 @@ from PIL import Image
 from stickers.uploads import names as namemaps
 from shared.config import load_flags
 
-_FLAGS = load_flags("stickers")
+_FLAGS = load_flags("sources/stickers")
 _HASH_SIZE = _FLAGS["hash_size"]
 
 

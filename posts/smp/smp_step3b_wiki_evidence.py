@@ -19,9 +19,9 @@ from shared.wiki import api_get, live_text as fetch_text
 
 from shared.config import load_flags
 
-_COMMON = load_flags("common")
+_COMMON = load_flags("core/common")
 
-_FLAGS = load_flags("posts")
+_FLAGS = load_flags("sources/posts")
 
 PREFIXES = _FLAGS["evidence_prefixes"]
 

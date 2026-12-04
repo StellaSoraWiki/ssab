@@ -4,7 +4,7 @@ from PIL import Image
 
 from shared.config import load_flags
 
-_MATCH = load_flags("posts")["match"]
+_MATCH = load_flags("sources/posts")["match"]
 _SIGNATURE_SIZE = _MATCH["signature_size"]
 
 

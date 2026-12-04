@@ -19,7 +19,7 @@ from shared import wikitext
 from shared.config import load_flags
 from shared.wiki import api_get
 
-_COMMON = load_flags("common")
+_COMMON = load_flags("core/common")
 
 
 def first_drop(text):

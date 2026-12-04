@@ -28,7 +28,7 @@ from shared.pacchi import ACCOUNTS, linked_id, post_url, snowflake_iso
 from shared.pacchi import fetch_post_direct as fetch_direct
 from shared.storage import load_json, save_json
 
-_FLAGS = load_flags("posts")
+_FLAGS = load_flags("sources/posts")
 _MATCH = _FLAGS["match"]
 WINDOW_MS = _MATCH["window_hours"] * 3600 * 1000
 EP_PAT = {

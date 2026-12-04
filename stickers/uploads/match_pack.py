@@ -13,7 +13,7 @@ from io import BytesIO
 from shared.wiki import api_get, session
 from shared.config import load_flags
 
-_FLAGS = load_flags("stickers")
+_FLAGS = load_flags("sources/stickers")
 _SIZE = _FLAGS["pack_signature_size"]
 
 

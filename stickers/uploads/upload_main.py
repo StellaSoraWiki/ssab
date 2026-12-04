@@ -17,8 +17,8 @@ from shared.wiki import login_wiki, wiki_client
 
 from shared.config import load_flags
 
-_FLAGS = load_flags("stickers")
-_COMMON = load_flags("common")
+_FLAGS = load_flags("sources/stickers")
+_COMMON = load_flags("core/common")
 BASE = os.getenv("SSAB_STICKER_DIR") or "./unpacked"
 
 
@@ -76,7 +76,7 @@ def main():
     if not _FLAGS["switches"]["upload"]:
         return
     pack = sys.argv[1]
-    dry = "--dry-run" in sys.argv or not load_flags("posts")["switches"]["wiki_writes"]
+    dry = "--dry-run" in sys.argv or not load_flags("sources/posts")["switches"]["wiki_writes"]
     data = importlib.import_module(f"stickers.uploads.pack{pack}_data")
     items = build_plan(data)
     for it in items:

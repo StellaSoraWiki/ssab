@@ -25,7 +25,7 @@ from shared.storage import load_records, save_records
 
 from shared.config import load_flags
 
-_FLAGS = load_flags("posts")
+_FLAGS = load_flags("sources/posts")
 
 CUTOFF_MS = _FLAGS["smp_timeline_cutoff_ms"]
 MAX_PAGES = _FLAGS["smp_timeline_pages"]

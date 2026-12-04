@@ -29,9 +29,9 @@ from shared.storage import load_json, save_json
 from shared.wiki import API, SUMMARIES_PATH, session
 from shared.config import load_flags
 
-_COMMON = load_flags("common")
+_COMMON = load_flags("core/common")
 _SETTINGS = _COMMON["summary_restructure"]
-_POSTS = load_flags("posts")
+_POSTS = load_flags("sources/posts")
 STATE_NAME = "summary_restructure_state.json"
 PLAN_NAME = "summary_restructure_plan.json"
 

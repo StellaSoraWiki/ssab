@@ -36,7 +36,7 @@ from shared.config import load_flags
 
 WORK = "."
 LOG_PATH = os.path.join(WORK, "pilot-apply.log")
-DRY = "--dry-run" in sys.argv or not load_flags("posts")["switches"]["wiki_writes"]
+DRY = "--dry-run" in sys.argv or not load_flags("sources/posts")["switches"]["wiki_writes"]
 
 REQUIRED_KEYS = (
     "file_move_series",

@@ -38,7 +38,7 @@ from shared.config import load_flags
 from shared.matching import distance, shifted_gray_distance
 from shared.media import frame_signature, image_sig
 
-_FLAGS = load_flags("posts")
+_FLAGS = load_flags("sources/posts")
 _MATCH = _FLAGS["match"]
 
 WINDOW_MS = _MATCH["window_hours"] * 3600 * 1000

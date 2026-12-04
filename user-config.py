@@ -10,4 +10,4 @@ mylang = family
 usernames[family][mylang] = os.environ["WIKI_USERNAME"]
 user_agent_format = os.environ["USER_AGENT"].replace("{", "{{").replace("}", "}}")
 password_file = None if os.getenv("WIKI_BOT_PASSWORD") else "user-passwords.py"
-put_throttle = _load_flags("common")["bot_put_throttle_seconds"]
+put_throttle = _load_flags("core/common")["bot_put_throttle_seconds"]

@@ -9,7 +9,7 @@ import requests
 from shared.config import ROOT, load_flags
 from shared.http import UA
 
-_COMMON = load_flags("common")
+_COMMON = load_flags("core/common")
 SUMMARIES_PATH = ROOT / "edit-summaries.yaml"
 API = os.getenv("WIKI_API", "")
 WIKI_USERNAME = os.getenv("WIKI_USERNAME", "")

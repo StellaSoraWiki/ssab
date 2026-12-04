@@ -20,9 +20,9 @@ from shared.wiki import api_get
 
 from shared.config import load_flags
 
-_COMMON = load_flags("common")
+_COMMON = load_flags("core/common")
 
-_FLAGS = load_flags("posts")
+_FLAGS = load_flags("sources/posts")
 
 PAGE = _FLAGS["smp_page"]
 from shared.pacchi import ACCOUNTS

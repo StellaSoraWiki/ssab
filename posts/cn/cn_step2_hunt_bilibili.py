@@ -24,7 +24,7 @@ from shared.bilibili import (
 )
 from shared.config import load_flags
 
-SAFETY_MAX_PAGES = load_flags("bilibili-scrape")["backfill_pages"]
+SAFETY_MAX_PAGES = load_flags("connectors/bilibili-scrape")["backfill_pages"]
 DEFAULT_OUT = "cn_posts_bilibili.json"
 
 

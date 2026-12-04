@@ -29,8 +29,8 @@ from shared.http import curl_bytes
 from shared.sigmatch import score_candidates
 from shared.wiki import api_get, load_summaries, login_wiki, wiki_client
 
-_COMMON = load_flags("common")
-_SIGMATCH = load_flags("sigmatch")
+_COMMON = load_flags("core/common")
+_SIGMATCH = load_flags("core/sigmatch")
 SUMMARY_KEY = "banner_file_upload"
 BINARY = os.getenv("SSAB_SIGMATCH_BINARY") or (
     ROOT / "tools" / "sigmatch" / "sigmatch"
