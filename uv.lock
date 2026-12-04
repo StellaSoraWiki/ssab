@@ -295,6 +295,7 @@ name = "ssab"
 version = "1.0.0"
 source = { editable = "." }
 dependencies = [
+    { name = "mwparserfromhell" },
     { name = "numpy" },
     { name = "pillow" },
     { name = "python-dotenv" },
@@ -312,6 +313,7 @@ goldens = [
 
 [package.metadata]
 requires-dist = [
+    { name = "mwparserfromhell", specifier = ">=0.7.2" },
     { name = "numpy" },
     { name = "pillow" },
     { name = "python-dotenv" },
