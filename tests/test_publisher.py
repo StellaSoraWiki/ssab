@@ -2,11 +2,15 @@
 
 import contextlib
 import io
+from pathlib import Path
+import tempfile
 import unittest
 
 from core.contracts import (
     CreateItem,
     EditItem,
+    FileUploadItem,
+    PageEditItem,
     Plan,
     SeriesCreateItem,
     UploadItem,
@@ -261,6 +265,310 @@ class ApplyTest(unittest.TestCase):
         self.assertIn(
             "SKIP edit, nothing to change: B/2025-12-01 next", lines
         )
+
+
+POSTS_SUMMARIES = {
+    "post_upload": "Upload post",
+    "post_add_template_and_source": "Add template, source",
+    "page_add_post": "Add post",
+    "page_add_links": "Add missing links",
+}
+
+
+class PostsFakeRequest:
+    def __init__(self, log, kwargs):
+        self._log = log
+        self._kwargs = kwargs
+
+    def submit(self):
+        self._log.append(("purge", self._kwargs["titles"]))
+
+
+class PostsFakeSite:
+    def __init__(self, log):
+        self._log = log
+
+    def simple_request(self, **kwargs):
+        return PostsFakeRequest(self._log, kwargs)
+
+
+class PostsFakePage:
+    def __init__(self, log, title, text=""):
+        self._log = log
+        self.title = title
+        self.text = text
+
+    def save(self, summary=None):
+        self._log.append(("save", self.title, self.text, summary))
+
+
+class PostsFakeFilePage(PostsFakePage):
+    upload_error = None
+
+    def upload(self, path, comment=None, text=None, ignore_warnings=None):
+        if self.upload_error is not None:
+            raise self.upload_error
+        self._log.append(("upload", self.title, path, comment, text))
+
+
+class PostsFakeClient:
+    def __init__(self, log, page_texts=None, upload_error=None):
+        self._log = log
+        self._site = PostsFakeSite(log)
+        self._page_texts = page_texts or {}
+        self._upload_error = upload_error
+
+    def Site(self):
+        return self._site
+
+    def Page(self, site, title):
+        return PostsFakePage(
+            self._log, title, self._page_texts.get(title, "")
+        )
+
+    def FilePage(self, site, name):
+        page = PostsFakeFilePage(self._log, name)
+        page.upload_error = self._upload_error
+        return page
+
+
+def upload_item(name="A EN.png", **overrides):
+    values = {
+        "file": name,
+        "source_url": "https://example.invalid/a.png",
+        "text": "{{Sticker}}\n\n== Summary ==\nRetrieved from x",
+    }
+    values.update(overrides)
+    return FileUploadItem(**values)
+
+
+def edit_item(**overrides):
+    values = {
+        "title": "Social Media Posts",
+        "text": "new text",
+        "base_text": "old text",
+        "summary_key": "page_add_post",
+        "tag": "add 1 row(s)",
+    }
+    values.update(overrides)
+    return PageEditItem(**values)
+
+
+class PostsPublisherTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.path = str(Path(self._tmp.name) / "download")
+        Path(self.path).write_bytes(b"image bytes")
+
+    def make_publisher(self, log, exceptions, **overrides):
+        summaries = overrides.pop("summaries", POSTS_SUMMARIES)
+        kwargs = {
+            "file_exists": lambda name: False,
+            "apply_link_edit": lambda *args: None,
+            "page_text": lambda title: None,
+            "download": lambda url, name: self.path,
+            "client": lambda: PostsFakeClient(log),
+            "login": lambda site: None,
+            "on_exception": lambda kind, detail: exceptions.append(
+                (kind, detail)
+            ),
+            "log": lambda message: None,
+        }
+        kwargs.update(overrides)
+        return Publisher(summaries, (), **kwargs)
+
+    def test_upload_success(self):
+        log, exceptions = [], []
+        publisher = self.make_publisher(log, exceptions)
+        statuses = publisher.apply_file_uploads([upload_item()])
+        self.assertEqual(statuses, {"A EN.png": "uploaded"})
+        self.assertEqual(
+            log,
+            [
+                (
+                    "upload",
+                    "A EN.png",
+                    self.path,
+                    "Upload post",
+                    upload_item().text,
+                )
+            ],
+        )
+        self.assertEqual(publisher.touched, ["File:A EN.png"])
+        self.assertEqual(exceptions, [])
+
+    def test_upload_already_done(self):
+        log, exceptions = [], []
+        publisher = self.make_publisher(
+            log,
+            exceptions,
+            page_text=lambda title: upload_item().text,
+        )
+        statuses = publisher.apply_file_uploads([upload_item()])
+        self.assertEqual(statuses, {"A EN.png": "already"})
+        self.assertEqual(log, [])
+
+    def test_upload_conflict_is_not_touched(self):
+        log, exceptions = [], []
+        publisher = self.make_publisher(
+            log, exceptions, page_text=lambda title: "other text"
+        )
+        statuses = publisher.apply_file_uploads([upload_item()])
+        self.assertEqual(statuses, {"A EN.png": "problem"})
+        self.assertEqual([kind for kind, _ in exceptions], ["upload_conflict"])
+        self.assertEqual(log, [])
+
+    def test_existing_file_gets_its_text_written(self):
+        log, exceptions = [], []
+        publisher = self.make_publisher(
+            log, exceptions, file_exists=lambda name: True
+        )
+        statuses = publisher.apply_file_uploads([upload_item()])
+        self.assertEqual(statuses, {"A EN.png": "standardized"})
+        self.assertEqual(
+            log,
+            [("save", "A EN.png", upload_item().text, "Add template, source")],
+        )
+        self.assertEqual(publisher.touched, ["File:A EN.png"])
+
+    def test_upload_race_falls_back_to_writing_the_text(self):
+        log, exceptions = [], []
+        exists = iter([False, True])
+        publisher = self.make_publisher(
+            log,
+            exceptions,
+            file_exists=lambda name: next(exists),
+            client=lambda: PostsFakeClient(
+                log, upload_error=Exception("fileexists-no-change: dup")
+            ),
+        )
+        statuses = publisher.apply_file_uploads([upload_item()])
+        self.assertEqual(statuses, {"A EN.png": "standardized"})
+        self.assertEqual(exceptions, [])
+
+    def test_dry_run_uploads_write_nothing(self):
+        log, exceptions = [], []
+
+        def no_client():
+            raise AssertionError("client built in dry-run mode")
+
+        publisher = self.make_publisher(
+            log, exceptions, dry_run=True, client=no_client
+        )
+        statuses = publisher.apply_file_uploads([upload_item()])
+        self.assertEqual(statuses, {"A EN.png": "would-upload"})
+        publisher = self.make_publisher(
+            log,
+            exceptions,
+            dry_run=True,
+            client=no_client,
+            file_exists=lambda name: True,
+        )
+        statuses = publisher.apply_file_uploads([upload_item()])
+        self.assertEqual(statuses, {"A EN.png": "would-standardize"})
+        self.assertEqual(log, [])
+
+    def test_missing_upload_summary_stops_only_that_item(self):
+        log, exceptions = [], []
+        summaries = dict(POSTS_SUMMARIES)
+        del summaries["post_upload"]
+        publisher = self.make_publisher(log, exceptions, summaries=summaries)
+        statuses = publisher.apply_file_uploads([upload_item()])
+        self.assertEqual(statuses, {"A EN.png": "problem"})
+        self.assertEqual(
+            exceptions,
+            [
+                (
+                    "missing_summary",
+                    "post_upload missing; upload of A EN.png stopped",
+                )
+            ],
+        )
+        self.assertEqual(log, [])
+
+    def test_page_edit_success(self):
+        log, exceptions = [], []
+        publisher = self.make_publisher(
+            log,
+            exceptions,
+            client=lambda: PostsFakeClient(
+                log, page_texts={"Social Media Posts": "old text"}
+            ),
+        )
+        results = publisher.apply_page_edits([edit_item()])
+        self.assertEqual(results, [True])
+        self.assertEqual(
+            log,
+            [("save", "Social Media Posts", "new text", "Add post")],
+        )
+        self.assertEqual(publisher.touched, ["Social Media Posts"])
+
+    def test_page_edit_aborts_when_the_page_changed(self):
+        log, exceptions = [], []
+        publisher = self.make_publisher(
+            log,
+            exceptions,
+            client=lambda: PostsFakeClient(
+                log, page_texts={"Social Media Posts": "someone else"}
+            ),
+        )
+        results = publisher.apply_page_edits([edit_item()])
+        self.assertEqual(results, [False])
+        self.assertEqual([kind for kind, _ in exceptions], ["page_changed"])
+        self.assertEqual(log, [])
+
+    def test_page_edit_missing_summary_stops_even_in_dry_run(self):
+        log, exceptions = [], []
+        summaries = {
+            k: v for k, v in POSTS_SUMMARIES.items() if k != "page_add_links"
+        }
+        publisher = self.make_publisher(
+            log, exceptions, dry_run=True, summaries=summaries
+        )
+        item = edit_item(summary_key="page_add_links")
+        results = publisher.apply_page_edits([item])
+        self.assertEqual(results, [False])
+        self.assertEqual(
+            exceptions,
+            [("missing_summary", "page_add_links missing; add 1 row(s) stopped")],
+        )
+
+    def test_page_edit_dry_run(self):
+        log, exceptions = [], []
+
+        def no_client():
+            raise AssertionError("client built in dry-run mode")
+
+        publisher = self.make_publisher(
+            log, exceptions, dry_run=True, client=no_client
+        )
+        self.assertEqual(publisher.apply_page_edits([edit_item()]), [True])
+        self.assertEqual(log, [])
+
+    def test_purge_covers_touched_titles_once(self):
+        log, exceptions = [], []
+        publisher = self.make_publisher(
+            log,
+            exceptions,
+            client=lambda: PostsFakeClient(
+                log, page_texts={"Social Media Posts": "old text"}
+            ),
+        )
+        publisher.apply_file_uploads([upload_item()])
+        publisher.apply_page_edits([edit_item()])
+        log.clear()
+        publisher.purge()
+        self.assertEqual(
+            log, [("purge", "File:A EN.png|Social Media Posts")]
+        )
+
+    def test_purge_is_a_no_op_in_dry_run(self):
+        log, exceptions = [], []
+        publisher = self.make_publisher(log, exceptions, dry_run=True)
+        publisher.apply_file_uploads([upload_item()])
+        publisher.purge()
+        self.assertEqual(log, [])
 
 
 if __name__ == "__main__":

@@ -1,16 +1,21 @@
 """Apply a plan to the wiki.
 
-The publisher is the single write path for the news pipeline. It
-resolves every edit summary by key from edit-summaries.yaml and
-refuses to run when a key is missing, so nothing is written with an
-invented summary. The collaborators that read the wiki or download
-files are injected, which keeps the write logic testable offline.
+The publisher is the single wiki write path for the framework
+pipelines. It resolves every edit summary by key from
+edit-summaries.yaml and refuses to run when a key is missing, so
+nothing is written with an invented summary. The collaborators
+that read the wiki or download files are injected, which keeps
+the write logic testable offline.
 """
 
+import os
 import time
 
+from core.config import load_flags
 from core.media import curl_cached
 from core.wiki import live_text, login_wiki, wiki_client
+
+_COMMON = load_flags("core/common")
 
 
 class SummaryError(RuntimeError):
@@ -40,6 +45,9 @@ class Publisher:
         client=None,
         login=None,
         sleep=None,
+        dry_run=False,
+        on_exception=None,
+        log=None,
     ):
         missing = [key for key in required_keys if key not in summaries]
         if missing:
@@ -54,6 +62,34 @@ class Publisher:
         self._client = client if client is not None else wiki_client
         self._login = login if login is not None else login_wiki
         self._sleep = sleep if sleep is not None else time.sleep
+        self._dry_run = dry_run
+        self._on_exception = on_exception
+        self._log = log if log is not None else print
+        self._site = None
+        self._client_module = None
+        self._touched = []
+
+    @property
+    def touched(self):
+        """Titles this publisher has written, in write order."""
+        return list(self._touched)
+
+    def _say(self, message):
+        self._log(message)
+
+    def _report(self, kind, detail):
+        if self._on_exception is not None:
+            self._on_exception(kind, detail)
+        else:
+            print(f"EXCEPTION {kind}: {detail}")
+
+    def _ensure_site(self):
+        """Log in once and return the (client module, site) pair."""
+        if self._site is None:
+            self._client_module = self._client()
+            self._site = self._client_module.Site()
+            self._login(self._site)
+        return self._client_module, self._site
 
     @staticmethod
     def print_plan(plan):
@@ -77,6 +113,10 @@ class Publisher:
             print(f"EXCEPTION {exception}")
         for note in plan.notes:
             print(f"NOTE {note}")
+        for item in plan.file_uploads:
+            print(f"UPLOAD FILE {item.file} <- {item.source_url}")
+        for item in plan.page_edits:
+            print(f"EDIT PAGE {item.title}: {item.tag}")
 
     def apply(self, plan, post_links):
         """Apply a plan and return the counts of what was written.
@@ -175,3 +215,151 @@ class Publisher:
             f"{done['link_edits']} link edit(s)"
         )
         return done
+
+    # ------------------------------------------------ posts plan items
+    def apply_file_uploads(self, items):
+        """Upload planned files; return {file name: status}.
+
+        A file whose live page text already matches the plan is
+        "already"; a file that exists with other text is a conflict
+        and is not touched; a file that exists without its page
+        text gets the text written under the item's exists summary
+        key. In dry-run mode nothing is written and the statuses
+        are the "would-" forms. A missing summary stops only the
+        item that needs it, reported through the exception sink.
+        """
+        statuses = {}
+        for item in items:
+            statuses[item.file] = self._apply_one_upload(item)
+        return statuses
+
+    def _apply_one_upload(self, item):
+        name = item.file
+        tag = f"upload {name}"
+        live = self._page_text("File:" + name)
+        if live == item.text:
+            self._say("SKIP already-done " + tag)
+            return "already"
+        if live:
+            self._report(
+                "upload_conflict",
+                f"{name} exists with unexpected text; not touching",
+            )
+            return "problem"
+        if self._file_exists(name):
+            return self._write_file_text(item)
+        if self._dry_run:
+            self._say("DRY would " + tag)
+            return "would-upload"
+        if item.summary_key not in self._summaries:
+            self._report(
+                "missing_summary",
+                f"{item.summary_key} missing; upload of {name} stopped",
+            )
+            return "problem"
+        try:
+            path = self._download(item.source_url, name)
+            if os.path.getsize(path) == 0:
+                raise RuntimeError("empty download")
+            client, site = self._ensure_site()
+            page = client.FilePage(site, name)
+            page.upload(
+                path,
+                comment=self._summaries[item.summary_key],
+                text=item.text,
+                ignore_warnings=True,
+            )
+            self._say("DONE " + tag)
+            self._touched.append("File:" + name)
+            return "uploaded"
+        except Exception as ex:
+            if "fileexists-no-change" in str(ex) and self._file_exists(name):
+                self._say(
+                    "NOTE "
+                    + tag
+                    + ": file content already present "
+                    "(duplicate-completion race); writing page text"
+                )
+                return self._write_file_text(item)
+            self._report("upload_failed", f"{name}: {ex!r}")
+            return "problem"
+
+    def _write_file_text(self, item):
+        name = item.file
+        tag = f"standardize {name}"
+        if self._dry_run:
+            self._say("DRY would " + tag)
+            return "would-standardize"
+        if item.exists_summary_key not in self._summaries:
+            self._report(
+                "missing_summary",
+                f"{item.exists_summary_key} missing; {tag} stopped",
+            )
+            return "problem"
+        try:
+            client, site = self._ensure_site()
+            page = client.FilePage(site, name)
+            page.text = item.text
+            page.save(summary=self._summaries[item.exists_summary_key])
+            self._say("DONE " + tag)
+            self._touched.append("File:" + name)
+            return "standardized"
+        except Exception as ex:
+            self._report("edit_failed", f"{tag}: {ex!r}")
+            return "problem"
+
+    def apply_page_edits(self, items):
+        """Apply planned page edits; return one success flag per item.
+
+        An edit applies only while the page still holds the item's
+        base text; a page changed since planning aborts that edit.
+        A missing summary stops the item even in dry-run mode.
+        """
+        return [self._apply_one_page_edit(item) for item in items]
+
+    def _apply_one_page_edit(self, item):
+        if item.summary_key not in self._summaries:
+            self._report(
+                "missing_summary",
+                f"{item.summary_key} missing; {item.tag} stopped",
+            )
+            return False
+        if self._dry_run:
+            self._say("DRY would edit page " + item.tag)
+            return True
+        try:
+            client, site = self._ensure_site()
+            page = client.Page(site, item.title)
+            if page.text != item.base_text:
+                self._report(
+                    "page_changed",
+                    f"{item.title} changed under the run; "
+                    f"{item.tag} aborted",
+                )
+                return False
+            page.text = item.text
+            page.save(summary=self._summaries[item.summary_key])
+            self._say("DONE page edit " + item.tag)
+            self._touched.append(item.title)
+            return True
+        except Exception as ex:
+            self._report("page_edit_failed", f"{item.tag}: {ex!r}")
+            return False
+
+    def purge(self):
+        """Purge the cache for every title this publisher wrote."""
+        if self._dry_run or not self._touched:
+            return
+        titles = list(dict.fromkeys(self._touched))
+        try:
+            _, site = self._ensure_site()
+            batch = _COMMON["wiki_batch_size"]
+            for start in range(0, len(titles), batch):
+                request = site.simple_request(
+                    action="purge",
+                    titles="|".join(titles[start:start + batch]),
+                )
+                request.submit()
+            self._say(f"purged {len(titles)} titles (batched)")
+        except Exception as ex:
+            self._report("purge_failed", repr(ex))
