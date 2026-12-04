@@ -1,0 +1,194 @@
+"""Tests for the layer-boundary contracts."""
+
+import unittest
+
+from core.contracts import (
+    CreateItem,
+    DomainRecord,
+    EditItem,
+    Plan,
+    RawRecord,
+    SeriesCreateItem,
+    UploadItem,
+)
+
+FETCHED_AT = "2026-01-01T00:00:00+00:00"
+
+
+def raw_record(**overrides):
+    values = {
+        "source": "news_global",
+        "kind": "official_news",
+        "external_id": 42,
+        "fetched_at": FETCHED_AT,
+        "payload": {"post_id": 42},
+    }
+    values.update(overrides)
+    return RawRecord(**values)
+
+
+class RawRecordTest(unittest.TestCase):
+    def test_valid(self):
+        record = raw_record()
+        self.assertEqual(record.payload["post_id"], 42)
+
+    def test_empty_source_names_the_field(self):
+        with self.assertRaisesRegex(ValueError, "RawRecord.source"):
+            raw_record(source="")
+
+    def test_empty_kind_names_the_field(self):
+        with self.assertRaisesRegex(ValueError, "RawRecord.kind"):
+            raw_record(kind="")
+
+    def test_missing_external_id_names_the_field(self):
+        with self.assertRaisesRegex(ValueError, "RawRecord.external_id"):
+            raw_record(external_id=None)
+
+    def test_bad_timestamp_names_the_field(self):
+        with self.assertRaisesRegex(ValueError, "RawRecord.fetched_at"):
+            raw_record(fetched_at="not a timestamp")
+
+    def test_non_mapping_payload_names_the_field(self):
+        with self.assertRaisesRegex(ValueError, "RawRecord.payload"):
+            raw_record(payload=[("post_id", 42)])
+
+    def test_frozen(self):
+        record = raw_record()
+        with self.assertRaises(Exception):
+            record.source = "other"
+
+
+class DomainRecordTest(unittest.TestCase):
+    def test_valid(self):
+        record = DomainRecord(kind="banner", key="k", fields={"name": "N"})
+        self.assertEqual(record.fields["name"], "N")
+
+    def test_empty_key_names_the_field(self):
+        with self.assertRaisesRegex(ValueError, "DomainRecord.key"):
+            DomainRecord(kind="banner", key="", fields={})
+
+    def test_non_mapping_fields_names_the_field(self):
+        with self.assertRaisesRegex(ValueError, "DomainRecord.fields"):
+            DomainRecord(kind="banner", key="k", fields=[])
+
+
+def sample_plan():
+    return Plan(
+        uploads=[
+            UploadItem(
+                file="Banner A.png",
+                image_url="https://example.invalid/a.png",
+                en_post_id=7,
+            )
+        ],
+        creates=[
+            CreateItem(title="A/2026-01-01", banner_key="a", text="text")
+        ],
+        series_creates=[
+            SeriesCreateItem(
+                title="A", text="series text", runs=["A/2026-01-01"]
+            )
+        ],
+        link_edits=[
+            EditItem(
+                title="B/2025-12-01",
+                field="next",
+                value="A/2026-01-01",
+                mode="set",
+                summary_key="banner_page_add_next",
+            )
+        ],
+        exceptions=["C/: incomplete"],
+        notes=["a note"],
+    )
+
+
+class PlanTest(unittest.TestCase):
+    def test_sequences_become_tuples(self):
+        plan = sample_plan()
+        self.assertIsInstance(plan.uploads, tuple)
+        self.assertIsInstance(plan.series_creates[0].runs, tuple)
+
+    def test_wrong_item_type_names_the_field(self):
+        with self.assertRaisesRegex(ValueError, "Plan.uploads"):
+            Plan(uploads=[{"file": "x"}])
+
+    def test_round_trip_through_dict(self):
+        plan = sample_plan()
+        self.assertEqual(Plan.from_dict(plan.to_dict()), plan)
+
+    def test_dict_shape_matches_the_saved_plan_file(self):
+        data = sample_plan().to_dict()
+        self.assertEqual(
+            list(data),
+            [
+                "uploads",
+                "creates",
+                "link_edits",
+                "exceptions",
+                "notes",
+                "series_creates",
+            ],
+        )
+        self.assertEqual(
+            list(data["uploads"][0]), ["file", "image_url", "en_post_id"]
+        )
+        self.assertEqual(
+            list(data["creates"][0]), ["title", "banner_key", "text"]
+        )
+        self.assertEqual(
+            list(data["link_edits"][0]),
+            ["title", "field", "value", "mode", "summary_key"],
+        )
+        self.assertEqual(
+            list(data["series_creates"][0]), ["title", "text", "runs"]
+        )
+
+    def test_unknown_dict_field_fails(self):
+        with self.assertRaisesRegex(ValueError, "Plan: unknown field"):
+            Plan.from_dict({"bogus": []})
+
+    def test_summary_keys(self):
+        self.assertEqual(
+            sample_plan().summary_keys(),
+            [
+                "banner_file_upload",
+                "banner_page_create",
+                "banner_series_create",
+                "banner_page_add_next",
+            ],
+        )
+
+    def test_empty_plan_needs_no_summaries(self):
+        self.assertEqual(Plan().summary_keys(), [])
+
+
+class PlanItemTest(unittest.TestCase):
+    def test_edit_mode_is_validated(self):
+        with self.assertRaisesRegex(ValueError, "EditItem.mode"):
+            EditItem(
+                title="T",
+                field="next",
+                value="V",
+                mode="replace",
+                summary_key="k",
+            )
+
+    def test_edit_summary_key_is_required(self):
+        with self.assertRaisesRegex(ValueError, "EditItem.summary_key"):
+            EditItem(
+                title="T", field="next", value="V", mode="set",
+                summary_key="",
+            )
+
+    def test_create_title_is_required(self):
+        with self.assertRaisesRegex(ValueError, "CreateItem.title"):
+            CreateItem(title="", banner_key="k", text="text")
+
+    def test_upload_file_is_required(self):
+        with self.assertRaisesRegex(ValueError, "UploadItem.file"):
+            UploadItem(file="", image_url="https://x", en_post_id=1)
+
+
+if __name__ == "__main__":
+    unittest.main()
