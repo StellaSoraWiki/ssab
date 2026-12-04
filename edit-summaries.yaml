@@ -57,3 +57,17 @@ file_add_parent: "Add parent to [[Template:Sticker]]"
 # Restructuring a post file page so its "Retrieved from" source line sits
 # under a == Summary == heading, per the project all-posts format rule.
 file_move_source_under_summary: "Move source under Summary heading"
+
+# The three below are for the banner page fix pass.
+
+# Renaming (moving) a banner file to add its language code,
+# e.g. "Banner A Breezy Romance 2025-12-08.png" ->
+# "Banner A Breezy Romance 2025-12-08 EN.png".
+banner_file_move_en: "Add EN to file name"
+
+# Updating a banner page's image parameter after its file move.
+banner_page_image_en: "Add EN to banner image"
+
+# Adding the time and timezone to a banner page's BannerData
+# start and end dates.
+banner_add_timezone: "Add timezone to banner dates"
