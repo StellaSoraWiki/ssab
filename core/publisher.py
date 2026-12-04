@@ -117,6 +117,8 @@ class Publisher:
             print(f"UPLOAD FILE {item.file} <- {item.source_url}")
         for item in plan.page_edits:
             print(f"EDIT PAGE {item.title}: {item.tag}")
+        for item in plan.moves:
+            print(f"MOVE {item.from_file} -> {item.to_file}")
 
     def apply(self, plan, post_links):
         """Apply a plan and return the counts of what was written.
@@ -342,6 +344,88 @@ class Publisher:
         except Exception as ex:
             self._report("page_edit_failed", f"{item.tag}: {ex!r}")
             return False
+
+    def apply_file_moves(self, items, pace_seconds=0.0):
+        """Move planned files; return one status per item.
+
+        A move whose source already redirects to the target is
+        "already". In dry-run mode an item whose source exists and
+        whose target does not is "would-move"; any other state is a
+        problem, reported through the exception sink. Attempted
+        moves after the first pause for pace_seconds, which keeps a
+        caller under the wiki's move rate cap.
+        """
+        statuses = []
+        attempts = 0
+        for item in items:
+            status, attempts = self._apply_one_move(
+                item, pace_seconds, attempts
+            )
+            statuses.append(status)
+        return statuses
+
+    def _apply_one_move(self, item, pace_seconds, attempts):
+        src_title = "File:" + item.from_file
+        dst_title = "File:" + item.to_file
+        tag = f"move {item.from_file} -> {item.to_file}"
+        src_live = self._page_text(src_title)
+        dst_live = self._page_text(dst_title)
+        already = (
+            dst_live is not None
+            and src_live is not None
+            and src_live.startswith("#REDIRECT")
+            and ("[[" + dst_title + "]]") in src_live
+        )
+        if already:
+            self._say("SKIP already-done " + tag)
+            return "already", attempts
+        if self._dry_run:
+            if src_live is not None and dst_live is None:
+                self._say("DRY would " + tag)
+                return "would-move", attempts
+            self._report(
+                "move_state",
+                f"{tag}: unexpected state src={src_live is not None} "
+                f"dst={dst_live is not None}",
+            )
+            return "problem", attempts
+        if item.summary_key not in self._summaries:
+            self._report(
+                "missing_summary",
+                f"{item.summary_key} missing; {tag} stopped",
+            )
+            return "problem", attempts
+        if attempts and pace_seconds:
+            self._sleep(pace_seconds)
+        attempts += 1
+        try:
+            client, site = self._ensure_site()
+            src = client.FilePage(site, item.from_file)
+            dst = client.FilePage(site, item.to_file)
+            if src.exists() and not dst.exists():
+                # The move action needs the full title including the
+                # File: prefix, else it targets the main namespace
+                src.move(
+                    dst_title,
+                    reason=self._summaries[item.summary_key],
+                    noredirect=False,
+                )
+                self._say("DONE " + tag)
+                self._touched.append(src_title)
+                self._touched.append(dst_title)
+                return "moved", attempts
+            if not src.exists() and dst.exists():
+                self._say("SKIP already-done " + tag)
+                return "already", attempts
+            self._report(
+                "move_state",
+                f"{tag}: unexpected state src.exists={src.exists()} "
+                f"dst.exists={dst.exists()}",
+            )
+            return "problem", attempts
+        except Exception as ex:
+            self._report("move_failed", f"{tag}: {ex!r}")
+            return "problem", attempts
 
     def purge(self):
         """Purge the cache for every title this publisher wrote."""

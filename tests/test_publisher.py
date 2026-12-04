@@ -10,6 +10,7 @@ from core.contracts import (
     CreateItem,
     EditItem,
     FileUploadItem,
+    MoveItem,
     PageEditItem,
     Plan,
     SeriesCreateItem,
@@ -568,6 +569,128 @@ class PostsPublisherTest(unittest.TestCase):
         publisher = self.make_publisher(log, exceptions, dry_run=True)
         publisher.apply_file_uploads([upload_item()])
         publisher.purge()
+        self.assertEqual(log, [])
+
+
+MOVE_SUMMARIES = {"file_move_series": "Add series to file name"}
+
+
+class MoveFakeFilePage:
+    def __init__(self, log, existing, name):
+        self._log = log
+        self._existing = existing
+        self.name = name
+
+    def exists(self):
+        return self.name in self._existing
+
+    def move(self, target, reason=None, noredirect=None):
+        self._log.append(("move", self.name, target, reason, noredirect))
+        self._existing.discard(self.name)
+        self._existing.add(target.removeprefix("File:"))
+
+
+class MoveFakeClient:
+    def __init__(self, log, existing):
+        self._log = log
+        self._existing = existing
+
+    def Site(self):
+        return object()
+
+    def FilePage(self, site, name):
+        return MoveFakeFilePage(self._log, self._existing, name)
+
+
+class MovePublisherTest(unittest.TestCase):
+    def make_publisher(self, log, exceptions, texts, existing, **overrides):
+        kwargs = {
+            "file_exists": lambda name: name in existing,
+            "apply_link_edit": lambda *args: None,
+            "page_text": lambda title: texts.get(title),
+            "download": lambda url, name: "/tmp/x",
+            "client": lambda: MoveFakeClient(log, existing),
+            "login": lambda site: None,
+            "sleep": lambda seconds: log.append(("sleep", seconds)),
+            "on_exception": lambda kind, detail: exceptions.append(
+                (kind, detail)
+            ),
+            "log": lambda message: None,
+        }
+        kwargs.update(overrides)
+        return Publisher(MOVE_SUMMARIES, (), **kwargs)
+
+    def test_move_success_paces_after_the_first_attempt(self):
+        log, exceptions = [], []
+        texts = {"File:A EN.png": "text", "File:B EN.png": "text"}
+        existing = {"A EN.png", "B EN.png"}
+        publisher = self.make_publisher(log, exceptions, texts, existing)
+        items = [
+            MoveItem(from_file="A EN.png", to_file="A2 EN.png"),
+            MoveItem(from_file="B EN.png", to_file="B2 EN.png"),
+        ]
+        statuses = publisher.apply_file_moves(items, pace_seconds=8.0)
+        self.assertEqual(statuses, ["moved", "moved"])
+        self.assertEqual(
+            log,
+            [
+                ("move", "A EN.png", "File:A2 EN.png",
+                 "Add series to file name", False),
+                ("sleep", 8.0),
+                ("move", "B EN.png", "File:B2 EN.png",
+                 "Add series to file name", False),
+            ],
+        )
+        self.assertEqual(
+            publisher.touched,
+            ["File:A EN.png", "File:A2 EN.png",
+             "File:B EN.png", "File:B2 EN.png"],
+        )
+        self.assertEqual(exceptions, [])
+
+    def test_move_already_done_from_redirect_text(self):
+        log, exceptions = [], []
+        texts = {
+            "File:A EN.png": "#REDIRECT [[File:A2 EN.png]]",
+            "File:A2 EN.png": "text",
+        }
+        publisher = self.make_publisher(log, exceptions, texts, set())
+        statuses = publisher.apply_file_moves(
+            [MoveItem(from_file="A EN.png", to_file="A2 EN.png")]
+        )
+        self.assertEqual(statuses, ["already"])
+        self.assertEqual(log, [])
+        self.assertEqual(exceptions, [])
+
+    def test_move_dry_run_states(self):
+        log, exceptions = [], []
+
+        def no_client():
+            raise AssertionError("client built in dry-run mode")
+
+        texts = {"File:A EN.png": "text"}
+        publisher = self.make_publisher(
+            log, exceptions, texts, set(), dry_run=True, client=no_client
+        )
+        items = [
+            MoveItem(from_file="A EN.png", to_file="A2 EN.png"),
+            MoveItem(from_file="C EN.png", to_file="C2 EN.png"),
+        ]
+        statuses = publisher.apply_file_moves(items)
+        self.assertEqual(statuses, ["would-move", "problem"])
+        self.assertEqual([kind for kind, _ in exceptions], ["move_state"])
+        self.assertIn("src=False dst=False", exceptions[0][1])
+
+    def test_move_unexpected_exists_state_is_a_problem(self):
+        log, exceptions = [], []
+        texts = {"File:A EN.png": "text", "File:A2 EN.png": "other"}
+        existing = {"A EN.png", "A2 EN.png"}
+        publisher = self.make_publisher(log, exceptions, texts, existing)
+        statuses = publisher.apply_file_moves(
+            [MoveItem(from_file="A EN.png", to_file="A2 EN.png")]
+        )
+        self.assertEqual(statuses, ["problem"])
+        self.assertEqual([kind for kind, _ in exceptions], ["move_state"])
         self.assertEqual(log, [])
 
 

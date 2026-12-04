@@ -302,6 +302,35 @@ class PageEditItem:
 
 
 @dataclasses.dataclass(frozen=True)
+class MoveItem:
+    """Move one file to a new name, leaving a redirect behind."""
+
+    from_file: str
+    to_file: str
+    summary_key: str = "file_move_series"
+
+    def __post_init__(self):
+        _require_text("MoveItem", "from_file", self.from_file)
+        _require_text("MoveItem", "to_file", self.to_file)
+        _require_text("MoveItem", "summary_key", self.summary_key)
+
+    def to_dict(self):
+        return {
+            "from_file": self.from_file,
+            "to_file": self.to_file,
+            "summary_key": self.summary_key,
+        }
+
+    @classmethod
+    def from_dict(cls, data):
+        return cls(
+            from_file=data["from_file"],
+            to_file=data["to_file"],
+            summary_key=data.get("summary_key", "file_move_series"),
+        )
+
+
+@dataclasses.dataclass(frozen=True)
 class Plan:
     """Everything the publisher may write, plus reported exceptions.
 
@@ -317,6 +346,7 @@ class Plan:
     notes: tuple = ()
     file_uploads: tuple = ()
     page_edits: tuple = ()
+    moves: tuple = ()
 
     def __post_init__(self):
         object.__setattr__(
@@ -364,6 +394,11 @@ class Plan:
                 "Plan", "page_edits", self.page_edits, PageEditItem
             ),
         )
+        object.__setattr__(
+            self,
+            "moves",
+            _coerce_items("Plan", "moves", self.moves, MoveItem),
+        )
 
     def summary_keys(self):
         """Edit summary keys this plan needs, in first-use order."""
@@ -384,6 +419,9 @@ class Plan:
         for edit in self.page_edits:
             if edit.summary_key not in keys:
                 keys.append(edit.summary_key)
+        for item in self.moves:
+            if item.summary_key not in keys:
+                keys.append(item.summary_key)
         return keys
 
     def to_dict(self):
@@ -400,6 +438,7 @@ class Plan:
                 item.to_dict() for item in self.file_uploads
             ],
             "page_edits": [item.to_dict() for item in self.page_edits],
+            "moves": [item.to_dict() for item in self.moves],
         }
 
     @classmethod
@@ -413,6 +452,7 @@ class Plan:
             "series_creates",
             "file_uploads",
             "page_edits",
+            "moves",
         }
         for key in data:
             if key not in known:
@@ -441,5 +481,8 @@ class Plan:
             page_edits=tuple(
                 PageEditItem.from_dict(item)
                 for item in data.get("page_edits", ())
+            ),
+            moves=tuple(
+                MoveItem.from_dict(item) for item in data.get("moves", ())
             ),
         )

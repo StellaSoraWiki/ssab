@@ -7,6 +7,7 @@ from core.contracts import (
     DomainRecord,
     EditItem,
     FileUploadItem,
+    MoveItem,
     PageEditItem,
     Plan,
     RawRecord,
@@ -132,6 +133,7 @@ class PlanTest(unittest.TestCase):
                 "series_creates",
                 "file_uploads",
                 "page_edits",
+                "moves",
             ],
         )
         self.assertEqual(
@@ -249,6 +251,26 @@ class PostsItemsTest(unittest.TestCase):
                 summary_key="page_add_post",
                 tag="",
             )
+
+    def test_move_item_round_trip_and_summary_key(self):
+        plan = Plan(
+            moves=[
+                MoveItem(from_file="A.png", to_file="A EN.png"),
+                MoveItem(
+                    from_file="B.png",
+                    to_file="B EN.png",
+                    summary_key="file_move_series",
+                ),
+            ]
+        )
+        self.assertEqual(Plan.from_dict(plan.to_dict()), plan)
+        self.assertEqual(
+            list(plan.to_dict()["moves"][0]),
+            ["from_file", "to_file", "summary_key"],
+        )
+        self.assertEqual(plan.summary_keys(), ["file_move_series"])
+        with self.assertRaisesRegex(ValueError, "MoveItem.to_file"):
+            MoveItem(from_file="A.png", to_file="")
 
 
 class PlanItemTest(unittest.TestCase):
