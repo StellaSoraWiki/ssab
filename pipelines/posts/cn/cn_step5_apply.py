@@ -2,19 +2,22 @@
 
 The workflow verifies file identity against the signature store before
 uploading, checks live page text before edits, and checkpoints completed
-work. Unexpected page states are reported and skipped.
+work. Unexpected page states are reported and skipped. All wiki writes
+go through the core publisher: this step classifies each item against
+the live wiki and hands the writes to the publisher as plan items.
 
 Usage: python3 cn_step5_apply.py [--dry-run] [--verify-only]
 """
 
 import json, os, re, subprocess, sys, time
 from core import wikitext
+from core.contracts import FileUploadItem, PageEditItem
 from core.http import bilibili_ua
+from core.publisher import Publisher
 from core.wiki import load_summaries, api_get, live_text
 from core.config import ROOT
 from core.media import CACHE
 from core.storage import load_json, save_json
-from core.wiki import login_wiki, wiki_client
 
 from core.config import load_flags
 
@@ -48,6 +51,21 @@ def log(msg):
     print(line, flush=True)
     _log_fh.write(line + "\n")
     _log_fh.flush()
+
+
+def file_exists(name):
+    """True if the file itself is on the wiki (imageinfo present),
+    regardless of whether its description page has any revision."""
+    r = api_get(
+        {
+            "action": "query",
+            "titles": "File:" + name,
+            "prop": "imageinfo",
+            "iiprop": "size",
+        }
+    )
+    page = r["query"]["pages"][0]
+    return "imageinfo" in page
 
 
 def live_texts(titles):
@@ -448,7 +466,7 @@ def smp_mutate(edit):
     return mutate
 
 
-def apply_smp_edit(site, edit, summaries, results, problem, touched):
+def apply_smp_edit(publisher, edit, results, problem):
     row = edit
     tag = "smp-%s %s" % (edit["kind"], edit["row_id"])
     text = live_text("Social Media Posts")
@@ -475,25 +493,23 @@ def apply_smp_edit(site, edit, summaries, results, problem, touched):
         log("DRY would " + tag)
         results["edits"].append((tag, "would-edit"))
         return True
-    try:
-        page = wiki_client().Page(site, "Social Media Posts")
-        fresh = page.text
-        if fresh.count(old_chunk) != 1:
-            problem(tag, "row chunk not unique in fresh page text")
-            return False
-        page.text = fresh.replace(old_chunk, new_chunk)
-        page.save(summary=summaries[edit["summary_key"]])
-        log("DONE " + tag)
-        results["edits"].append((tag, "edited"))
-        touched.append("Social Media Posts")
-        time.sleep(WRITE_PAUSE)
-        return True
-    except Exception as ex:
-        problem(tag, "page edit failed: %r" % (ex,))
+    item = PageEditItem(
+        title="Social Media Posts",
+        text=text.replace(old_chunk, new_chunk),
+        base_text=text,
+        summary_key=edit["summary_key"],
+        tag=tag,
+    )
+    (ok,) = publisher.apply_page_edits([item])
+    if not ok:
         return False
+    log("DONE " + tag)
+    results["edits"].append((tag, "edited"))
+    time.sleep(WRITE_PAUSE)
+    return True
 
 
-def apply_ody_edit(site, edit, summaries, results, problem, touched):
+def apply_ody_edit(publisher, edit, results, problem):
     """Stella Odyssey rows keep all links on the single line directly
     above the preview line: |[EN][JP][KR] -> append [CN]."""
     tag = "ody-%s %s" % (edit["kind"], edit["row_id"])
@@ -537,25 +553,23 @@ def apply_ody_edit(site, edit, summaries, results, problem, touched):
         log("DRY would " + tag)
         results["edits"].append((tag, "would-edit"))
         return True
-    try:
-        page = wiki_client().Page(site, "Stella Odyssey")
-        fresh = page.text
-        if fresh.count(old_chunk) != 1:
-            problem(tag, "row chunk not unique in fresh page text")
-            return False
-        page.text = fresh.replace(old_chunk, new_chunk)
-        page.save(summary=summaries[edit["summary_key"]])
-        log("DONE " + tag)
-        results["edits"].append((tag, "edited"))
-        touched.append("Stella Odyssey")
-        time.sleep(WRITE_PAUSE)
-        return True
-    except Exception as ex:
-        problem(tag, "page edit failed: %r" % (ex,))
+    item = PageEditItem(
+        title="Stella Odyssey",
+        text=text.replace(old_chunk, new_chunk),
+        base_text=text,
+        summary_key=edit["summary_key"],
+        tag=tag,
+    )
+    (ok,) = publisher.apply_page_edits([item])
+    if not ok:
         return False
+    log("DONE " + tag)
+    results["edits"].append((tag, "edited"))
+    time.sleep(WRITE_PAUSE)
+    return True
 
 
-def apply_upload(site, u, summaries, results, problem, touched):
+def apply_upload(publisher, u, results, problem):
     name = u["file"]
     tag = "upload %s" % name
     live = live_text("File:" + name)
@@ -586,22 +600,26 @@ def apply_upload(site, u, summaries, results, problem, touched):
         log("DRY would %s (%d bytes, identity ok)" % (tag, size))
         results["uploads"].append((tag, "would-upload"))
         return True
-    try:
-        page = wiki_client().FilePage(site, name)
-        page.upload(
-            path,
-            comment=summaries["post_upload"],
-            text=u["planned_text"],
-            ignore_warnings=True,
-        )
-        log("DONE %s (%d bytes)" % (tag, size))
+    item = FileUploadItem(
+        file=name,
+        source_url=u["image_url"],
+        text=u["planned_text"],
+    )
+    status = publisher.apply_file_uploads([item])[name]
+    if status == "uploaded":
+        log("DONE " + tag)
         results["uploads"].append((tag, "uploaded"))
-        touched.append("File:" + name)
         time.sleep(WRITE_PAUSE)
         return True
-    except Exception as ex:
-        problem(tag, "upload failed: %r" % (ex,))
-        return False
+    if status == "already":
+        log("SKIP already-done " + tag)
+        results["uploads"].append((tag, "already"))
+        return True
+    if status == "standardized":
+        log("DONE " + tag)
+        results["uploads"].append((tag, "uploaded"))
+        return True
+    return False
 
 
 # -------------------------------------------------------------- verify
@@ -692,38 +710,38 @@ def main():
         return 0 if not results["problems"] else 2
 
     log("=== cn step5 apply start (dry-run=%s) ===" % DRY)
-    site = wiki_client().Site()
-    if not DRY:
-        login_wiki(site)
+    publisher = Publisher(
+        summaries,
+        REQUIRED_KEYS,
+        file_exists=file_exists,
+        apply_link_edit=lambda *args: None,
+        page_text=live_text,
+        download=lambda url, name: media_path(url),
+        dry_run=DRY,
+        on_exception=problem,
+        log=lambda message: None,
+    )
     state = load_state()
-    touched = []
 
     for u in plan["uploads"]:
-        ok = apply_upload(site, u, summaries, results, problem, touched)
+        ok = apply_upload(publisher, u, results, problem)
         if ok and not DRY:
             state["uploads"][u["file"]] = "done"
             save_state(state)
 
     for edit in plan["page_edits"]:
         if edit["page"] == "Social Media Posts":
-            ok = apply_smp_edit(site, edit, summaries, results, problem, touched)
+            ok = apply_smp_edit(publisher, edit, results, problem)
         else:
-            ok = apply_ody_edit(site, edit, summaries, results, problem, touched)
+            ok = apply_ody_edit(publisher, edit, results, problem)
         if ok and not DRY:
             state["edits"][edit["row_id"]] = edit["kind"]
             save_state(state)
 
-    if not DRY and touched:
-        titles = list(dict.fromkeys(touched))
-        try:
-            for j in range(0, len(titles), 50):
-                req = site.simple_request(
-                    action="purge", titles="|".join(titles[j : j + 50])
-                )
-                req.submit()
-            log("purged %d titles (batched)" % len(titles))
-        except Exception as ex:
-            problem("purge", "purge failed: %r" % (ex,))
+    if not DRY and publisher.touched:
+        count = len(dict.fromkeys(publisher.touched))
+        publisher.purge()
+        log("purged %d titles (batched)" % count)
 
     if not DRY:
         verify(plan, problem)

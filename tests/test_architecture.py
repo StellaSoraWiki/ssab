@@ -141,7 +141,6 @@ class PublisherRulesTest(unittest.TestCase):
 # directly instead of going through core.publisher. Stage 4 removes
 # each entry as its pipeline folds onto the publisher
 DIRECT_WRITERS_TODO = {
-    "pipelines/posts/cn/cn_step5_apply.py",
     "pipelines/stickers/audit_fix/step3_apply.py",
     "pipelines/stickers/uploads/upload_main.py",
 }
