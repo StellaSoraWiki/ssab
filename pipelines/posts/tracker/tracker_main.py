@@ -325,7 +325,7 @@ def fetch_cn_incremental(out_name="cn_posts_bilibili.json", meta_name=None):
     like other post pools. Risk and rate codes (-412/-352/-799) retry
     with the bounded backoff (CN_BACKOFF_RETRIES); a net that stays
     blocked is exceptioned and the run continues. 图文 only: video
-    posts are not covered by this route (see BILIBILI_CN.md).
+    posts are not covered by this route (see docs/BILIBILI_CN.md).
     Returns the set of new CN post IDs."""
     from datetime import datetime, timezone
 

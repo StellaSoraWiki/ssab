@@ -10,7 +10,7 @@ backfilled separately:
   for the Chinese account, plus one detail call per new post), appended to
   the Chinese post pool in `data/ssab.db` using the shared post record format. The
   Bilibili route covers image posts; video posts are not covered (see
-  `BILIBILI_CN.md`).
+  `docs/BILIBILI_CN.md`).
 
 The tracker narrows candidates by language and post time, then calls
 `sigmatch score` to compare wavelet hashes (wHash). It uses Hamming distance

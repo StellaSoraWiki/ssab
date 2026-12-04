@@ -1,7 +1,7 @@
 """Step 2: hunt the Stella Odyssey posts on Pacchi.
 
 Pages the Pacchi search pages (HTML) to exhaustion for the three Odyssey
-feeds from Stella_Sora_Hotlinks.opml -- EN search "Stella Odyssey",
+feeds from sources/Stella_Sora_Hotlinks.opml -- EN search "Stella Odyssey",
 JP search "ステラぱれーど" (see NOTE in QUERIES: the OPML's ステラぱれぼだ
 matches nothing), KR search "스텔라 퍼레이드" -- following the
 show-more cursor. Does NOT rely on the 20-item RSS. Collects every post:
