@@ -30,7 +30,7 @@ _FLAGS = load_flags("sources/posts")
 MAX_PAGES = _FLAGS["smp_search_pages"]
 
 # label -> (lang, [queries in try order]); first non-empty wins
-SEARCHES = _FLAGS["smp_searches"]
+SEARCHES = _FLAGS["tracker_searches"]
 
 
 def hunt_query(lang, query):

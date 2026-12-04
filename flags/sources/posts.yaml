@@ -83,6 +83,7 @@ tracker_searches:
     - ミスティの調査日記
     # Queries for the Korean account.
     KR:
+    - 미스티인 취재 일기
     - 미스티의 취재 일기
     - 미스티 취재 일기
     - 취재 일기
@@ -169,6 +170,10 @@ languages:
 - EN
 - JP
 - KR
+# Languages whose posts are matched against the English posts.
+counterpart_languages:
+- JP
+- KR
 # Stella Odyssey search terms by account language.
 odyssey_queries:
   # Search term for the English account.
@@ -187,68 +192,6 @@ section_series:
   Official Manga: null
 # Title of the Social Media Posts wiki page.
 smp_page: Social Media Posts
-# Queries used to backfill Social Media Posts, by series and language.
-smp_searches:
-  # Search for Nova Manga.
-  nova_manga:
-    # Queries for the English account.
-    EN:
-    - Nova Manga
-    # Queries for the Japanese account.
-    JP:
-    - 4コマ漫画
-    # Skip searches for the Korean account.
-    KR: []
-  # Search for Nova Doodles.
-  nova_doodles:
-    # Queries for the English account.
-    EN:
-    - Nova Doodles
-    # Queries for the Japanese account.
-    JP:
-    - ゆるソラ★
-    # Queries for the Korean account.
-    KR:
-    - 노바 낙서장
-  # Search for Misti’s Investigation Journal.
-  misti:
-    # Queries for the English account.
-    EN:
-    - Misti's Investigation Journal
-    # Queries for the Japanese account.
-    JP:
-    - ミスティの調査日記
-    # Queries for the Korean account.
-    KR:
-    - 미스티인 취재 일기
-    - 미스티의 취재 일기
-    - 미스티 취재 일기
-    - 취재 일기
-  # Search for Trekker Tidbits.
-  trekker_tidbits:
-    # Queries for the English account.
-    EN:
-    - Trekker Tidbits
-    # Queries for the Japanese account.
-    JP:
-    - 紹介漫画
-    # Queries for the Korean account.
-    KR:
-    - 여행가 낙서장
-  # Search for Client Observation Report.
-  client_observation:
-    # Queries for the English account.
-    EN:
-    - Client Observation Report
-    # Skip searches for the Japanese account.
-    JP: []
-    # Skip searches for the Korean account.
-    KR: []
-  # Search for the combined Nova series.
-  nova_combined_kr:
-    # Queries for the Korean account.
-    KR:
-    - 노바 낙서장
 # Maximum pages per Social Media Posts backfill search.
 smp_search_pages: 60
 # Maximum pages per account timeline backfill.
@@ -284,6 +227,9 @@ evidence_prefixes:
 # File extensions that identify videos.
 video_extensions:
 - mp4
+- webm
+- ogv
+- mov
 # Alternate file prefixes accepted for a series.
 prefix_variants:
   # Accept these alternate prefixes for Misti's Investigation Journal.

@@ -58,7 +58,9 @@ WORK = "."
 LOG_PATH = os.path.join(WORK, "tracker.log")
 WINDOW_MS = _MATCH["window_hours"] * 3600 * 1000
 LANGS = tuple(_FLAGS["languages"])
-COUNTERPART_LANGS = tuple(lang for lang in ("JP", "KR") if lang in LANGS)
+COUNTERPART_LANGS = tuple(
+    lang for lang in _FLAGS["counterpart_languages"] if lang in LANGS
+)
 LANG_CAT = _FLAGS["language_categories"]
 SERIES_PAGE = _FLAGS["series_pages"]
 SMP_SECTION = _FLAGS["smp_sections"]
