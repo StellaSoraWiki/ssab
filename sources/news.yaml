@@ -1,0 +1,42 @@
+sources:
+  news_global:
+    kind: official_news
+    enabled: true
+    language: en
+    endpoint: https://stellasora.global
+    poll_interval_seconds: 3600
+    options:
+      detail_style: query
+  news_jp:
+    kind: official_news
+    enabled: true
+    language: jp
+    endpoint: https://stellasora.jp
+    poll_interval_seconds: 3600
+    options:
+      detail_style: path
+      page_size: 20
+  news_stargazer:
+    kind: official_news
+    enabled: true
+    language: zh-tw
+    endpoint: https://stellasora.stargazer-games.com
+    poll_interval_seconds: 3600
+    options:
+      detail_style: query
+  news_kr:
+    kind: official_news
+    enabled: false
+    language: ko
+    endpoint: https://stellasora.kr
+    poll_interval_seconds: 3600
+    options:
+      detail_style: path
+  news_cn:
+    kind: official_news
+    enabled: false
+    language: zh-cn
+    endpoint: https://stellasora.cn
+    poll_interval_seconds: 3600
+    options:
+      detail_style: query

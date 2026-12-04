@@ -1,0 +1,18 @@
+# Enable or disable each operation.
+switches:
+  # Dump posts from the enabled news sources into the database.
+  dump: true
+  # Extract banner records from the dumped posts.
+  extract: true
+  # Build the wiki creation plan from the extracted banners.
+  generate: true
+  # Upload banner images and create or link banner pages on the wiki.
+  upload: true
+# Seconds to wait between news detail requests.
+detail_pause_seconds: 1.0
+# Maximum list pages to fetch per type during an incremental poll.
+incremental_pages: 10
+# Rows to request per news list page.
+list_page_size: 100
+# UTC offset applied to banner dates, as an ISO 8601 offset string.
+banner_utc_offset: "-07:00"

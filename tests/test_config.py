@@ -21,7 +21,14 @@ class ConfigTest(unittest.TestCase):
         files = sorted((ROOT / "flags").glob("*.yaml"))
         self.assertEqual(
             {path.stem for path in files},
-            {"common", "posts", "bilibili-scrape", "stickers", "sigmatch"},
+            {
+                "common",
+                "posts",
+                "bilibili-scrape",
+                "stickers",
+                "sigmatch",
+                "news",
+            },
         )
         with patch.dict(os.environ, {"SSAB_FLAGS_DIR": ""}):
             for path in files:
