@@ -8,12 +8,9 @@ that lacks one and never overwrites an existing page.
 The feature parameter is the featured item shared by every run of
 the series: the first {{BannerDrops}} item on each banner page,
 cross-checked against the featured list stored for the banner. A
-rotating series (three or more runs, the threshold generate uses
-for track assignment) has no fixed featured item, so its page
-carries no feature. A series whose runs carry more than one banner
-type, whose featured item cannot be confirmed from the database,
-or whose runs disagree without being a rotating series is reported
-instead of guessed.
+series whose runs carry more than one banner type, whose featured
+item cannot be confirmed from the database, or whose runs disagree
+on the featured item is reported instead of guessed.
 """
 
 import time
@@ -23,9 +20,6 @@ from shared.config import load_flags
 from shared.wiki import api_get
 
 _COMMON = load_flags("common")
-
-# A series with at least this many runs is a rotating series
-_ROTATING_RUNS = 3
 
 
 def first_drop(text):
@@ -112,19 +106,12 @@ def plan_series_pages(banner_texts, series_pages, stored):
             reports.append((series, "a run has no featured item to read"))
             continue
         if len(firsts) > 1:
-            if len(group) < _ROTATING_RUNS:
-                reports.append(
-                    (
-                        series,
-                        "runs disagree on the featured item: "
-                        f"{sorted(firsts)}",
-                    )
+            reports.append(
+                (
+                    series,
+                    "runs disagree on the featured item: "
+                    f"{sorted(firsts)}",
                 )
-                continue
-            # A rotating series has no fixed featured item
-            creations[series] = (
-                series_page_text(banner_type, ""),
-                run_titles,
             )
             continue
         feature = group[0][2]

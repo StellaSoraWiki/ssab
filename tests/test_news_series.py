@@ -117,7 +117,7 @@ class PlanSeriesPagesTest(unittest.TestCase):
         self.assertEqual(len(reports), 1)
         self.assertIn("disagree on the featured item", reports[0][1])
 
-    def test_rotating_series_gets_no_feature(self):
+    def test_three_disagreeing_runs_are_reported(self):
         texts = {
             f"Series A/2026-0{i}-01": banner_text(
                 "Series A", TREKKER, [f"Feature {i}"]
@@ -125,10 +125,9 @@ class PlanSeriesPagesTest(unittest.TestCase):
             for i in (1, 2, 3)
         }
         creations, reports = series.plan_series_pages(texts, set(), {})
-        self.assertEqual(reports, [])
-        text, run_titles = creations["Series A"]
-        self.assertNotIn("|feature", text)
-        self.assertEqual(len(run_titles), 3)
+        self.assertEqual(creations, {})
+        self.assertEqual(len(reports), 1)
+        self.assertIn("disagree on the featured item", reports[0][1])
 
     def test_stored_disagreement_is_reported(self):
         texts = {
