@@ -86,3 +86,6 @@ banner_page_add_next: "Add next banner link"
 
 # Adding an alongside banner link to an existing banner page.
 banner_page_add_alongside: "Add alongside banner link"
+
+# Creating a new banner series page.
+banner_series_create: "Create banner series page"
