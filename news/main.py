@@ -14,7 +14,7 @@ import time
 
 from news import baseline, extract, generate, link, series, store
 from shared import registry
-from shared.adapters import official_news
+from connectors import official_news
 from shared.config import load_flags
 from shared.media import curl_cached
 from shared.storage import load_json, save_json

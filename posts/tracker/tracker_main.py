@@ -15,11 +15,11 @@ from collections import Counter
 
 from posts.odyssey.step3_match import post_body as odyssey_body
 from posts.smp.post_records import post_body as smp_body
-from shared import bilibili as bili
+from connectors import bilibili as bili
 from shared import wikitext
 from shared.config import ROOT, load_flags
 from shared.media import curl_cached, frame_path
-from shared.pacchi import (
+from connectors.pacchi import (
     ACCOUNTS,
     PACCHI,
     PacchiError,

@@ -11,7 +11,7 @@ Usage: python3 smp_step2c_windows.py
 
 import time
 
-from shared.pacchi import (
+from connectors.pacchi import (
     ACCOUNTS,
     fetch_window_page,
     next_page_url,

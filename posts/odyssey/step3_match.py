@@ -24,8 +24,8 @@ import re
 from shared.config import load_flags
 from shared.matching import argmin, distance
 from shared.media import curl_cached, signature
-from shared.pacchi import ACCOUNTS, linked_id, post_url, snowflake_iso
-from shared.pacchi import fetch_post_direct as fetch_direct
+from connectors.pacchi import ACCOUNTS, linked_id, post_url, snowflake_iso
+from connectors.pacchi import fetch_post_direct as fetch_direct
 from shared.storage import load_json, save_json
 
 _FLAGS = load_flags("sources/posts")

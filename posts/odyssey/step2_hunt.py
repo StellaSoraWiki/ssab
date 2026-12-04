@@ -14,7 +14,7 @@ Writes data/odyssey_posts.json (one list per language).
 
 import time
 
-from shared.pacchi import (
+from connectors.pacchi import (
     ACCOUNTS,
     curl_bytes,
     next_page_url,

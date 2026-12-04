@@ -7,7 +7,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from shared import bilibili, migrate_storage, storage
+from connectors import bilibili
+
+from shared import migrate_storage, storage
 
 
 class StorageTest(unittest.TestCase):

@@ -13,7 +13,7 @@ Stores the search pool and query report in ssab.db.
 
 import time
 
-from shared.pacchi import (
+from connectors.pacchi import (
     ACCOUNTS,
     fetch_search_page,
     next_page_url,

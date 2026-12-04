@@ -14,7 +14,7 @@ Checkpoints each account timeline and paging URL in ssab.db after every page.
 import sys
 import time
 
-from shared.pacchi import (
+from connectors.pacchi import (
     ACCOUNTS,
     PACCHI,
     fetch_timeline_page,

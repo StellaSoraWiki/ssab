@@ -10,7 +10,7 @@ import argparse
 import sys
 from datetime import datetime, timezone
 
-from shared.bilibili import (
+from connectors.bilibili import (
     ACCOUNT,
     MID,
     BiliAbort,

@@ -2,7 +2,7 @@
 
 import re
 
-from shared.pacchi import ACCOUNTS
+from connectors.pacchi import ACCOUNTS
 from shared.storage import load_json
 
 

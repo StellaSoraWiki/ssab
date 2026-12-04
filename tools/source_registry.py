@@ -14,7 +14,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCES_DIR = ROOT / "sources"
-ADAPTERS_DIR = ROOT / "shared" / "adapters"
+ADAPTERS_DIR = ROOT / "connectors"
 FIXTURES_DIR = ROOT / "tests" / "fixtures"
 
 _FIELDS = {
@@ -200,10 +200,10 @@ def add_source(area, kind, key):
         init.write_text('"""Source adapters."""\n', encoding="utf-8")
     adapter = ADAPTERS_DIR / f"{kind}.py"
     if adapter.exists():
-        print(f"adapter shared/adapters/{kind}.py already exists, kept")
+        print(f"adapter connectors/{kind}.py already exists, kept")
     else:
         adapter.write_text(_ADAPTER_STUB.format(kind=kind), encoding="utf-8")
-        print(f"created adapter stub shared/adapters/{kind}.py")
+        print(f"created adapter stub connectors/{kind}.py")
     FIXTURES_DIR.mkdir(parents=True, exist_ok=True)
     fixture = FIXTURES_DIR / f"{key}.json"
     if fixture.exists():

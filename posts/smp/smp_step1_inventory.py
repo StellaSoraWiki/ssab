@@ -25,7 +25,7 @@ _COMMON = load_flags("core/common")
 _FLAGS = load_flags("sources/posts")
 
 PAGE = _FLAGS["smp_page"]
-from shared.pacchi import ACCOUNTS
+from connectors.pacchi import ACCOUNTS
 
 ACCOUNT_LANG = {account: lang for lang, account in ACCOUNTS.items() if account}
 SECTION_SERIES = _FLAGS["section_series"]

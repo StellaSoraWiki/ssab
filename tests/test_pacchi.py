@@ -3,7 +3,7 @@
 import unittest
 from unittest.mock import patch
 
-from shared import pacchi
+from connectors import pacchi
 
 
 class PacchiFetchTest(unittest.TestCase):

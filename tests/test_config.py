@@ -111,7 +111,8 @@ class ConfigTest(unittest.TestCase):
         )
         self.run_python(
             "-c",
-            "from shared import bilibili, http, pacchi, wiki\n"
+            "from connectors import bilibili, pacchi\n"
+            "from shared import http, wiki\n"
             "assert not any((wiki.API, wiki.WIKI_USERNAME, http.UA, "
             "pacchi.PACCHI, bilibili.MID, *pacchi.ACCOUNTS.values()))",
             **dict.fromkeys(keys, ""),
