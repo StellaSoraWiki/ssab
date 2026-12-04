@@ -103,6 +103,27 @@ class PollAreaTest(unittest.TestCase):
         self.assertIn("src_b: FAILED: boom", lines)
         self.assertIn("dump: source(s) failed: src_b", lines)
 
+    def test_poll_keys_limits_the_sources_polled(self):
+        sink = MemorySink()
+        defs = definitions("src_a", "src_b")
+        result, lines = self.run_poll(
+            {"fake": FakeConnector([1])}, defs, sink
+        )
+        self.assertEqual(result, 0)
+        self.assertEqual(set(sink.posts), {"src_a", "src_b"})
+        sink = MemorySink()
+        out = io.StringIO()
+        with mock.patch.object(
+            runtime.registry, "load_sources", return_value=defs
+        ):
+            with contextlib.redirect_stdout(out):
+                result = runtime.Runtime(
+                    {"fake": FakeConnector([1])}, sink
+                ).poll_area("news", keys=["src_b"])
+        self.assertEqual(result, 0)
+        self.assertEqual(sink.posts, {"src_b": {1}})
+        self.assertIn("src_b: 1 post(s) stored", out.getvalue().splitlines())
+
     def test_poll_resumes_from_stored_ids_without_saved_state(self):
         sink = MemorySink()
         sink.posts["src_a"] = {1, 2}

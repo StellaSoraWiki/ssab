@@ -225,3 +225,166 @@ def fetch_window_page(url):
             return raw
         time.sleep(_PACCHI["window_empty_backoff_seconds"] * (i + 1))
     return raw
+
+
+# ------------------------------------------------------------- polling
+# The first PacchiError of a run latches: every later fetch returns
+# an empty page, so one outage is reported once and the remaining
+# polls in the run stop at their first page
+_OUTAGE = [False]
+_OUTAGE_ERROR = [None]
+
+
+def _latched_fetch(fetch_fn, url):
+    """One page fetch through the outage latch."""
+    if _OUTAGE[0]:
+        return ""
+    try:
+        return fetch_fn(url)
+    except PacchiError as ex:
+        _OUTAGE[0] = True
+        _OUTAGE_ERROR[0] = ex
+        return ""
+
+
+def _claim_outage():
+    """Return the latched outage error once, clearing it."""
+    error = _OUTAGE_ERROR[0]
+    _OUTAGE_ERROR[0] = None
+    return error
+
+
+def _emit(post, on_record, records):
+    record = {**post, "post_id": post["id"]}
+    if on_record is not None:
+        on_record(record)
+    else:
+        records.append(record)
+
+
+def _hunt_search(account, query, known):
+    """One incremental search: page newest-first and stop after the
+    first page whose items are all already known (that page is the
+    one-page overlap buffer and is still returned). The pools are
+    fully backfilled, so anything older is already stored; this
+    never pages to exhaustion. Returns (posts, pages_fetched) with
+    posts sorted oldest first."""
+    url = search_url(account, query)
+    seen, posts = set(), []
+    pages = 0
+    for _page_no in range(1, _FLAGS["search_pages"] + 1):
+        raw = _latched_fetch(fetch_search_page, url)
+        pages += 1
+        items = parse_items(raw, account)
+        fresh = [p for p in items if p["id"] not in known]
+        for p in items:
+            if p["id"] not in seen:
+                seen.add(p["id"])
+                posts.append(p)
+        if not items or not fresh:
+            break
+        next_url = next_page_url(url, raw)
+        if not next_url:
+            break
+        url = next_url
+        time.sleep(_FLAGS["page_spacing_seconds"])
+    posts.sort(key=lambda p: p["timestamp_ms"])
+    return posts, pages
+
+
+def _poll_search(source, state, on_record):
+    account = source["account"]
+    language = source["language"]
+    if not PACCHI or not account:
+        raise RuntimeError(
+            f"Set PACCHI_BASE and X_ACCOUNT_{language} for this search"
+        )
+    options = source.get("options") or {}
+    queries = options.get("queries") or [source["query"]]
+    known = set(state.get("seen_ids", []))
+    seen = set(known)
+    records = []
+    pages_total = 0
+    query_counts = {}
+    for query in queries:
+        posts, pages = _hunt_search(account, query, known)
+        pages_total += pages
+        query_counts[query] = len(posts)
+        for post in posts:
+            _emit(post, on_record, records)
+            seen.add(post["id"])
+        if posts:
+            break
+    next_state = {
+        "seen_ids": sorted(seen),
+        "pages": pages_total,
+        "query_counts": query_counts,
+    }
+    error = _claim_outage()
+    if error is not None:
+        next_state["errors"] = [
+            [
+                "pacchi_unavailable",
+                "search: skipping Pacchi fetches for the rest of "
+                f"this run ({error})",
+            ]
+        ]
+    return records, next_state
+
+
+def _poll_timeline(source, state, on_record):
+    account = source["account"]
+    language = source["language"]
+    if not PACCHI or not account:
+        raise RuntimeError(
+            f"Set PACCHI_BASE and X_ACCOUNT_{language} for this timeline"
+        )
+    known = set(state.get("seen_ids", []))
+    seen = set(known)
+    records = []
+    pages = 0
+    url = f"{PACCHI}/{account}"
+    for _page_no in range(1, _FLAGS["timeline_pages"] + 1):
+        raw = _latched_fetch(fetch_timeline_page, url)
+        pages += 1
+        items = parse_items(raw, account)
+        fresh = [p for p in items if p["id"] not in known]
+        for post in fresh:
+            _emit(post, on_record, records)
+            seen.add(post["id"])
+        if not items or not fresh:
+            break
+        next_url = next_page_url(url, raw)
+        if not next_url:
+            break
+        url = next_url
+        time.sleep(_FLAGS["page_spacing_seconds"])
+    next_state = {"seen_ids": sorted(seen), "pages": pages}
+    error = _claim_outage()
+    if error is not None:
+        next_state["errors"] = [
+            [
+                "pacchi_unavailable",
+                "timeline: skipping Pacchi fetches for the rest of "
+                f"this run ({error})",
+            ]
+        ]
+    return records, next_state
+
+
+def poll(source_key, source, state, *, backfill=False, pause_seconds=0.0,
+         page_size=100, max_pages=None, on_record=None):
+    """Poll one Pacchi source and return (records, next_state).
+
+    Polls are incremental only: searches page newest first and stop
+    at known posts, and the source's queries are tried in order
+    until one returns posts. Timelines emit only posts the state
+    does not know. The pools are backfilled by the posts backfill
+    steps, so backfill is accepted and ignored. Emitted records are
+    the parsed post dictionaries plus a "post_id" entry naming the
+    post ID. A poll that hits the run's Pacchi outage reports it
+    once in its next state under "errors".
+    """
+    if source["kind"] == "pacchi_timeline":
+        return _poll_timeline(source, state, on_record)
+    return _poll_search(source, state, on_record)

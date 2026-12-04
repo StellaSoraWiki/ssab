@@ -238,3 +238,107 @@ def save_checkpoint(out_name, meta_name, records, meta):
     else:
         save_json(out_name, pool)
         save_json(meta_name, meta)
+
+
+def poll(source_key, source, state, *, backfill=False, pause_seconds=0.0,
+         page_size=100, max_pages=None, on_record=None):
+    """Poll the CN opus feed incrementally; return (records, next_state).
+
+    Pages run newest first and stop after the first page whose
+    posts are all already in the pool (the pool is backfilled, so
+    anything older is already stored). One detail call runs per new
+    post, and records land in the same shape as the Pacchi pools.
+    Risk and rate codes retry with the bounded backoff
+    (poll_retries); a feed or detail call that stays blocked is
+    reported in the next state under "errors" and the poll keeps
+    what it has. A pool whose backfill is incomplete is not polled;
+    the skip is reported the same way. 图文 only: video posts are
+    not covered by this route (see docs/BILIBILI_CN.md). Emitted
+    records are the pool record dictionaries plus a "post_id"
+    entry naming the post ID. Storage stays with the caller: the
+    poll only reads the existing pool to learn what is known.
+    """
+    out_name = "cn_posts_bilibili.json"
+    meta_name = meta_name_for(out_name)
+    known, meta = load_existing(out_name, meta_name)
+    if not meta.get("backfill_complete"):
+        return [], {
+            "seen_ids": sorted(known),
+            "errors": [
+                [
+                    "cn_poll_skipped",
+                    "CN pool backfill is not complete; the tracker "
+                    "poll only runs on a backfilled pool",
+                ]
+            ],
+            "new_ids": [],
+        }
+    known_at_start = set(known)
+    new_ids = []
+    errors = []
+    records = []
+
+    def emit(record):
+        if on_record is not None:
+            on_record(record)
+        else:
+            records.append(record)
+
+    blocked_details = 0
+    offset = None
+    for page_no in range(1, _FLAGS["poll_pages"] + 1):
+        try:
+            items, offset, has_more = fetch_feed_page(
+                offset, max_retries=_FLAGS["poll_retries"]
+            )
+        except BiliBlocked as ex:
+            errors.append(
+                ["cn_fetch_blocked", f"CN feed page {page_no}: {ex}"]
+            )
+            break
+        except BiliAbort as ex:
+            errors.append(
+                ["cn_fetch_failed", f"CN feed page {page_no}: {ex}"]
+            )
+            break
+        page_ids = [str(it["opus_id"]) for it in items]
+        for it in items:
+            pid = str(it["opus_id"])
+            if pid in known:
+                continue
+            try:
+                pub_ts, images = fetch_detail(
+                    pid, max_retries=_FLAGS["poll_retries"]
+                )
+            except BiliBlocked as ex:
+                blocked_details += 1
+                errors.append(["cn_detail_blocked", f"CN post {pid}: {ex}"])
+                if blocked_details >= _FLAGS["blocked_detail_limit"]:
+                    break
+                continue
+            except DetailFailed as ex:
+                errors.append(["cn_detail_failed", f"CN post {pid}: {ex}"])
+                continue
+            record = build_record(it, pub_ts, images)
+            known[pid] = record
+            new_ids.append(pid)
+            emit({**record, "post_id": pid})
+        print(
+            f"fetch CN page {page_no}: {len(items)} items, "
+            f"{len(new_ids)} new to pool so far",
+            flush=True,
+        )
+        if blocked_details >= _FLAGS["blocked_detail_limit"]:
+            print("CN poll aborted: repeated blocked detail calls", flush=True)
+            break
+        if not items or not has_more:
+            break
+        if page_ids and all(p in known_at_start for p in page_ids):
+            print("fetch CN: page of only known ids -- incremental stop",
+                  flush=True)
+            break
+    return records, {
+        "seen_ids": sorted(known),
+        "errors": errors,
+        "new_ids": sorted(new_ids),
+    }

@@ -59,14 +59,23 @@ class Runtime:
         return 0
 
     def poll_area(self, area, *, backfill=False, pause_seconds=0.0,
-                  page_size=100, max_pages=None):
+                  page_size=100, max_pages=None, keys=None):
         """Poll every enabled source in one registry area.
 
-        Returns 0, or 1 when any source failed. One failing source
-        does not stop the others; its state is saved as far as it
-        got, so a later run resumes it.
+        When keys is given, only those sources are polled, in
+        registry order; a caller with ordered feed groups polls one
+        group at a time. Returns 0, or 1 when any source failed.
+        One failing source does not stop the others; its state is
+        saved as far as it got, so a later run resumes it.
         """
         sources = registry.load_sources(area, enabled_only=True)
+        if keys is not None:
+            wanted = set(keys)
+            sources = {
+                key: definition
+                for key, definition in sources.items()
+                if key in wanted
+            }
         total = 0
         failed = []
         for key, definition in sources.items():
