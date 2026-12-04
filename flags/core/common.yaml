@@ -16,15 +16,3 @@ bot_put_throttle_seconds: 0
 wiki_batch_size: 50
 # Maximum results to request per wiki list call.
 wiki_list_limit: 500
-# Settings for restructuring historical file summaries.
-summary_restructure:
-  # Maximum seconds to wait for an individual page request.
-  page_timeout_seconds: 60
-  # Maximum seconds to wait for a batched request.
-  batch_timeout_seconds: 120
-  # Seconds to wait before retrying a save.
-  save_retry_pause_seconds: 2
-  # Seconds to wait between file summary updates.
-  write_pause_seconds: 1.0
-  # File extensions that identify videos.
-  video_extensions: [.mp4, .webm, .ogv, .mov]

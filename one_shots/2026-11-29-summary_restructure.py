@@ -30,7 +30,19 @@ from shared.wiki import API, SUMMARIES_PATH, session
 from shared.config import load_flags
 
 _COMMON = load_flags("core/common")
-_SETTINGS = _COMMON["summary_restructure"]
+# Settings for this restructuring pass, kept with the script.
+_SETTINGS = {
+    # Maximum seconds to wait for an individual page request.
+    "page_timeout_seconds": 60,
+    # Maximum seconds to wait for a batched request.
+    "batch_timeout_seconds": 120,
+    # Seconds to wait before retrying a save.
+    "save_retry_pause_seconds": 2,
+    # Seconds to wait between file summary updates.
+    "write_pause_seconds": 1.0,
+    # File extensions that identify videos.
+    "video_extensions": [".mp4", ".webm", ".ogv", ".mov"],
+}
 _POSTS = load_flags("sources/posts")
 STATE_NAME = "summary_restructure_state.json"
 PLAN_NAME = "summary_restructure_plan.json"
