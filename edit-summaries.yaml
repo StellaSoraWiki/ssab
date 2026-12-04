@@ -71,3 +71,18 @@ banner_page_image_en: "Add EN to banner image"
 # Adding the time and timezone to a banner page's BannerData
 # start and end dates.
 banner_add_timezone: "Add timezone to banner dates"
+
+# Uploading a banner cover image file.
+banner_file_upload: "Upload banner cover"
+
+# Creating a new banner page.
+banner_page_create: "Create banner page"
+
+# Adding the previous banner link to an existing banner page.
+banner_page_add_prev: "Add previous banner link"
+
+# Adding the next banner link to an existing banner page.
+banner_page_add_next: "Add next banner link"
+
+# Adding an alongside banner link to an existing banner page.
+banner_page_add_alongside: "Add alongside banner link"
