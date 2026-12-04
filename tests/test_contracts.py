@@ -6,6 +6,8 @@ from core.contracts import (
     CreateItem,
     DomainRecord,
     EditItem,
+    FileUploadItem,
+    PageEditItem,
     Plan,
     RawRecord,
     SeriesCreateItem,
@@ -128,6 +130,8 @@ class PlanTest(unittest.TestCase):
                 "exceptions",
                 "notes",
                 "series_creates",
+                "file_uploads",
+                "page_edits",
             ],
         )
         self.assertEqual(
@@ -161,6 +165,90 @@ class PlanTest(unittest.TestCase):
 
     def test_empty_plan_needs_no_summaries(self):
         self.assertEqual(Plan().summary_keys(), [])
+
+
+class PostsItemsTest(unittest.TestCase):
+    def posts_plan(self):
+        return Plan(
+            file_uploads=[
+                FileUploadItem(
+                    file="Nova Manga A EN.png",
+                    source_url="https://example.invalid/a.png",
+                    text="{{Sticker}}\n\n== Summary ==\nRetrieved from x",
+                )
+            ],
+            page_edits=[
+                PageEditItem(
+                    title="Social Media Posts",
+                    text="new text",
+                    base_text="old text",
+                    summary_key="page_add_post",
+                    tag="add 1 row(s)",
+                )
+            ],
+        )
+
+    def test_round_trip_through_dict(self):
+        plan = self.posts_plan()
+        self.assertEqual(Plan.from_dict(plan.to_dict()), plan)
+
+    def test_item_dict_shapes(self):
+        data = self.posts_plan().to_dict()
+        self.assertEqual(
+            list(data["file_uploads"][0]),
+            [
+                "file",
+                "source_url",
+                "text",
+                "summary_key",
+                "exists_summary_key",
+            ],
+        )
+        self.assertEqual(
+            list(data["page_edits"][0]),
+            ["title", "text", "base_text", "summary_key", "tag"],
+        )
+
+    def test_summary_keys_cover_both_upload_summaries(self):
+        self.assertEqual(
+            self.posts_plan().summary_keys(),
+            [
+                "post_upload",
+                "post_add_template_and_source",
+                "page_add_post",
+            ],
+        )
+
+    def test_upload_defaults_match_the_posts_summaries(self):
+        item = FileUploadItem(file="F.png", source_url="https://x", text="t")
+        self.assertEqual(item.summary_key, "post_upload")
+        self.assertEqual(
+            item.exists_summary_key, "post_add_template_and_source"
+        )
+        restored = FileUploadItem.from_dict(
+            {"file": "F.png", "source_url": "https://x", "text": "t"}
+        )
+        self.assertEqual(restored, item)
+
+    def test_wrong_item_type_names_the_field(self):
+        with self.assertRaisesRegex(ValueError, "Plan.file_uploads"):
+            Plan(file_uploads=[{"file": "x"}])
+        with self.assertRaisesRegex(ValueError, "Plan.page_edits"):
+            Plan(page_edits=[{"title": "x"}])
+
+    def test_empty_file_names_the_field(self):
+        with self.assertRaisesRegex(ValueError, "FileUploadItem.file"):
+            FileUploadItem(file="", source_url="https://x", text="t")
+
+    def test_empty_tag_names_the_field(self):
+        with self.assertRaisesRegex(ValueError, "PageEditItem.tag"):
+            PageEditItem(
+                title="T",
+                text="new",
+                base_text="old",
+                summary_key="page_add_post",
+                tag="",
+            )
 
 
 class PlanItemTest(unittest.TestCase):

@@ -211,6 +211,97 @@ class EditItem:
 
 
 @dataclasses.dataclass(frozen=True)
+class FileUploadItem:
+    """Upload one file with its full description page text.
+
+    The summary key names the upload's edit summary. When the file
+    already exists without its page text, the publisher writes the
+    text instead under the exists summary key.
+    """
+
+    file: str
+    source_url: str
+    text: str
+    summary_key: str = "post_upload"
+    exists_summary_key: str = "post_add_template_and_source"
+
+    def __post_init__(self):
+        _require_text("FileUploadItem", "file", self.file)
+        _require_text("FileUploadItem", "source_url", self.source_url)
+        if not isinstance(self.text, str):
+            raise ValueError("FileUploadItem.text: must be a string")
+        _require_text("FileUploadItem", "summary_key", self.summary_key)
+        _require_text(
+            "FileUploadItem", "exists_summary_key", self.exists_summary_key
+        )
+
+    def to_dict(self):
+        return {
+            "file": self.file,
+            "source_url": self.source_url,
+            "text": self.text,
+            "summary_key": self.summary_key,
+            "exists_summary_key": self.exists_summary_key,
+        }
+
+    @classmethod
+    def from_dict(cls, data):
+        return cls(
+            file=data["file"],
+            source_url=data["source_url"],
+            text=data["text"],
+            summary_key=data.get("summary_key", "post_upload"),
+            exists_summary_key=data.get(
+                "exists_summary_key", "post_add_template_and_source"
+            ),
+        )
+
+
+@dataclasses.dataclass(frozen=True)
+class PageEditItem:
+    """Replace one page's full text, guarded by its planned base.
+
+    The edit applies only while the page still holds base_text, so
+    a page changed since planning aborts instead of overwriting.
+    The tag names the edit in logs and reports.
+    """
+
+    title: str
+    text: str
+    base_text: str
+    summary_key: str
+    tag: str
+
+    def __post_init__(self):
+        _require_text("PageEditItem", "title", self.title)
+        if not isinstance(self.text, str):
+            raise ValueError("PageEditItem.text: must be a string")
+        if not isinstance(self.base_text, str):
+            raise ValueError("PageEditItem.base_text: must be a string")
+        _require_text("PageEditItem", "summary_key", self.summary_key)
+        _require_text("PageEditItem", "tag", self.tag)
+
+    def to_dict(self):
+        return {
+            "title": self.title,
+            "text": self.text,
+            "base_text": self.base_text,
+            "summary_key": self.summary_key,
+            "tag": self.tag,
+        }
+
+    @classmethod
+    def from_dict(cls, data):
+        return cls(
+            title=data["title"],
+            text=data["text"],
+            base_text=data["base_text"],
+            summary_key=data["summary_key"],
+            tag=data["tag"],
+        )
+
+
+@dataclasses.dataclass(frozen=True)
 class Plan:
     """Everything the publisher may write, plus reported exceptions.
 
@@ -224,6 +315,8 @@ class Plan:
     link_edits: tuple = ()
     exceptions: tuple = ()
     notes: tuple = ()
+    file_uploads: tuple = ()
+    page_edits: tuple = ()
 
     def __post_init__(self):
         object.__setattr__(
@@ -257,6 +350,20 @@ class Plan:
         object.__setattr__(
             self, "notes", _coerce_items("Plan", "notes", self.notes, str)
         )
+        object.__setattr__(
+            self,
+            "file_uploads",
+            _coerce_items(
+                "Plan", "file_uploads", self.file_uploads, FileUploadItem
+            ),
+        )
+        object.__setattr__(
+            self,
+            "page_edits",
+            _coerce_items(
+                "Plan", "page_edits", self.page_edits, PageEditItem
+            ),
+        )
 
     def summary_keys(self):
         """Edit summary keys this plan needs, in first-use order."""
@@ -268,6 +375,13 @@ class Plan:
         if self.series_creates:
             keys.append("banner_series_create")
         for edit in self.link_edits:
+            if edit.summary_key not in keys:
+                keys.append(edit.summary_key)
+        for item in self.file_uploads:
+            for key in (item.summary_key, item.exists_summary_key):
+                if key not in keys:
+                    keys.append(key)
+        for edit in self.page_edits:
             if edit.summary_key not in keys:
                 keys.append(edit.summary_key)
         return keys
@@ -282,6 +396,10 @@ class Plan:
             "series_creates": [
                 item.to_dict() for item in self.series_creates
             ],
+            "file_uploads": [
+                item.to_dict() for item in self.file_uploads
+            ],
+            "page_edits": [item.to_dict() for item in self.page_edits],
         }
 
     @classmethod
@@ -293,6 +411,8 @@ class Plan:
             "exceptions",
             "notes",
             "series_creates",
+            "file_uploads",
+            "page_edits",
         }
         for key in data:
             if key not in known:
@@ -314,4 +434,12 @@ class Plan:
             ),
             exceptions=tuple(data.get("exceptions", ())),
             notes=tuple(data.get("notes", ())),
+            file_uploads=tuple(
+                FileUploadItem.from_dict(item)
+                for item in data.get("file_uploads", ())
+            ),
+            page_edits=tuple(
+                PageEditItem.from_dict(item)
+                for item in data.get("page_edits", ())
+            ),
         )
