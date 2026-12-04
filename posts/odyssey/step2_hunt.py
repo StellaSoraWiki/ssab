@@ -29,6 +29,7 @@ from shared.storage import save_json
 from shared.config import load_flags
 
 _FLAGS = load_flags("sources/posts")
+_PACCHI = load_flags("connectors/pacchi")
 
 QUERIES = _FLAGS["odyssey_queries"]
 MAX_PAGES = 40
@@ -39,12 +40,12 @@ def fetch_page(url):
     with an empty 'No items found' timeline; retry those with backoff.
     PacchiError (curl_bytes' capped exponential-backoff budget
     exhausted) propagates: the caller records it and moves on."""
-    for i in range(5):
+    for i in range(_PACCHI["empty_page_attempts"]):
         raw = curl_bytes(url).decode("utf-8", "replace")
         if "timeline-item" in raw or "show-more" in raw:
             return raw
         print(f"  empty page, retry {i + 1}: {url[:80]}", flush=True)
-        time.sleep(8 * (i + 1))
+        time.sleep(_PACCHI["empty_page_backoff_seconds"] * (i + 1))
     return raw
 
 
@@ -70,7 +71,7 @@ def hunt(lang):
         # Show-more hrefs are query-only relative URLs ("?f=tweets&..."):
         # resolve against the current page URL, not the host root
         url = next_url
-        time.sleep(1)
+        time.sleep(_FLAGS["page_spacing_seconds"])
     posts.sort(key=lambda p: p["timestamp_ms"])
     return posts
 

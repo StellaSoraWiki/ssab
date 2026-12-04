@@ -23,3 +23,7 @@ window_fetch_attempts: 3
 window_transport_backoff_seconds: 10
 # Base delay before retrying an empty date-window page, in seconds.
 window_empty_backoff_seconds: 5
+# Maximum attempts to fetch a page that comes back empty.
+empty_page_attempts: 5
+# Base delay before retrying an empty page, in seconds.
+empty_page_backoff_seconds: 8
