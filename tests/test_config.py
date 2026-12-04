@@ -175,9 +175,9 @@ from pipelines.stickers.audit_fix import step3_apply as audit
 from pipelines.stickers.uploads import upload_main as upload
 
 assert cn.DRY and odyssey.DRY
-with patch.object(audit, 'wiki_client') as client:
+with patch.object(audit, 'Publisher') as publisher:
     audit.main()
-    client.assert_not_called()
+    publisher.assert_not_called()
 with (patch.object(upload, 'wiki_client') as client,
       patch.object(upload.importlib, 'import_module'),
       patch.object(upload, 'build_plan', return_value=[]) as build):
