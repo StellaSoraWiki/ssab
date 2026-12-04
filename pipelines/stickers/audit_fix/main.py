@@ -6,7 +6,7 @@ Usage:
 """
 
 import sys, os
-from stickers.audit_fix import step1_sweep, step2_plan
+from pipelines.stickers.audit_fix import step1_sweep, step2_plan
 
 if __name__ == "__main__":
     step1_sweep.main()
@@ -14,6 +14,6 @@ if __name__ == "__main__":
     if "--dry-run" in sys.argv:
         print("main: dry run, nothing applied")
     else:
-        from stickers.audit_fix import step3_apply
+        from pipelines.stickers.audit_fix import step3_apply
 
         step3_apply.main()

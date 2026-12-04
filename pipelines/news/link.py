@@ -10,7 +10,7 @@ exception: the banner gets no page.
 import datetime
 import re
 
-from news import parse
+from pipelines.news import parse
 
 # Hours to subtract from a local timestamp to reach UTC-7
 _JP_SHIFT = datetime.timedelta(hours=16)

@@ -15,9 +15,9 @@ whether it participates. Pipeline stages are gated by the switches in
 Run the stages from the repository root:
 
 ```sh
-just run news.main run --backfill   # dump, extract, and plan
-just run news.main apply            # upload images and create pages
-just run news.main verify           # check the Main Page window
+just run pipelines.news.main run --backfill   # dump, extract, and plan
+just run pipelines.news.main apply            # upload images and create pages
+just run pipelines.news.main verify           # check the Main Page window
 ```
 
 The first dump is a backfill. Later dumps are incremental and stop at

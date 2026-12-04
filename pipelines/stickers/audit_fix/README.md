@@ -7,4 +7,4 @@ template fixes, and applies them. Sticker names have two valid forms:
 get `{{Sticker|parent=...}}` pointing at the highest-resolution version.
 
 Steps: `main` runs `step1_sweep` -> `step2_plan` -> `step3_apply`.
-Run: `uv run -m stickers.audit_fix.main`.
+Run: `uv run -m pipelines.stickers.audit_fix.main`.

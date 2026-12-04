@@ -24,7 +24,7 @@ from connectors.pacchi import (
 from shared.storage import load_records, save_records
 
 from shared.config import load_flags
-from posts.smp.smp_step2c_windows import load_backfill_windows
+from pipelines.posts.smp.smp_step2c_windows import load_backfill_windows
 
 _FLAGS = load_flags("sources/posts")
 

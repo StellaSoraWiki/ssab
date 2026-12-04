@@ -2,7 +2,7 @@
 
 import unittest
 
-from news import generate
+from pipelines.news import generate
 
 OFFSET = "-07:00"
 

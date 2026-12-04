@@ -30,12 +30,12 @@ environment. Choose the command for the workflow you want to run.
 
 | Workflow | Command |
 | -------- | ------- |
-| Sticker inventory and corrections | `uv run -m stickers.audit_fix.main` |
-| Sticker pack uploads | `uv run -m stickers.uploads.upload_main` |
-| Social Media Posts inventory | `uv run -m posts.smp.smp_step1_inventory` |
-| Stella Odyssey inventory | `uv run -m posts.odyssey.step1_inventory` |
-| Chinese-language post search | `uv run -m posts.cn.cn_step2_hunt_bilibili` |
-| Incremental post tracking | `uv run -m posts.tracker.tracker_main` |
+| Sticker inventory and corrections | `uv run -m pipelines.stickers.audit_fix.main` |
+| Sticker pack uploads | `uv run -m pipelines.stickers.uploads.upload_main` |
+| Social Media Posts inventory | `uv run -m pipelines.posts.smp.smp_step1_inventory` |
+| Stella Odyssey inventory | `uv run -m pipelines.posts.odyssey.step1_inventory` |
+| Chinese-language post search | `uv run -m pipelines.posts.cn.cn_step2_hunt_bilibili` |
+| Incremental post tracking | `uv run -m pipelines.posts.tracker.tracker_main` |
 
 The pipelines keep media in its original format, apply the English file
 categories to translated post files, copy English descriptions as supplied, and

@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from posts.tracker import tracker_main
+from pipelines.posts.tracker import tracker_main
 
 
 class TrackerWhashTest(unittest.TestCase):

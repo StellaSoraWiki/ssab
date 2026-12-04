@@ -16,7 +16,7 @@ Reads data/smp_plan.json, data/smp_match.json, data/smp_rows.json.
 import os, sys
 from shared.storage import load_json
 from shared.wiki import live_text
-from posts.smp.smp_step1_inventory import (
+from pipelines.posts.smp.smp_step1_inventory import (
     fetch_wikitext,
     parse_section_rows,
     split_sections,

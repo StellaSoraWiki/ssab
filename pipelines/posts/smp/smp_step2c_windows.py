@@ -31,7 +31,7 @@ MAX_PAGES = _FLAGS["smp_window_pages"]
 
 def load_backfill_windows():
     """Load the backfill window data stored beside this module."""
-    path = ROOT / "posts" / "smp" / "backfill_windows.yaml"
+    path = ROOT / "pipelines" / "posts" / "smp" / "backfill_windows.yaml"
     with path.open(encoding="utf-8") as stream:
         return yaml.safe_load(stream)
 

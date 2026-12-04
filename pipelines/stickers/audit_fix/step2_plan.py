@@ -19,7 +19,7 @@ Writes plan.json: {edits, moves, category_creates, report_only}.
 import json, sys, os
 from shared import wikitext
 from shared.config import ROOT
-from shared.sticker_names import parse_name, rename_target, LANG
+from pipelines.stickers.sticker_names import parse_name, rename_target, LANG
 from shared.wiki import api_get
 from shared.config import load_flags
 

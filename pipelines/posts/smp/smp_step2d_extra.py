@@ -16,7 +16,7 @@ Usage: python3 smp_step2d_extra.py
 import os, sys
 
 from shared.storage import save_json
-from posts.smp.smp_step2_hunt import hunt_query  # noqa: E402
+from pipelines.posts.smp.smp_step2_hunt import hunt_query  # noqa: E402
 
 from shared.config import load_flags
 

@@ -23,7 +23,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from news import baseline, store
+from pipelines.news import baseline, store
 from shared.config import ROOT, load_flags
 from shared.http import curl_bytes
 from shared.sigmatch import score_candidates
@@ -85,7 +85,7 @@ def wiki_banner_files():
 
 def news_images():
     """Distinct content image URLs from the dumped English posts."""
-    from news.parse import content_blocks
+    from pipelines.news.parse import content_blocks
 
     urls = []
     seen = set()

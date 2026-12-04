@@ -19,7 +19,7 @@ import csv, os, subprocess, sys
 
 from PIL import Image, ImageDraw, ImageFont
 
-from posts.smp.post_records import build_pool
+from pipelines.posts.smp.post_records import build_pool
 from shared.media import curl_cached
 from shared.storage import load_json
 

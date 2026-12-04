@@ -2,7 +2,7 @@
 
 import unittest
 
-from news import extract, link
+from pipelines.news import extract, link
 from tests.test_news_parse import load_post
 
 OFFSET = "-07:00"

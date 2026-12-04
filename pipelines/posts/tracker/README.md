@@ -25,7 +25,7 @@ Build the Go scorer and run the tracker from the repository root.
 
 ```sh
 (cd tools/sigmatch && go build -o sigmatch .)
-uv run -m posts.tracker.tracker_main
+uv run -m pipelines.posts.tracker.tracker_main
 ```
 
 The container build includes the scorer. Set `SSAB_SIGMATCH_BINARY` to use a

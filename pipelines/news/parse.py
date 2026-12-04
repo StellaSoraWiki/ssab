@@ -1,4 +1,4 @@
-"""Extract banner announcements and maintenance windows from posts.
+"""Extract banner announcements and maintenance windows from pipelines.posts.
 
 Recruitment posts announce each banner with an image, an intro line,
 a recruitment period, and details that name the boosted ★5 and ★4

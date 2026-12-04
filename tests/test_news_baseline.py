@@ -2,7 +2,7 @@
 
 import unittest
 
-from news import baseline
+from pipelines.news import baseline
 
 PAGE = (
     "{{BannerData\n"

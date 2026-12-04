@@ -70,7 +70,7 @@ class ConfigTest(unittest.TestCase):
             self.run_python(
                 "-c",
                 "from unittest.mock import patch\n"
-                "from posts.tracker import tracker_main\n"
+                "from pipelines.posts.tracker import tracker_main\n"
                 'with patch.object(tracker_main, "load_pool_files", '
                 'side_effect=AssertionError("tracker started")):\n'
                 "    tracker_main.main()",
@@ -152,7 +152,7 @@ class ConfigTest(unittest.TestCase):
             path.write_text("obsolete_setting: true\n", encoding="utf-8")
             self.run_python(
                 "-c",
-                "from posts.cn import cn_step5_apply",
+                "from pipelines.posts.cn import cn_step5_apply",
                 SSAB_FLAGS_DIR=directory,
             )
 
@@ -167,10 +167,10 @@ class ConfigTest(unittest.TestCase):
 import sys
 from unittest.mock import patch
 
-from posts.cn import cn_step5_apply as cn
-from posts.odyssey import step5_apply as odyssey
-from stickers.audit_fix import step3_apply as audit
-from stickers.uploads import upload_main as upload
+from pipelines.posts.cn import cn_step5_apply as cn
+from pipelines.posts.odyssey import step5_apply as odyssey
+from pipelines.stickers.audit_fix import step3_apply as audit
+from pipelines.stickers.uploads import upload_main as upload
 
 assert cn.DRY and odyssey.DRY
 with patch.object(audit, 'wiki_client') as client:
@@ -194,7 +194,7 @@ with (patch.object(upload, 'wiki_client') as client,
 from pathlib import Path
 from unittest.mock import patch
 
-from posts.cn import cn_step5_apply as apply
+from pipelines.posts.cn import cn_step5_apply as apply
 from shared.media import CACHE
 from shared.storage import DATA, load_json, save_json
 
@@ -239,7 +239,7 @@ assert not Path('data').exists() and not Path('cache').exists()
             self.run_python(
                 "-c",
                 """
-from posts.tracker import tracker_main as tracker
+from pipelines.posts.tracker import tracker_main as tracker
 
 for link, cn_url in (
     ('https://legacy.example.invalid/1 中文', 'https://legacy.example.invalid/1'),
@@ -274,7 +274,7 @@ for link, cn_url in (
                 "-c",
                 """
 from unittest.mock import patch
-from posts.tracker import tracker_main as tracker
+from pipelines.posts.tracker import tracker_main as tracker
 from shared.storage import load_json, save_json
 
 en = dict(id='1', timestamp_ms=1, date_utc='2026-01-01', text='Episode 1:',

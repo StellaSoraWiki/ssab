@@ -5,4 +5,4 @@ Uploads new sticker packs. `upload_main` drives per-pack data modules
 match sheet images to individual stickers (matching now normally goes
 through the Go engine in `tools/sigmatch/`).
 
-Run: `uv run -m stickers.uploads.upload_main`.
+Run: `uv run -m pipelines.stickers.uploads.upload_main`.

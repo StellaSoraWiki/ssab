@@ -13,8 +13,8 @@ import sys
 import time
 from collections import Counter
 
-from posts.odyssey.step3_match import post_body as odyssey_body
-from posts.smp.post_records import post_body as smp_body
+from pipelines.posts.odyssey.step3_match import post_body as odyssey_body
+from pipelines.posts.smp.post_records import post_body as smp_body
 from connectors import bilibili as bili
 from shared import wikitext
 from shared.config import ROOT, load_flags

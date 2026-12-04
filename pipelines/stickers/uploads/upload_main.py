@@ -11,7 +11,7 @@ created first if missing. Summaries come only from edit-summaries.yaml.
 import glob, importlib, os, sys
 
 os.chdir(".")
-from shared.sticker_names import LANG
+from pipelines.stickers.sticker_names import LANG
 from shared.wiki import load_summaries
 from shared.wiki import login_wiki, wiki_client
 
@@ -77,7 +77,7 @@ def main():
         return
     pack = sys.argv[1]
     dry = "--dry-run" in sys.argv or not load_flags("sources/posts")["switches"]["wiki_writes"]
-    data = importlib.import_module(f"stickers.uploads.pack{pack}_data")
+    data = importlib.import_module(f"pipelines.stickers.uploads.pack{pack}_data")
     items = build_plan(data)
     for it in items:
         print(

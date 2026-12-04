@@ -5,7 +5,7 @@ import json
 import unittest
 from pathlib import Path
 
-from news import extract, parse
+from pipelines.news import extract, parse
 
 FIXTURES = Path(__file__).parent / "fixtures"
 OFFSET = "-07:00"

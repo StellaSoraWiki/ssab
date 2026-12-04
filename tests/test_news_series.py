@@ -2,7 +2,7 @@
 
 import unittest
 
-from news import series
+from pipelines.news import series
 
 TREKKER = "Limited Trekker Banner"
 DISC = "Limited Disc Banner"

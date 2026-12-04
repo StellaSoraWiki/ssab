@@ -5,14 +5,14 @@ command performs dump, extract, and plan without writing to the wiki.
 Apply is the only stage that writes to the wiki, and it uses only the
 edit summaries in edit-summaries.yaml.
 
-Usage: python -m news.main run --backfill
+Usage: python -m pipelines.news.main run --backfill
 """
 
 import argparse
 import sys
 import time
 
-from news import baseline, extract, generate, link, series, store
+from pipelines.news import baseline, extract, generate, link, series, store
 from shared import registry
 from connectors import official_news
 from shared.config import load_flags

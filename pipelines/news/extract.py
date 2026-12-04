@@ -8,7 +8,7 @@ list and becomes an exception instead of a page candidate.
 
 import datetime
 
-from news import parse
+from pipelines.news import parse
 
 
 def _iso(moment, offset):

@@ -5,7 +5,7 @@ Manages social media posts and stickers for Stella Sora Wiki.
 Run the Bilibili fetch from the repository root.
 
 ```sh
-uv run -m posts.cn.cn_step2_hunt_bilibili
+uv run -m pipelines.posts.cn.cn_step2_hunt_bilibili
 ```
 
 The pool and match records are in `data/ssab.db`.
