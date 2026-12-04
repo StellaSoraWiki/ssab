@@ -2,23 +2,24 @@
 
 Stages run in order: dump, extract, plan, apply, verify. The run
 command performs dump, extract, and plan without writing to the wiki.
-Apply is the only stage that writes to the wiki, and it uses only the
-edit summaries in edit-summaries.yaml.
+The runtime drives the dump stage through the source registry, and
+apply writes through the publisher, which uses only the edit
+summaries in edit-summaries.yaml.
 
 Usage: python -m pipelines.news.main run --backfill
 """
 
 import argparse
 import sys
-import time
 
 from pipelines.news import baseline, extract, generate, link, series, store
-from core import registry
 from connectors import official_news
 from core.config import load_flags
-from core.media import curl_cached
+from core.contracts import Plan
+from core.publisher import Publisher, SummaryError
+from core.runtime import Runtime
 from core.storage import load_json, save_json
-from core.wiki import live_text, load_summaries, login_wiki, wiki_client
+from core.wiki import load_summaries
 
 _FLAGS = load_flags("sources/news")
 _SWITCHES = _FLAGS["switches"]
@@ -35,63 +36,35 @@ _SUMMARY_KEYS = (
 _ADAPTERS = {"official_news": official_news}
 
 
+class _NewsSink:
+    """Store sink that persists raw records through the news store."""
+
+    def known_ids(self, source):
+        return store.known_post_ids(source)
+
+    def load_state(self, source):
+        return store.load_state(source)
+
+    def save_state(self, source, state):
+        store.save_state(source, state)
+
+    def save_records(self, records):
+        store.save_posts([record.payload for record in records])
+
+
 def stage_dump(backfill=False):
     """Poll every enabled news source into the database."""
     if not _SWITCHES["dump"]:
         print("dump stage is disabled in flags/sources/news.yaml")
         return 0
-    sources = registry.load_sources("news", enabled_only=True)
-    total = 0
-    failed = []
-    for key, definition in sources.items():
-        adapter = _ADAPTERS[definition["kind"]]
-        state = store.load_state(key)
-        if not state:
-            state = {"seen_ids": sorted(store.known_post_ids(key))}
-        known = set(state["seen_ids"])
-        batch = []
-
-        def on_record(record):
-            batch.append(record)
-            if len(batch) >= 25:
-                store.save_posts(batch)
-                known.update(r["post_id"] for r in batch)
-                store.save_state(key, {"seen_ids": sorted(known)})
-                batch.clear()
-
-        next_state = None
-        try:
-            _, next_state = adapter.poll(
-                key,
-                definition,
-                state,
-                backfill=backfill,
-                pause_seconds=_FLAGS["detail_pause_seconds"],
-                page_size=_FLAGS["list_page_size"],
-                max_pages=None if backfill else _FLAGS["incremental_pages"],
-                on_record=on_record,
-            )
-        except RuntimeError as exc:
-            # One failing site must not stop the others; its state is
-            # saved as far as it got, so a later run resumes it
-            failed.append(key)
-            print(f"{key}: FAILED: {exc}")
-        finally:
-            if batch:
-                store.save_posts(batch)
-                known.update(r["post_id"] for r in batch)
-                batch.clear()
-            store.save_state(key, {"seen_ids": sorted(known)})
-        if next_state is not None:
-            store.save_state(key, next_state)
-        count = len(store.known_post_ids(key))
-        total += count
-        print(f"{key}: {count} post(s) stored")
-    print(f"dump: {total} post(s) stored across all sources")
-    if failed:
-        print(f"dump: source(s) failed: {', '.join(failed)}")
-        return 1
-    return 0
+    runtime = Runtime(_ADAPTERS, _NewsSink())
+    return runtime.poll_area(
+        "news",
+        backfill=backfill,
+        pause_seconds=_FLAGS["detail_pause_seconds"],
+        page_size=_FLAGS["list_page_size"],
+        max_pages=None if backfill else _FLAGS["incremental_pages"],
+    )
 
 
 def stage_extract():
@@ -157,28 +130,9 @@ def stage_plan():
     plan["exceptions"] += [
         f"{name} (series): {reason}" for name, reason in reports
     ]
-    save_json(_PLAN_NAME, plan)
-    print(
-        f"plan: {len(plan['uploads'])} upload(s), "
-        f"{len(plan['creates'])} page(s) to create, "
-        f"{len(plan['series_creates'])} series page(s) to create, "
-        f"{len(plan['link_edits'])} link edit(s), "
-        f"{len(plan['exceptions'])} exception(s)"
-    )
-    for item in plan["creates"]:
-        print(f"CREATE {item['title']}")
-    for item in plan["series_creates"]:
-        print(f"CREATE SERIES {item['title']}")
-    for item in plan["uploads"]:
-        print(f"UPLOAD {item['file']} <- {item['image_url']}")
-    for item in plan["link_edits"]:
-        print(
-            f"EDIT {item['title']}: {item['field']} = [[{item['value']}]]"
-        )
-    for exception in plan["exceptions"]:
-        print(f"EXCEPTION {exception}")
-    for note in plan.get("notes", []):
-        print(f"NOTE {note}")
+    plan = Plan.from_dict(plan)
+    save_json(_PLAN_NAME, plan.to_dict())
+    Publisher.print_plan(plan)
     return 0
 
 
@@ -191,103 +145,33 @@ def _post_links():
     }
 
 
+def _mark_created(item):
+    store.set_banner_status(item.banner_key, "created")
+
+
 def stage_apply():
-    """Apply the saved plan to the wiki."""
+    """Apply the saved plan to the wiki through the publisher."""
     if not _SWITCHES["upload"]:
         print("upload stage is disabled in flags/sources/news.yaml")
         return 0
     summaries = load_summaries()
-    missing = [key for key in _SUMMARY_KEYS if key not in summaries]
-    if missing:
-        print(f"STOP: summaries missing from edit-summaries.yaml: {missing}")
+    try:
+        publisher = Publisher(
+            summaries,
+            _SUMMARY_KEYS,
+            file_exists=baseline.file_exists,
+            apply_link_edit=baseline.apply_link_edit,
+            verify_series=series.history_renders,
+            on_page_created=_mark_created,
+        )
+        plan = Plan.from_dict(load_json(_PLAN_NAME))
+        publisher.apply(plan, _post_links())
+    except SummaryError as exc:
+        print(
+            f"STOP: summaries missing from edit-summaries.yaml: "
+            f"{exc.missing}"
+        )
         return 1
-    plan = load_json(_PLAN_NAME)
-    site = wiki_client().Site()
-    login_wiki(site)
-    links = _post_links()
-    done = {
-        "uploads": 0,
-        "creates": 0,
-        "series_creates": 0,
-        "link_edits": 0,
-    }
-
-    for upload in plan["uploads"]:
-        name = upload["file"]
-        if baseline.file_exists(name):
-            print(f"SKIP upload, file exists: {name}")
-            continue
-        path = curl_cached(upload["image_url"], name)
-        text = (
-            "== Summary ==\n"
-            f"Retrieved from {links[upload['en_post_id']]}"
-        )
-        page = wiki_client().FilePage(site, name)
-        page.upload(
-            path,
-            comment=summaries["banner_file_upload"],
-            text=text,
-            ignore_warnings=True,
-        )
-        done["uploads"] += 1
-        print(f"UPLOADED {name}")
-
-    for item in plan["creates"]:
-        if live_text(item["title"]) is not None:
-            print(f"SKIP create, page exists: {item['title']}")
-            continue
-        page = wiki_client().Page(site, item["title"])
-        page.text = item["text"]
-        page.save(summary=summaries["banner_page_create"])
-        store.set_banner_status(item["banner_key"], "created")
-        done["creates"] += 1
-        print(f"CREATED {item['title']}")
-
-    for item in plan.get("series_creates", []):
-        if live_text(item["title"]) is not None:
-            print(f"SKIP series create, page exists: {item['title']}")
-            continue
-        page = wiki_client().Page(site, item["title"])
-        page.text = item["text"]
-        page.save(summary=summaries["banner_series_create"])
-        done["series_creates"] += 1
-        print(f"CREATED SERIES {item['title']}")
-        if series.history_renders(item["title"], item["runs"]):
-            print(
-                f"VERIFIED {item['title']}: History lists "
-                f"{len(item['runs'])} run(s)"
-            )
-        else:
-            print(
-                f"REPORT {item['title']}: History does not list "
-                "its runs yet"
-            )
-
-    for edit in plan["link_edits"]:
-        text = live_text(edit["title"])
-        if text is None:
-            print(f"SKIP edit, page missing: {edit['title']}")
-            continue
-        new_text = baseline.apply_link_edit(
-            text, edit["field"], edit["value"], edit["mode"]
-        )
-        if new_text is None:
-            print(
-                f"SKIP edit, nothing to change: {edit['title']} "
-                f"{edit['field']}"
-            )
-            continue
-        page = wiki_client().Page(site, edit["title"])
-        page.text = new_text
-        page.save(summary=summaries[edit["summary_key"]])
-        done["link_edits"] += 1
-        print(f"EDITED {edit['title']}: {edit['field']} = [[{edit['value']}]]")
-        time.sleep(1)
-    print(
-        f"apply: {done['uploads']} upload(s), {done['creates']} page(s), "
-        f"{done['series_creates']} series page(s), "
-        f"{done['link_edits']} link edit(s)"
-    )
     return 0
 
 
@@ -353,13 +237,13 @@ def main(argv=None):
         return stage_apply()
     if args.stage == "verify":
         return stage_verify()
-    result = stage_dump(args.backfill)
-    if result:
-        return result
-    result = stage_extract()
-    if result:
-        return result
-    return stage_plan()
+    return Runtime.run_stages(
+        [
+            lambda: stage_dump(args.backfill),
+            stage_extract,
+            stage_plan,
+        ]
+    )
 
 
 if __name__ == "__main__":
