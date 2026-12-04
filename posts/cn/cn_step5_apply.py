@@ -18,6 +18,15 @@ from shared.wiki import login_wiki, wiki_client
 
 from shared.config import load_flags
 
+_COMMON = load_flags("core/common")
+
+
+def _bilibili_flags():
+    """Load the Bilibili settings when a step first needs them, so
+    importing this module does not require the scraper settings."""
+    return load_flags("connectors/bilibili-scrape")
+
+
 LOG_PATH = "cn-apply.log"
 PLAN_NAME = "cn_plan.json"
 STATE_NAME = "cn_apply_state.json"
@@ -282,11 +291,11 @@ def media_path(image_url):
             "curl",
             "-s",
             "-m",
-            "120",
+            str(_COMMON["download_timeout_seconds"]),
             "-A",
             bilibili_ua(),
             "-H",
-            "Referer: https://www.bilibili.com/",
+            "Referer: " + _bilibili_flags()["referer"],
             "-o",
             dest,
             image_url,
@@ -316,7 +325,7 @@ def identity_ok(path, post_id, image_index, timestamp_ms):
         ],
         capture_output=True,
         text=True,
-        timeout=300,
+        timeout=_COMMON["download_timeout_seconds"],
     )
     if r.returncode != 0:
         raise RuntimeError("sigmatch failed: %s" % r.stderr[:200])
@@ -618,7 +627,9 @@ def verify(plan, problem):
 
     expected = {}
     for u in plan["uploads"]:
-        expected[u["row_id"]] = "https://www.bilibili.com/opus/" + u["post_id"]
+        expected[u["row_id"]] = (
+            _bilibili_flags()["post_base"].rstrip("/") + "/" + u["post_id"]
+        )
     cm = load_json("cn_match.json")
     pages = {p: live_text(p) for p in ("Social Media Posts", "Stella Odyssey")}
     for r in cm["rows"]:

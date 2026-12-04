@@ -8,6 +8,8 @@ detail_path: /detail
 space_base: https://space.bilibili.com
 # Base URL for links to Bilibili posts.
 post_base: https://www.bilibili.com/opus
+# Value of the Referer header sent with media downloads.
+referer: https://www.bilibili.com/
 # Seconds to wait between Bilibili requests.
 spacing_seconds: 1.2
 # Maximum attempts for a Bilibili request.
