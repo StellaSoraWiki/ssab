@@ -6,20 +6,47 @@ Usage: python3 upload_main.py 17            # upload pack 17 (EN/JP/KR)
 Each file is uploaded born compliant: {{Sticker}} plus the Stickers,
 language, pack and character categories. The pack category page is
 created first if missing. Summaries come only from edit-summaries.yaml.
+All wiki writes go through the core publisher; this module classifies
+each file against the live wiki and hands the writes over as plan
+items. Source files upload in their native format, never converted.
 """
 
 import glob, importlib, os, sys
 
 os.chdir(".")
 from pipelines.stickers.sticker_names import LANG
-from core.wiki import load_summaries
-from core.wiki import login_wiki, wiki_client
+from core.contracts import FileUploadItem, PageCreateItem
+from core.publisher import Publisher
+from core.wiki import api_get, live_text, load_summaries
 
 from core.config import load_flags
 
 _FLAGS = load_flags("sources/stickers")
-_COMMON = load_flags("core/common")
 BASE = os.getenv("SSAB_STICKER_DIR") or "./unpacked"
+REQUIRED_KEYS = ("file_upload", "category_create_pack")
+
+
+def file_exists(name):
+    """True if the file itself is on the wiki (imageinfo present),
+    regardless of whether its description page has any revision."""
+    r = api_get(
+        {
+            "action": "query",
+            "titles": "File:" + name,
+            "prop": "imageinfo",
+            "iiprop": "size",
+        }
+    )
+    page = r["query"]["pages"][0]
+    return "imageinfo" in page
+
+
+def page_exists(title):
+    """True if a page record exists for the title, even one with no
+    revision yet; this is the test Pywikibot's Page.exists() applies,
+    which the upload classification was built on."""
+    r = api_get({"action": "query", "titles": title})
+    return "missing" not in r["query"]["pages"][0]
 
 
 def build_plan(data):
@@ -86,41 +113,71 @@ def main():
     if dry:
         return
     summaries = load_summaries()
-    site = wiki_client().Site()
-    login_wiki(site)
+    publisher = Publisher(
+        summaries,
+        REQUIRED_KEYS,
+        file_exists=file_exists,
+        apply_link_edit=lambda *args: None,
+        page_text=live_text,
+        download=lambda url, name: url,
+        on_exception=lambda kind, detail: None,
+        log=lambda message: None,
+    )
     pack_category = _FLAGS["pack_category"].format(pack=pack)
-    cat = wiki_client().Page(site, f"Category:{pack_category}")
-    if not cat.exists():
+    cat_title = f"Category:{pack_category}"
+    if not page_exists(cat_title):
         category = _FLAGS["category"]
-        cat.text = f"{{{{Catnav|{category}}}}}\n[[Category:{category}]]"
-        cat.save(summary=summaries["category_create_pack"])
+        item = PageCreateItem(
+            title=cat_title,
+            text=f"{{{{Catnav|{category}}}}}\n[[Category:{category}]]",
+            summary_key="category_create_pack",
+            tag="create " + cat_title,
+        )
+        publisher.apply_page_creates([item])
     for it in items:
-        page = wiki_client().FilePage(site, "File:" + it["title"])
-        if page.exists():
+        if page_exists("File:" + it["title"]):
             print("skip (exists):", it["title"])
             continue
-        page.upload(
-            it["source"],
-            comment=summaries["file_upload"],
+        item = FileUploadItem(
+            file=it["title"],
+            source_url=it["source"],
             text=it["text"],
-            ignore_warnings=True,
+            summary_key="file_upload",
+            exists_summary_key="file_upload",
         )
-        print("uploaded:", it["title"])
-    purge_pack(site, pack)
+        status = publisher.apply_file_uploads([item])[it["title"]]
+        if status == "uploaded":
+            print("uploaded:", it["title"])
+        elif status == "already":
+            print("skip (exists):", it["title"])
+        elif status == "standardized":
+            print("uploaded:", it["title"])
+        # A "problem" status was already reported by the publisher
+    purge_pack(publisher, pack)
 
 
-def purge_pack(site, pack):
+def purge_pack(publisher, pack):
     """Final step: purge every sticker page in the pack category so the
     wiki serves fresh copies."""
     pack_category = _FLAGS["pack_category"].format(pack=pack)
-    cat = wiki_client().Category(site, f"Category:{pack_category}")
-    titles = [p.title() for p in cat.members(member_type="file")]
-    batch_size = _COMMON["wiki_batch_size"]
-    for i in range(0, len(titles), batch_size):
-        req = site.simple_request(
-            action="purge", titles="|".join(titles[i : i + batch_size])
+    titles = []
+    cont = {}
+    while True:
+        r = api_get(
+            {
+                "action": "query",
+                "list": "categorymembers",
+                "cmtitle": f"Category:{pack_category}",
+                "cmtype": "file",
+                "cmlimit": "500",
+                **cont,
+            }
         )
-        req.submit()
+        titles += [m["title"] for m in r["query"]["categorymembers"]]
+        if "continue" not in r:
+            break
+        cont = r["continue"]
+    publisher.purge_titles(titles)
     print(f"purged {len(titles)} pages in Category:{pack_category} (batched)")
 
 

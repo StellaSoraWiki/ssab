@@ -122,11 +122,11 @@ class PublisherRulesTest(unittest.TestCase):
 
     def test_remaining_direct_writers_match_the_todo_list(self):
         # The publisher rule is enforced for connectors, core, and
-        # the news pipeline. The posts and stickers apply steps still
-        # write through core.wiki directly; stage 4 folds them onto
-        # the publisher. Until then this list names every remaining
-        # direct writer exactly, so a new one fails the suite and a
-        # migrated one must be struck from the list
+        # the news pipeline by the test above. This test extends it
+        # to the posts and stickers pipelines: the todo list names
+        # every production file still allowed to import the wiki
+        # write functions directly, and it is empty, so any direct
+        # writer anywhere in these pipelines fails the suite
         found = set()
         areas = [ROOT / "pipelines" / "posts", ROOT / "pipelines" / "stickers"]
         for area in areas:
@@ -138,11 +138,10 @@ class PublisherRulesTest(unittest.TestCase):
 
 
 # Production files that still import the wiki write functions
-# directly instead of going through core.publisher. Stage 4 removes
-# each entry as its pipeline folds onto the publisher
-DIRECT_WRITERS_TODO = {
-    "pipelines/stickers/uploads/upload_main.py",
-}
+# directly instead of going through core.publisher. Every pipeline
+# has folded onto the publisher, so the list is empty and stays
+# empty: a new direct writer fails the suite above
+DIRECT_WRITERS_TODO = set()
 
 PRODUCTION_AREAS = (
     ROOT / "connectors",

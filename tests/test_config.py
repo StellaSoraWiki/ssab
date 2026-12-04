@@ -178,13 +178,13 @@ assert cn.DRY and odyssey.DRY
 with patch.object(audit, 'Publisher') as publisher:
     audit.main()
     publisher.assert_not_called()
-with (patch.object(upload, 'wiki_client') as client,
+with (patch.object(upload, 'Publisher') as publisher,
       patch.object(upload.importlib, 'import_module'),
       patch.object(upload, 'build_plan', return_value=[]) as build):
     sys.argv = ['upload_main.py', '17']
     upload.main()
     build.assert_called_once()
-    client.assert_not_called()
+    publisher.assert_not_called()
 """,
                 SSAB_FLAGS_DIR=directory,
             )
