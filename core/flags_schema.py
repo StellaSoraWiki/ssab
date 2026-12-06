@@ -91,6 +91,7 @@ SCHEMAS = {
         "cn_header_series": ("map", "str"),
     },
     "connectors/pacchi": {
+        "poll_enabled": "bool",
         "pacchi_backoff_seconds": ("list", "number"),
         "direct_attempts": "int",
         "direct_retry_seconds": "number",

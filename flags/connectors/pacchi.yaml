@@ -1,3 +1,5 @@
+# Enable or disable Pacchi polling
+poll_enabled: false
 # Delay before each Pacchi retry, in seconds
 pacchi_backoff_seconds:
 - 15

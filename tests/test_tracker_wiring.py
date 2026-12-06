@@ -159,7 +159,10 @@ class FetchPoolsTest(unittest.TestCase):
         FakeRuntime.instances = []
         for name, value in (
             ("Runtime", FakeRuntime),
-            ("PACCHI", "https://pacchi.example.invalid"),
+            (
+                "_PACCHI_FLAGS",
+                {**tracker_main._PACCHI_FLAGS, "poll_enabled": True},
+            ),
             (
                 "ACCOUNTS",
                 {"EN": "en_account", "JP": "jp_account", "KR": "kr_account"},
@@ -207,6 +210,25 @@ class FetchPoolsTest(unittest.TestCase):
             tracker_main.fetch_pools(search_store, odyssey_store, timelines)
         (runtime,) = FakeRuntime.instances
         self.assertEqual(runtime.calls, [])
+
+    def test_pacchi_flag_off_skips_pacchi_groups_without_config(self):
+        # With the flag off, Pacchi groups are skipped and a
+        # missing PACCHI_BASE is not fatal, leaving only the CN
+        # group to poll
+        disabled = {**tracker_main._PACCHI_FLAGS, "poll_enabled": False}
+        with mock.patch.object(tracker_main, "_PACCHI_FLAGS", disabled):
+            self._fetch_without_pacchi_env()
+
+    def _fetch_without_pacchi_env(self):
+        with mock.patch.dict(os.environ, {"PACCHI_BASE": ""}):
+            search_store, odyssey_store, timelines = _stores()
+            new_ids, cn_new_ids = tracker_main.fetch_pools(
+                search_store, odyssey_store, timelines
+            )
+        self.assertEqual((new_ids, cn_new_ids), (set(), set()))
+        (runtime,) = FakeRuntime.instances
+        polled = [key for _, keys in runtime.calls for key in keys]
+        self.assertEqual(polled, ["cn_bilibili"])
 
     def test_poll_errors_are_replayed_as_exceptions(self):
         class ErrorRuntime(FakeRuntime):

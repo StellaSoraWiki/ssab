@@ -26,7 +26,6 @@ from core.contracts import FileUploadItem, PageEditItem, Plan
 from core.media import curl_cached, frame_path
 from connectors.pacchi import (
     ACCOUNTS,
-    PACCHI,
     fetch_post_direct,
     post_url,
 )
@@ -49,6 +48,7 @@ _FLAGS = load_flags("sources/posts")
 _MATCH = _FLAGS["match"]
 _SWITCHES = _FLAGS["switches"]
 _BILIBILI = load_flags("connectors/bilibili")
+_PACCHI_FLAGS = load_flags("connectors/pacchi")
 _WHASH = load_flags("core/sigmatch")
 _SIGMATCH_BINARY = os.getenv("SSAB_SIGMATCH_BINARY") or (
     ROOT / "tools" / "sigmatch" / "sigmatch"
@@ -310,6 +310,12 @@ def _poll_groups():
     """
     timeline, searches, cn = [], [], []
     for key, definition in registry.load_sources("posts").items():
+        if not _PACCHI_FLAGS["poll_enabled"] and definition["kind"] in (
+            "pacchi_search",
+            "pacchi_timeline",
+        ):
+            # Pacchi polling is stubbed out by its connector flag
+            continue
         store = (definition.get("options") or {}).get("store")
         if store == "grok":
             # File-drop sources are polled outside the tracker pools
@@ -333,12 +339,6 @@ def fetch_pools(search_store, odyssey_store, timelines):
     each group is gated by the same switches the direct fetches
     used. Returns (new post IDs, new CN post IDs).
     """
-    if _SWITCHES["timeline"] or _SWITCHES["search"]:
-        for lang in LANGS:
-            if not PACCHI or not ACCOUNTS[lang]:
-                raise RuntimeError(
-                    f"Set PACCHI_BASE and X_ACCOUNT_{lang} for this search"
-                )
     timeline_keys, search_keys, cn_keys = _poll_groups()
     sink = TrackerSink(search_store, odyssey_store, timelines)
     runtime = Runtime(_ADAPTERS, sink)

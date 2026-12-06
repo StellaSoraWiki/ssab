@@ -272,6 +272,8 @@ for link, cn_url in (
             bilibili_path = Path(directory) / "connectors" / "bilibili.yaml"
             bilibili_path.parent.mkdir(parents=True)
             bilibili_path.write_text("poll_enabled: false\n", encoding="utf-8")
+            pacchi_path = Path(directory) / "connectors" / "pacchi.yaml"
+            pacchi_path.write_text("poll_enabled: true\n", encoding="utf-8")
             self.run_python(
                 "-c",
                 """
@@ -296,7 +298,6 @@ def fake_poll(source_key, source, state, **kwargs):
     return [], {}
 
 with (patch.object(pacchi_connector, 'poll', fake_poll),
-      patch.object(tracker, 'PACCHI', 'https://pacchi.example.invalid'),
       patch.object(tracker, 'live_wikitext', return_value=None),
       patch.object(tracker, 'classify_post', return_value='Stella Odyssey'),
       patch.object(tracker, '_img_path', return_value='test.png'),

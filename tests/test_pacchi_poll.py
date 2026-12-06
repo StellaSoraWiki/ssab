@@ -62,6 +62,13 @@ class PacchiPollTest(unittest.TestCase):
         patcher = mock.patch.object(pacchi, "PACCHI", BASE)
         self.addCleanup(patcher.stop)
         patcher.start()
+        # These tests cover the enabled connector; the disabled
+        # no-op has its own test below
+        enabled = mock.patch.object(
+            pacchi, "_PACCHI", {**pacchi._PACCHI, "poll_enabled": True}
+        )
+        self.addCleanup(enabled.stop)
+        enabled.start()
         sleeper = mock.patch.object(pacchi.time, "sleep")
         self.addCleanup(sleeper.stop)
         sleeper.start()
@@ -171,6 +178,19 @@ class PacchiPollTest(unittest.TestCase):
         with mock.patch.object(pacchi, "PACCHI", ""):
             with self.assertRaisesRegex(RuntimeError, "PACCHI_BASE"):
                 pacchi.poll("search_x_en", _source(), {"seen_ids": []})
+
+    def test_poll_disabled_is_a_no_op(self):
+        pager = _Pager({})
+        self._wire(pager)
+        disabled = {**pacchi._PACCHI, "poll_enabled": False}
+        with mock.patch.object(pacchi, "_PACCHI", disabled):
+            with mock.patch.object(pacchi, "PACCHI", ""):
+                records, state = pacchi.poll(
+                    "search_x_en", _source(), {"seen_ids": ["1", "2"]}
+                )
+        self.assertEqual(records, [])
+        self.assertEqual(state, {"seen_ids": ["1", "2"]})
+        self.assertEqual(pager.fetched, [])
 
 
 if __name__ == "__main__":

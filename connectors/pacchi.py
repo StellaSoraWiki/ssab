@@ -384,7 +384,13 @@ def poll(source_key, source, state, *, backfill=False, pause_seconds=0.0,
     the parsed post dictionaries plus a "post_id" entry naming the
     post ID. A poll that hits the run's Pacchi outage reports it
     once in its next state under "errors".
+
+    When the connector's poll_enabled flag is off, a poll is a
+    no-op that returns no records and keeps the state's known IDs,
+    so callers never fail on missing Pacchi configuration.
     """
+    if not _PACCHI["poll_enabled"]:
+        return [], {"seen_ids": sorted(set(state.get("seen_ids", [])))}
     if source["kind"] == "pacchi_timeline":
         return _poll_timeline(source, state, on_record)
     return _poll_search(source, state, on_record)

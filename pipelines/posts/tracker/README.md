@@ -17,6 +17,21 @@ separately:
   Bilibili route covers image posts; video posts are not covered (see
   `docs/BILIBILI_CN.md`).
 
+Pacchi polling is gated by the `poll_enabled` flag in
+`flags/connectors/pacchi.yaml`. With the flag off, Pacchi sources are
+skipped and a missing Pacchi configuration is not fatal.
+
+`grok_ingest` lands fed Grok raw dumps in the timeline pools. It
+copies the file verbatim into `data/grok_raw/`, polls the
+grok-x-mcp-2026-12 sources through the runtime, parses each block
+with the format parser, and merges new posts into the per-language
+timeline pools, printing one JSON summary line. It does no wiki
+work; the tracker files the pooled posts on its own runs.
+
+```sh
+uv run python -m pipelines.posts.tracker.grok_ingest FILE [--dry-run]
+```
+
 The tracker narrows candidates by language and post time, then calls
 `sigmatch score` to compare wavelet hashes (wHash). It uses Hamming distance
 for still images and video frames, and mean Hamming distance across eight
