@@ -38,7 +38,7 @@ tracker tables.
 | Record names | Payload |
 | --- | --- |
 | `smp_posts_*.json`, `odyssey_posts.json`, `cn_posts_bilibili.json` | Normalized memberships retain source order, duplicate appearances, search query and language provenance, post timestamps, and ordered image and video URLs. These compatibility names are not stored as `records` snapshots. |
-| `smp_posts_timeline_*.json.cursor`, `cn_posts_bilibili.meta.json` | Pacchi paging URL and Bilibili backfill metadata. Pool writes and sidecar metadata commit in one transaction. |
+| `smp_posts_timeline_*.json.cursor`, `cn_posts_bilibili.meta.json` | Timeline paging URL and Bilibili backfill metadata. Pool writes and sidecar metadata commit in one transaction. |
 | `smp_rows.json`, `odyssey_rows.json` | Wiki table rows and their linked posts. |
 | `smp_files.json`, `odyssey_files.json`, `wiki_extra_files.json`, `smp_wiki_evidence.json` | File inventories, source URLs, and wiki match evidence. |
 | `smp_match.json`, `odyssey_match.json`, `cn_match.json` | Compatibility names for relational match rows, present language verdicts, uncommon fields, and exceptions. |

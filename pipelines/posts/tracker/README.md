@@ -1,15 +1,15 @@
 # posts/tracker — daily tracker
 
 `tracker_main` is the incremental tracker. Its feeds are registry
-sources in `sources/posts.yaml`: one Pacchi timeline per language, one
-Pacchi search per series and language, and the Bilibili feed for Chinese
+sources in `sources/posts.yaml`: one timeline source per language, one
+search source per series and language, and the Bilibili feed for Chinese
 posts. The runtime polls them through a sink that merges records into
 the post pools, newest-first, stopping when it reaches known posts.
 Matching and row planning build a plan, and the publisher applies the
 plan's file uploads and page edits. Source pools are backfilled
 separately:
 
-- Pacchi series searches and the configured English, Japanese, and Korean
+- Series searches and the configured English, Japanese, and Korean
   account timelines,
 - the Bilibili feed for Chinese posts (`x/polymer/web-dynamic/v1/opus/feed/space`
   for the Chinese account, plus one detail call per new post), appended to
@@ -17,9 +17,9 @@ separately:
   Bilibili route covers image posts; video posts are not covered (see
   `docs/BILIBILI_CN.md`).
 
-Pacchi polling is gated by the `poll_enabled` flag in
-`flags/connectors/pacchi.yaml`. With the flag off, Pacchi sources are
-skipped and a missing Pacchi configuration is not fatal.
+Timeline and search polling is gated by the `poll_enabled` flag in
+the connector flags. With the flag off, those sources are skipped and
+a missing configuration for them is not fatal.
 
 `grok_ingest` lands fed Grok raw dumps in the timeline pools. It
 copies the file verbatim into `data/grok_raw/`, polls the

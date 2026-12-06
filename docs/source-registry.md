@@ -15,12 +15,12 @@ source-specific configuration:
 ```yaml
 sources:
   example_feed:
-    kind: pacchi_search
+    kind: timeline_search
     enabled: true
     account: example
     language: en
     query: example query
-    endpoint: ${PACCHI_BASE}
+    endpoint: ${TIMELINE_BASE}
     poll_interval_seconds: 3600
 ```
 
@@ -34,7 +34,7 @@ Each source definition may provide:
 
 | Field | Purpose |
 | --- | --- |
-| `kind` | Adapter type, such as a Pacchi search or Bilibili feed |
+| `kind` | Adapter type, such as a timeline search or Bilibili feed |
 | `enabled` | Whether the source participates in polling |
 | `account` | Source account identifier |
 | `language` | Language or locale key |
@@ -69,7 +69,7 @@ to control scheduling, matching, reporting, and wiki updates.
 4. Enable the source through configuration after its polling behavior is
    ready.
 
-Existing Pacchi and Bilibili integrations remain valid adapter examples.
+Existing timeline and Bilibili integrations remain valid adapter examples.
 The implementation should migrate sources incrementally and preserve their
 current polling, retry, and storage contracts during each migration.
 

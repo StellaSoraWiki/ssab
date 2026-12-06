@@ -1,7 +1,8 @@
 # ssab
 
 ssab automates social media post and sticker workflows for a MediaWiki site.
-It collects posts from Pacchi and Bilibili, matches media across languages,
+It collects posts from the timeline service and Bilibili, matches media
+across languages,
 and manages wiki files and pages through Pywikibot and the MediaWiki API.
 
 ## Set up the project
@@ -19,9 +20,8 @@ and manages wiki files and pages through Pywikibot and the MediaWiki API.
 3.  Set the wiki credentials and endpoints in `.env`. Set `PYWIKIBOT_DIR` to
     the Pywikibot configuration directory. Provide the bot password through
     the environment or a protected local password file.
-4.  Set `PACCHI_BASE` and `PACCHI_POST_BASE` to the Pacchi endpoints used by
-    the tracker. Set the account and feed identifiers for the polls you
-    enable.
+4.  Set the timeline service endpoints used by the tracker in `.env`. Set
+    the account and feed identifiers for the polls you enable.
 
 ## Run the workflows
 
