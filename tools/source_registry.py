@@ -38,7 +38,21 @@ _KIND_REQUIRED = {
     "pacchi_search": ("account", "language", "endpoint", "query"),
     "pacchi_timeline": ("account", "language", "endpoint"),
     "bilibili_feed": ("account", "language", "endpoint"),
+    "grok-x-mcp-2026-12": ("account", "language"),
 }
+
+
+def _module_name(kind):
+    """Return the connector module name for a registry kind.
+
+    A kind may carry dashes, as a versioned format name does; the
+    module name replaces them with underscores. Returns None when
+    the result is not a usable module name.
+    """
+    module = kind.replace("-", "_")
+    if not module.isidentifier() or keyword.iskeyword(module):
+        return None
+    return module
 
 
 class _UniqueLoader(yaml.SafeLoader):
@@ -296,6 +310,10 @@ _CONNECTOR_FIXTURE = [
 
 def add_source(area, kind, key):
     """Scaffold one source, then validate the whole registry."""
+    module = _module_name(kind)
+    if module is None:
+        print(f"error: {kind} does not map to a valid connector module name")
+        return 1
     SOURCES_DIR.mkdir(exist_ok=True)
     path = SOURCES_DIR / f"{area}.yaml"
     has_content = path.exists() and path.stat().st_size > 0
@@ -316,13 +334,13 @@ def add_source(area, kind, key):
     init = ADAPTERS_DIR / "__init__.py"
     if not init.exists():
         init.write_text('"""Source adapters."""\n', encoding="utf-8")
-    adapter = ADAPTERS_DIR / f"{kind}.py"
+    adapter = ADAPTERS_DIR / f"{module}.py"
     if adapter.exists():
-        print(f"adapter connectors/{kind}.py already exists, kept")
+        print(f"adapter connectors/{module}.py already exists, kept")
     else:
         adapter.write_text(_CONNECTOR_TEMPLATE.replace("{kind}", kind),
                            encoding="utf-8")
-        print(f"created connector connectors/{kind}.py")
+        print(f"created connector connectors/{module}.py")
     FIXTURES_DIR.mkdir(parents=True, exist_ok=True)
     fixture = FIXTURES_DIR / f"{key}.json"
     if fixture.exists():
@@ -346,17 +364,19 @@ def add_connector(kind):
     """Scaffold one connector kind and return an exit code.
 
     Creates the connector module, its contract test and fixture, and
-    its flags file. Refuses when the kind is not a usable module
-    name or when any of the scaffolded files already exists.
+    its flags file, all named for the kind's module name. Refuses
+    when the kind does not map to a usable module name or when any
+    of the scaffolded files already exists.
     """
-    if not kind.isidentifier() or keyword.iskeyword(kind):
-        print(f"error: {kind} is not a valid connector module name")
+    module = _module_name(kind)
+    if module is None:
+        print(f"error: {kind} does not map to a valid connector module name")
         return 1
     paths = {
-        "connector": ADAPTERS_DIR / f"{kind}.py",
-        "contract test": TESTS_DIR / f"test_connector_{kind}.py",
-        "fixture": FIXTURES_DIR / f"{kind}_records.json",
-        "flags": FLAGS_DIR / f"{kind}.yaml",
+        "connector": ADAPTERS_DIR / f"{module}.py",
+        "contract test": TESTS_DIR / f"test_connector_{module}.py",
+        "fixture": FIXTURES_DIR / f"{module}_records.json",
+        "flags": FLAGS_DIR / f"{module}.yaml",
     }
     for label, path in paths.items():
         if path.exists():
@@ -365,18 +385,18 @@ def add_connector(kind):
     paths["connector"].write_text(
         _CONNECTOR_TEMPLATE.replace("{kind}", kind), encoding="utf-8"
     )
-    print(f"created connector connectors/{kind}.py")
-    test_text = _CONTRACT_TEST_TEMPLATE.replace("{kind}", kind).replace(
-        "{class_name}", _class_name(kind)
+    print(f"created connector connectors/{module}.py")
+    test_text = _CONTRACT_TEST_TEMPLATE.replace("{kind}", module).replace(
+        "{class_name}", _class_name(module)
     )
     paths["contract test"].write_text(test_text, encoding="utf-8")
-    print(f"created contract test tests/test_connector_{kind}.py")
+    print(f"created contract test tests/test_connector_{module}.py")
     paths["fixture"].write_text(
         json.dumps(_CONNECTOR_FIXTURE, indent=2) + "\n", encoding="utf-8"
     )
-    print(f"created fixture tests/fixtures/{kind}_records.json")
+    print(f"created fixture tests/fixtures/{module}_records.json")
     paths["flags"].write_text(_CONNECTOR_FLAGS, encoding="utf-8")
-    print(f"created flags flags/connectors/{kind}.yaml")
+    print(f"created flags flags/connectors/{module}.yaml")
     return 0
 
 

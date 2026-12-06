@@ -273,6 +273,30 @@ sources:
       series: stickers
       queries:
       - 이모티콘
+  grok_en:
+    kind: grok-x-mcp-2026-12
+    enabled: true
+    account: "@StellaSoraEN"
+    language: EN
+    poll_interval_seconds: 3600
+    options:
+      store: grok
+  grok_jp:
+    kind: grok-x-mcp-2026-12
+    enabled: true
+    account: "@StellaSoraJP"
+    language: JP
+    poll_interval_seconds: 3600
+    options:
+      store: grok
+  grok_kr:
+    kind: grok-x-mcp-2026-12
+    enabled: true
+    account: "@StellaSoraKR"
+    language: KR
+    poll_interval_seconds: 3600
+    options:
+      store: grok
   cn_bilibili:
     kind: bilibili_feed
     enabled: true

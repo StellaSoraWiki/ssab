@@ -311,6 +311,9 @@ def _poll_groups():
     timeline, searches, cn = [], [], []
     for key, definition in registry.load_sources("posts").items():
         store = (definition.get("options") or {}).get("store")
+        if store == "grok":
+            # File-drop sources are polled outside the tracker pools
+            continue
         if store == "cn":
             cn.append(key)
         elif definition.get("language") not in LANGS:

@@ -111,7 +111,9 @@ class TrackerSourcesTest(unittest.TestCase):
     def test_every_source_routes_to_a_store(self):
         for key, definition in self.sources.items():
             store = (definition.get("options") or {}).get("store")
-            self.assertIn(store, ("timeline", "odyssey", "search", "cn"), key)
+            self.assertIn(
+                store, ("timeline", "odyssey", "search", "cn", "grok"), key
+            )
 
 
 if __name__ == "__main__":

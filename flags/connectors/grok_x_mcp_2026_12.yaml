@@ -1,0 +1,10 @@
+# Enable or disable each operation.
+switches:
+  # Poll sources of this kind.
+  poll: true
+# Seconds to wait between requests.
+spacing_seconds: 1.0
+# Maximum attempts for a request.
+transport_attempts: 3
+# Maximum seconds to wait for a request.
+timeout_seconds: 60
