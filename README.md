@@ -93,3 +93,5 @@ Media files, archives, and caches stay outside version control. See the
 ## Writing style
 
 Documentation and user-facing text follow the [Microsoft Writing Style Guide](https://learn.microsoft.com/en-us/style-guide/welcome/). Use short sentences, active voice, sentence-style headings, direct instructions, and clear next steps. Avoid technical implementation details or file path listings in evergreen user guides to reduce maintenance bloat.
+
+Commit messages follow the [Gerrit guide to crafting changes](https://gerrit-review.googlesource.com/Documentation/dev-crafting-changes.html). Keep subjects short and imperative. Keep bodies succinct, and explain why the change is needed.

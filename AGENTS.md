@@ -28,7 +28,10 @@
     Keep credentials, operator identity, site settings, and machine paths in
     local configuration. Use placeholders in configuration examples.
 *   Write self-contained, Gerrit-style commits that build and work
-    independently. Compile Python modules with `uv run python -m compileall .`,
+    independently. Follow the [Gerrit guide to crafting
+    changes][gerrit]. Keep subjects short and imperative. Keep bodies
+    succinct, and explain why the change is needed. Compile Python modules
+    with `uv run python -m compileall .`,
     run tests with `uv run python -m unittest discover -s tests`, and build Go
     tools.
 *   Refer to the service as Pacchi throughout code and documentation.
@@ -37,3 +40,4 @@
 [go]: https://google.github.io/styleguide/go/
 [markdown]: https://google.github.io/styleguide/docguide/style.html
 [microsoft]: https://learn.microsoft.com/en-us/style-guide/welcome/
+[gerrit]: https://gerrit-review.googlesource.com/Documentation/dev-crafting-changes.html
