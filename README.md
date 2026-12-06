@@ -89,3 +89,7 @@ Media files, archives, and caches stay outside version control. See the
 [uv]: https://docs.astral.sh/uv/
 [sigmatch]: tools/sigmatch/README.md
 [data]: data/README.md
+
+## Writing style
+
+Documentation and user-facing text follow the [Microsoft Writing Style Guide](https://learn.microsoft.com/en-us/style-guide/welcome/). Use short sentences, active voice, sentence-style headings, direct instructions, and clear next steps. Avoid technical implementation details or file path listings in evergreen user guides to reduce maintenance bloat.
