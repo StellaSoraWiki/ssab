@@ -66,7 +66,8 @@ def snowflake_iso(post_id):
 
 
 def post_url(account, post_id):
-    base = os.getenv("PACCHI_POST_BASE") or PACCHI
+    # With no Pacchi base configured, posts live at their public URL
+    base = os.getenv("PACCHI_POST_BASE") or PACCHI or "https://x.com"
     return f"{base.rstrip('/')}/{account}/status/{post_id}"
 
 
