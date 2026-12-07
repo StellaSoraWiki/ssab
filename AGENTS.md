@@ -34,6 +34,10 @@
     with `uv run python -m compileall .`,
     run tests with `uv run python -m unittest discover -s tests`, and build Go
     tools.
+*   Before pushing commits, run `git lfs push --all origin` first, then
+    `git push`. The remote rejects a push that references LFS objects it
+    does not have yet, so a commit that adds or updates a file in `data/`
+    cannot be pushed on its own.
 [python]: https://google.github.io/styleguide/pyguide.html
 [go]: https://google.github.io/styleguide/go/
 [markdown]: https://google.github.io/styleguide/docguide/style.html

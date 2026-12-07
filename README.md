@@ -86,6 +86,17 @@ Git LFS tracks the SQLite databases and structured pipeline data in `data/`.
 Media files, archives, and caches stay outside version control. See the
 [pipeline data documentation][data] for database ownership and schemas.
 
+Before you push commits, upload the LFS objects first:
+
+```sh
+git lfs push --all origin
+git push
+```
+
+The remote rejects a push that references LFS objects it does not have
+yet, so a plain `git push` fails when a commit adds or updates a file in
+`data/`.
+
 [uv]: https://docs.astral.sh/uv/
 [sigmatch]: tools/sigmatch/README.md
 [data]: data/README.md
