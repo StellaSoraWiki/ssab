@@ -3,8 +3,9 @@
 ## Goal
 
 Describe sources in YAML so adding a feed usually requires a data entry and a
-small adapter module. This document defines a future design; the registry is
-not implemented by this proposal.
+small adapter module. The registry is implemented in `core/registry.py`: it
+loads YAML definitions from `sources/`, and the runtime in `core/runtime.py`
+polls each enabled source through the connector for its kind.
 
 ## Files
 
@@ -43,8 +44,8 @@ Each source definition may provide:
 | `poll_interval_seconds` | Minimum interval between polls |
 | `options` | Small adapter-specific settings with documented schemas |
 
-Adapters validate required fields and reject unknown or malformed values at
-startup. Defaults belong in the schema or adapter, not duplicated across
+The registry validates required fields and rejects malformed definitions at
+load time. Defaults belong in the schema or adapter, not duplicated across
 source definitions.
 
 ## Runtime model
@@ -69,14 +70,14 @@ to control scheduling, matching, reporting, and wiki updates.
 4. Enable the source through configuration after its polling behavior is
    ready.
 
-Existing timeline and Bilibili integrations remain valid adapter examples.
-The implementation should migrate sources incrementally and preserve their
-current polling, retry, and storage contracts during each migration.
+Existing timeline integrations are registry-defined sources in
+`sources/posts.yaml`.
 
-## Deferred decisions
+## Implementation notes
 
-The implementation round should choose the YAML loader, schema validation
-library, environment-reference syntax, and exact adapter interface. It
-should also define migration steps for current source configuration and
-tests for duplicate keys, invalid values, disabled sources, and missing
-environment variables.
+The loader is `yaml.safe_load` in `core/registry.py`. Definitions require
+`kind` and `enabled`; duplicate keys and malformed definitions fail at load
+time. Environment references use `${NAME}` syntax and fail when the variable
+is unset. Each connector receives its source definition and poll arguments
+and returns normalized post records; the runtime wraps them in `RawRecord`
+values at the boundary. Tests live in `tests/test_source_registry.py`.

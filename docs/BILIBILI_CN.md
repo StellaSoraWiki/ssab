@@ -34,13 +34,13 @@ timestamps.
 
 The post pool is stored in `data/ssab.db`. Feed pagination and backfill
 metadata are stored with the pool. Legacy JSON compatibility names are
-documented in [`data/README.md`](data/README.md).
+documented in [`data/README.md`](../data/README.md).
 
 ## Run
 
 ```sh
-uv run -m posts.cn.cn_step2_hunt_bilibili --help
-uv run -m posts.cn.cn_step2_hunt_bilibili
+uv run -m pipelines.posts.cn.cn_step2_hunt_bilibili --help
+uv run -m pipelines.posts.cn.cn_step2_hunt_bilibili
 ```
 
 The command supports bounded page scans, count-only scans, and resumable
