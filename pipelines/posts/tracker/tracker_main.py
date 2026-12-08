@@ -31,7 +31,7 @@ from connectors.pacchi import (
 )
 from core.publisher import Publisher
 from core.runtime import Runtime
-from core.sigmatch import score_candidates
+from core.sigmatch import SigmatchError, score_candidates
 from core.storage import (
     load_json,
     load_records,
@@ -62,6 +62,13 @@ LANGS = tuple(_FLAGS["languages"])
 COUNTERPART_LANGS = tuple(
     lang for lang in _FLAGS["counterpart_languages"] if lang in LANGS
 )
+# CN posts live in the Bilibili pool, not an account timeline, so CN
+# is a counterpart language only while the Bilibili poll is enabled
+CN_COUNTERPART = (
+    "CN" in _FLAGS["counterpart_languages"] and _BILIBILI["poll_enabled"]
+)
+MATCH_LANGS = COUNTERPART_LANGS + (("CN",) if CN_COUNTERPART else ())
+POOL_LANGS = LANGS + (("CN",) if CN_COUNTERPART else ())
 LANG_CAT = _FLAGS["language_categories"]
 SERIES_PAGE = _FLAGS["series_pages"]
 SMP_SECTION = _FLAGS["smp_sections"]
@@ -120,6 +127,14 @@ def load_pool_files():
     return search_store, odyssey_store, timelines
 
 
+def load_cn_pool():
+    """The Bilibili pool as an ID-keyed dict, in pool record form."""
+    pool, _ = bili.load_existing(
+        "cn_posts_bilibili.json", bili.meta_name_for("cn_posts_bilibili.json")
+    )
+    return pool
+
+
 def build_pool(search_store, odyssey_store, timelines):
     """Union pool per language from configured sources
     matcher plus the Odyssey pool and this run's timeline merges."""
@@ -143,10 +158,15 @@ def build_pool(search_store, odyssey_store, timelines):
                 pool[lang][p["id"]] = p
         for p in odyssey_store.get(lang, []):
             pool[lang][p["id"]] = p
-    return {
+    out = {
         lang: sorted(d.values(), key=lambda p: p["timestamp_ms"])
         for lang, d in pool.items()
     }
+    if CN_COUNTERPART:
+        out["CN"] = sorted(
+            load_cn_pool().values(), key=lambda p: p["timestamp_ms"]
+        )
+    return out
 
 
 def merge_posts(existing, fetched):
@@ -371,7 +391,7 @@ def build_index(pool):
         state = {}
     smp_match = load_json("smp_match.json")
     for r in smp_match["rows"]:
-        for k in ("en", "jp", "kr"):
+        for k in ("en", "jp", "kr", "cn"):
             e = r.get(k) or {}
             if e.get("post_id"):
                 processed.add(e["post_id"])
@@ -392,7 +412,7 @@ def build_index(pool):
                 frontiers[series] = max(frontiers.get(series, 0), en["timestamp_ms"])
     ody_match = load_json("odyssey_match.json")
     for r in ody_match["rows"]:
-        for k in ("en", "jp", "kr"):
+        for k in ("en", "jp", "kr", "cn"):
             e = r.get(k) or {}
             if e.get("post_id"):
                 processed.add(e["post_id"])
@@ -416,12 +436,57 @@ def build_index(pool):
     for page in (_FLAGS["smp_page"], *SERIES_PAGE.values()):
         text = live_wikitext(page)
         page_texts[page] = text
-        for pid in re.findall(r"status/(\d+)", text or ""):
+        for pid in re.findall(r"(?:status|opus)/(\d+)", text or ""):
             processed.add(pid)
+    # each EN record's live row links, for late counterpart fills
+    for page, text in page_texts.items():
+        if not text:
+            continue
+        lines = text.split("\n")
+        for rec in en_records.values():
+            if rec.get("links"):
+                continue
+            start, pi = find_row_block(lines, rec["preview_file"])
+            if start is not None:
+                rec["links"] = block_links(lines[start:pi])
     return processed, en_records, frontiers, state, page_texts
 
 
 # ------------------------------------------------------------- classify
+_CN_HEADER_RE = re.compile(r"✧\s*([^丨|]+?)\s*[丨|]")
+
+
+def cn_series_of(text):
+    """Series for a Bilibili post, from its own header line.
+
+    The CN account does not split the Nova series, so Nova headers
+    map to the combined 'Nova (CN)' label, resolved at cluster time
+    like 'Nova (KR)'. Returns None when no known header is found.
+    """
+    for ln in (text or "").split("\n")[: _BILIBILI["cn_header_lines"]]:
+        m = _CN_HEADER_RE.search(ln)
+        if m:
+            mapped = _BILIBILI["cn_header_series"].get(m.group(1).strip())
+            if mapped == "NOVA":
+                return "Nova (CN)"
+            return mapped
+    return None
+
+
+def cn_header_compatible(post, series):
+    """Whether a CN post's own header can belong to the given series.
+
+    Returns None when the post carries no known header (no evidence
+    either way), mirroring the CN backfill matcher.
+    """
+    mapped = cn_series_of(post.get("text"))
+    if mapped is None:
+        return None
+    if mapped == "Nova (CN)":
+        return series in ("Nova Manga", "Nova Doodles")
+    return mapped == series
+
+
 def classify_post(p, lang):
     """Series for a post, from its own series naming/headers. Returns a
     series name, 'STICKERS', 'Nova (KR)' (KR combined Nova brand, sub-
@@ -430,6 +495,8 @@ def classify_post(p, lang):
     lines = t.split("\n")
     first = lines[0] if lines else ""
     head2 = "\n".join(lines[:2])
+    if lang == "CN":
+        return cn_series_of(t)
     if lang == "EN":
         if "Stella Odyssey" in head2 and re.search(r"Episode\s+\d+\s*:", t):
             return "Stella Odyssey"
@@ -551,7 +618,20 @@ def _score_thresholds(is_gif):
 
 
 def score_vs_en(post, reference_path, is_video):
-    """Return the best distance, media selector, and whether the pair uses GIF."""
+    """Return the best distance, media selector, and whether the pair uses GIF.
+
+    A candidate whose media cannot be hashed (a truncated download,
+    an undecodable image) scores as no distance rather than stopping
+    the run.
+    """
+    try:
+        return _score_vs_en(post, reference_path, is_video)
+    except (SigmatchError, RuntimeError):
+        log(f"score failed for post {post.get('id')}; treated as unmatched")
+        return None, None, False
+
+
+def _score_vs_en(post, reference_path, is_video):
     if is_video:
         if not post.get("videos"):
             ep = fetch_post_direct(post["account"], post["id"])
@@ -580,17 +660,28 @@ def score_vs_en(post, reference_path, is_video):
     return scores[bi]["distance"], bi, _is_gif(reference_path) or _is_gif(paths[bi])
 
 
-def match_counterpart(en_post, lang, pool_list, is_video, reference_path):
+def match_counterpart(
+    en_post, lang, pool_list, is_video, reference_path, series=None
+):
     """Apply the configured perceptual-hash rules to counterpart candidates.
 
     Simultaneity and score margins gate rescue matches. Returns the entry and
-    consumed post ID, if any.
+    consumed post ID, if any. CN candidates are first filtered by
+    their own series header, and are always scored on their images:
+    the Bilibili pool has no direct-post fetch to score video with.
     """
     cands = []
     for p in pool_list:
         if abs(p["timestamp_ms"] - en_post["timestamp_ms"]) > WINDOW_MS:
             continue
-        d, extra, is_gif = score_vs_en(p, reference_path, is_video)
+        if lang == "CN":
+            if series and cn_header_compatible(p, series) is False:
+                continue
+            if not p.get("images"):
+                continue
+        d, extra, is_gif = score_vs_en(
+            p, reference_path, is_video and lang != "CN"
+        )
         if d is not None:
             cands.append(
                 {
@@ -666,7 +757,11 @@ def match_counterpart(en_post, lang, pool_list, is_video, reference_path):
         chosen, conf, how = best["post"], "medium", "pool match"
     entry = {
         "post_id": chosen["id"],
-        "url": post_url(ACCOUNTS[lang], chosen["id"]),
+        "url": (
+            chosen["url"]
+            if lang == "CN"
+            else post_url(ACCOUNTS[lang], chosen["id"])
+        ),
         "date_utc": chosen["date_utc"],
         "timestamp_ms": chosen["timestamp_ms"],
         "text": chosen["text"],
@@ -745,15 +840,34 @@ def sibling_categories():
     return modes
 
 
-def build_file_text(is_video, retrieved_url, cats):
+def build_file_text(is_video, retrieved_url, cats, parent=None):
     lines = []
     if not is_video:
-        lines.append("{{Sticker}}")
+        if parent:
+            lines.append(f"{{{{Sticker|parent=File:{parent}}}}}")
+        else:
+            lines.append("{{Sticker}}")
         lines.append("")
     lines.append("== Summary ==")
     lines.append(f"Retrieved from {retrieved_url}")
     lines.extend(cats)
     return "\n".join(lines)
+
+
+def cn_file_text(is_video, retrieved_url, cats, en_file, cn_name):
+    """File text for a CN upload, in the CN backfill's form.
+
+    When the CN file's extension differs from its EN counterpart's,
+    the file is a re-encode of a different native format and carries
+    the parent form pointing at the EN file, as the backfill applied.
+    """
+    parent = None
+    if not is_video and en_file:
+        en_ext = en_file.rsplit(".", 1)[-1]
+        cn_ext = cn_name.rsplit(".", 1)[-1]
+        if cn_ext != en_ext:
+            parent = en_file
+    return build_file_text(is_video, retrieved_url, cats, parent=parent)
 
 
 # --------------------------------------------------------- row building
@@ -782,7 +896,12 @@ def build_odyssey_block(template, episode, title, desc, links, en_file):
     li = links_line_in(lines)
     out = ["|-", "|" + str(episode), "|" + title, "|"]
     out += desc.split("\n")
-    out.append("|" + "".join(f"[{links[l]} {l}]" for l in LANGS if l in links))
+    out.append(
+        "|"
+        + "".join(
+            f"[{links[l]} {l}]" for l in ("EN", "JP", "KR", "CN") if l in links
+        )
+    )
     out.append(f"|[[File:{en_file}|center|frameless|74x74px]]")
     assert li is not None
     return "\n".join(out)
@@ -801,7 +920,12 @@ def build_smp_block(template, title, desc, links, en_file, is_video):
         dl = desc.split("\n")
         out.append("|" + dl[0])
         out += dl[1:]
-    out.append("|" + " ".join(f"[{links[l]} {l}]" for l in LANGS if l in links))
+    out.append(
+        "|"
+        + " ".join(
+            f"[{links[l]} {l}]" for l in ("EN", "JP", "KR", "CN") if l in links
+        )
+    )
     suffix = "|gif" if is_video else ""
     out.append(f"|[[File:{en_file}|center|frameless|74x74px{suffix}]]")
     return "\n".join(out)
@@ -935,14 +1059,18 @@ def main():
     )
 
     pool = build_pool(search_store, odyssey_store, timelines)
-    pool_by_id = {lang: {p["id"]: p for p in pool[lang]} for lang in LANGS}
+    pool_by_id = {
+        lang: {p["id"]: p for p in pool[lang]}
+        for lang in POOL_LANGS
+        if lang in pool
+    }
     processed, en_records, frontiers, state, page_texts = build_index(pool)
     log(f"index: {len(processed)} processed post ids; " f"frontiers: {frontiers}")
 
     # ---- classify unprocessed posts -----------------------------------
-    classified = {lang: {} for lang in LANGS}  # id -> series label
-    for lang in LANGS:
-        for p in pool[lang]:
+    classified = {lang: {} for lang in POOL_LANGS}  # id -> series label
+    for lang in POOL_LANGS:
+        for p in pool.get(lang, []):
             if p["id"] not in processed:
                 c = classify_post(p, lang)
                 if c:
@@ -1041,9 +1169,14 @@ def main():
         else:
             reference_path = _img_path(en_post["images"][0])
         matched = {}
-        for lang in COUNTERPART_LANGS:
+        for lang in MATCH_LANGS:
             entry, used = match_counterpart(
-                en_post, lang, pool[lang], is_video, reference_path
+                en_post,
+                lang,
+                pool[lang],
+                is_video,
+                reference_path,
+                series=classified["EN"][en_post["id"]],
             )
             matched[lang] = entry
             if used:
@@ -1136,13 +1269,13 @@ def main():
                             "EN",
                         )
                     )
-        for lang in COUNTERPART_LANGS:
+        for lang in MATCH_LANGS:
             entry = matched[lang]
             if not entry.get("post_id"):
                 continue
             lp = pool_by_id[lang][entry["post_id"]]
             cats = swap_cats(base_cats, lang)
-            if is_video:
+            if is_video and entry.get("video_url"):
                 nm = (
                     f"{PREFIX[series]} {ftitle} {lang}." f"{ext_of(entry['video_url'])}"
                 )
@@ -1155,12 +1288,36 @@ def main():
                     )
                 )
                 continue
+            if is_video and lang == "CN" and lp.get("videos"):
+                # CN counterparts are scored on their images, but a
+                # video row's CN file is the post's own video
+                nm = (
+                    f"{PREFIX[series]} {ftitle} {lang}."
+                    f"{ext_of(lp['videos'][0])}"
+                )
+                uploads.append(
+                    (
+                        nm,
+                        lp["videos"][0],
+                        build_file_text(True, entry["url"], cats),
+                        lang,
+                    )
+                )
+                continue
+            if is_video:
+                # a counterpart with no video of its own cannot fill
+                # a video row; its match was scored on images only
+                continue
             nm = f"{PREFIX[series]} {ftitle} {lang}." f"{ext_of(entry['image_url'])}"
             uploads.append(
                 (
                     nm,
                     entry["image_url"],
-                    build_file_text(False, entry["url"], cats),
+                    (
+                        cn_file_text(False, entry["url"], cats, en_file, nm)
+                        if lang == "CN"
+                        else build_file_text(False, entry["url"], cats)
+                    ),
                     lang,
                 )
             )
@@ -1185,11 +1342,23 @@ def main():
                         f"{PREFIX[series]} {ftitle} {pos} {lang}."
                         f"{ext_of(limgs[pos - 1])}"
                     )
+                    en_extra = (
+                        f"{PREFIX[series]} {ftitle} {pos} EN."
+                        f"{ext_of(en_images[pos - 1])}"
+                    )
                     uploads.append(
                         (
                             nm,
                             limgs[pos - 1],
-                            build_file_text(False, entry["url"], cats),
+                            (
+                                cn_file_text(
+                                    False, entry["url"], cats, en_extra, nm
+                                )
+                                if lang == "CN"
+                                else build_file_text(
+                                    False, entry["url"], cats
+                                )
+                            ),
                             lang,
                         )
                     )
@@ -1240,7 +1409,7 @@ def main():
             continue
         # ---- row block ------------------------------------------------
         links = {"EN": rec["en_post"]["url"]}
-        for lang in COUNTERPART_LANGS:
+        for lang in MATCH_LANGS:
             if rec["matched"][lang].get("post_id"):
                 links[lang] = rec["matched"][lang]["url"]
         if rec["series"] == "Stella Odyssey":
@@ -1268,7 +1437,8 @@ def main():
             f'anchor ready: {rec["series"]} "{rec["title"]}" '
             f"(EN {rec['en_post']['id']}, "
             f"JP {rec['matched'].get('JP', {}).get('post_id')}, "
-            f"KR {rec['matched'].get('KR', {}).get('post_id')})"
+            f"KR {rec['matched'].get('KR', {}).get('post_id')}, "
+            f"CN {rec['matched'].get('CN', {}).get('post_id')})"
         )
     done_anchors = ready_anchors
 
@@ -1311,8 +1481,10 @@ def main():
                     "title": rec["title"],
                     "posts": {
                         "EN": rec["en_post"]["id"],
-                        "JP": rec["matched"]["JP"].get("post_id"),
-                        "KR": rec["matched"]["KR"].get("post_id"),
+                        **{
+                            lang: rec["matched"][lang].get("post_id")
+                            for lang in MATCH_LANGS
+                        },
                     },
                     "files": sorted(rec["uploads"]),
                     "page": rec["page"],
@@ -1326,8 +1498,11 @@ def main():
                 f"but the row was not added; left unprocessed",
             )
 
-    # ---- late counterparts: newly fetched JP/KR posts whose EN row
-    # already exists but lacks that language ---------------------------
+    # ---- late counterparts: newly fetched counterpart posts whose
+    # EN row already exists but lacks that language. CN posts are
+    # also attempted when they are not new: the CN pool predates the
+    # CN counterpart support, so its posts were never matched against
+    # the rows that already exist -----------------------------------
     smp_plan = load_json("smp_plan.json")
     target_of_row = {
         rc["row_id"]: rc["target"] for rc in smp_plan.get("renames_check", [])
@@ -1340,7 +1515,7 @@ def main():
         pass
     done_matched_ids = set()
     for rec in fully_done:
-        for lang in COUNTERPART_LANGS:
+        for lang in MATCH_LANGS:
             if rec["matched"][lang].get("post_id"):
                 done_matched_ids.add(rec["matched"][lang]["post_id"])
     late_done_ids = set()
@@ -1362,8 +1537,8 @@ def main():
         return en_path_cache[en_id]
 
     leftover_ids = []
-    for lang in COUNTERPART_LANGS:
-        for p in pool[lang]:
+    for lang in MATCH_LANGS:
+        for p in pool.get(lang, []):
             if (
                 p["id"] in processed
                 or p["id"] in done_matched_ids
@@ -1375,15 +1550,17 @@ def main():
         c = classified[lang].get(p["id"])
         if c == "STICKERS":
             continue
-        if p["id"] in new_ids:
+        if p["id"] in new_ids or lang == "CN":
             # late-counterpart attempt against processed EN rows
             best = None
             for en_id, rec in en_records.items():
                 if abs(rec["timestamp_ms"] - p["timestamp_ms"]) > WINDOW_MS:
                     continue
-                if c and c != "Nova (KR)" and rec["series"] != c:
+                if lang == "CN" and rec.get("links", {}).get("CN"):
                     continue
-                if c == "Nova (KR)" and rec["series"] not in (
+                if c and c not in ("Nova (KR)", "Nova (CN)") and rec["series"] != c:
+                    continue
+                if c in ("Nova (KR)", "Nova (CN)") and rec["series"] not in (
                     "Nova Manga",
                     "Nova Doodles",
                 ):
@@ -1391,15 +1568,22 @@ def main():
                 en_path = en_ref(en_id)
                 if en_path is None:
                     continue
-                d, extra, is_gif = score_vs_en(
-                    p, en_path, rec["is_video"]
-                )
+                if lang == "CN":
+                    if not p.get("images"):
+                        continue
+                    d, extra, is_gif = score_vs_en(p, en_path, False)
+                else:
+                    d, extra, is_gif = score_vs_en(
+                        p, en_path, rec["is_video"]
+                    )
                 if d is not None and (best is None or d < best[0]):
                     best = (d, en_id, extra, is_gif)
             if best and best[0] <= _score_thresholds(best[3])["medium"]:
                 d, en_id, extra, _ = best
                 rec = en_records[en_id]
-                target = target_of_row.get(rec["row_id"])
+                target = target_of_row.get(rec["row_id"]) or rec.get(
+                    "preview_file"
+                )
                 if not target:
                     exception(
                         "late_counterpart",
@@ -1408,10 +1592,23 @@ def main():
                         f"file name is unknown; not filed",
                     )
                     continue
-                name = target.replace(" EN.", f" {lang}.")
                 en_text = live_text("File:" + target) or ""
                 cats = swap_cats(cat_lines(en_text), lang)
-                ftext = build_file_text(rec["is_video"], p["url"], cats)
+                if lang == "CN" and not rec["is_video"]:
+                    # the CN file keeps its native extension, which
+                    # may differ from the EN file's
+                    cn_ext = p["images"][extra].split("?")[0].rsplit(".", 1)[-1]
+                    name = target.replace(" EN.", " CN.").rsplit(".", 1)[0]
+                    name = f"{name}.{cn_ext}"
+                    ftext = cn_file_text(False, p["url"], cats, target, name)
+                elif lang == "CN" and p.get("videos"):
+                    cn_ext = p["videos"][0].split("?")[0].rsplit(".", 1)[-1]
+                    name = target.replace(" EN.", " CN.").rsplit(".", 1)[0]
+                    name = f"{name}.{cn_ext}"
+                    ftext = build_file_text(True, p["url"], cats)
+                else:
+                    name = target.replace(" EN.", f" {lang}.")
+                    ftext = build_file_text(rec["is_video"], p["url"], cats)
                 upload = FileUploadItem(
                     file=name,
                     source_url=(
@@ -1479,7 +1676,7 @@ def main():
                     continue
         # leftover exception (once per post, past its series frontier)
         frontier = None
-        if c == "Nova (KR)":
+        if c in ("Nova (KR)", "Nova (CN)"):
             frontier = min(
                 frontiers.get("Nova Manga", 0), frontiers.get("Nova Doodles", 0)
             )
@@ -1550,7 +1747,7 @@ def main():
             new_processed.add(en_post["id"])
             links = {"EN": en_post["url"]}
             entries = {}
-            for lang in COUNTERPART_LANGS:
+            for lang in MATCH_LANGS:
                 e = rec["matched"][lang]
                 if e.get("post_id"):
                     new_processed.add(e["post_id"])
@@ -1566,6 +1763,7 @@ def main():
                         "en": en_e,
                         "jp": entries.get("jp"),
                         "kr": entries.get("kr"),
+                        "cn": entries.get("cn"),
                         "description_check": {
                             "body_match": True,
                             "body_text": rec["desc"],
@@ -1594,6 +1792,7 @@ def main():
                         "en": en_e,
                         "jp": entries.get("jp"),
                         "kr": entries.get("kr"),
+                        "cn": entries.get("cn"),
                         "description_check": "match",
                     }
                 )

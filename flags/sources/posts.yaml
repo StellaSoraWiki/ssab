@@ -91,15 +91,21 @@ language_categories:
   JP: Japanese images
   # Wiki category for Korean files.
   KR: Korean images
+  # Wiki category for Chinese files.
+  CN: Chinese images
 # Account languages to include in post polling.
 languages:
 - EN
 - JP
 - KR
-# Languages whose posts are matched against the English posts.
+# Languages whose posts are matched against the English posts. CN
+# posts come from the Bilibili pool instead of an account timeline;
+# the CN counterpart is active only while the Bilibili poll is
+# enabled.
 counterpart_languages:
 - JP
 - KR
+- CN
 # Stella Odyssey search terms by account language.
 odyssey_queries:
   # Search term for the English account.

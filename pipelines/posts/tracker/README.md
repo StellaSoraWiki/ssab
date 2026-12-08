@@ -41,6 +41,16 @@ series, time, and match-margin rules.
 The tracker uploads matched posts in their source format and adds them to
 the appropriate wiki pages. It reports unmatched posts for review.
 
+Chinese posts from the Bilibili pool are matched as a fourth
+counterpart language while the Bilibili poll is enabled. CN
+candidates are filtered by their own series header, scored on their
+images, and uploaded in their native format; when that format's
+extension differs from the EN file's, the CN file text uses the
+parent form, as the CN backfill did. Rows link all four languages,
+and a CN post that arrives (or was pooled) before its EN row exists
+is filled in later by the late-counterpart pass, which also covers
+rows added before CN counterpart support existed.
+
 Build the Go scorer and run the tracker from the repository root.
 
 ```sh
