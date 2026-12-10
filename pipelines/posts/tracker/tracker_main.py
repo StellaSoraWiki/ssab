@@ -506,6 +506,8 @@ def classify_post(p, lang):
             return "Trekker Tidbits"
         if "Misti's Investigation Journal" in head2:
             return "Misti's Investigation Journal"
+        if "Nova Expedition Files" in head2:
+            return "Nova Expedition Files"
         if "Client Observation Report" in first or "#ClientObservationReport" in t:
             return "Client Observation Report"
         if "Nova Manga" in first or first.strip() == "🌟Comic🌟":
@@ -519,6 +521,8 @@ def classify_post(p, lang):
             return "Stella Odyssey"
         if "ミスティの調査日記" in t:
             return "Misti's Investigation Journal"
+        if "ノヴァ探訪記" in t:
+            return "Nova Expedition Files"
         if re.search(r"スタンプ第\d+弾", t):
             return "STICKERS"
         if "4コマ漫画" in "\n".join(lines[:4]):
@@ -532,6 +536,8 @@ def classify_post(p, lang):
             return "Stella Odyssey"
         if "미스티의 취재 일기" in t or "미스티 취재 일기" in t:
             return "Misti's Investigation Journal"
+        if "노바 탐방기" in t:
+            return "Nova Expedition Files"
         if "[여행가 낙서장]" in first:
             return "Trekker Tidbits"
         if "관찰 보고서" in first:
@@ -572,6 +578,9 @@ def extract_title(series, text):
         return None, (m.group(1).strip() if m else None)
     if series == "Misti's Investigation Journal":
         m = re.search(r"Investigation Journal:\s*(.+?)\s*$", first)
+        return None, (m.group(1).strip() if m else None)
+    if series == "Nova Expedition Files":
+        m = re.search(r"Nova Expedition Files\s*\|\s*(.+?)\s*$", first)
         return None, (m.group(1).strip() if m else None)
     return None, None
 
@@ -837,6 +846,12 @@ def sibling_categories():
         modes[series] = list(counter.most_common(1)[0][0]) if counter else []
         log(f"sibling categories {series}: {modes[series]}")
     modes["Client Observation Report"] = []
+    # No sibling files exist yet to take a mode from; the series
+    # carries its own images category, like Misti's Investigation
+    # Journal
+    modes["Nova Expedition Files"] = [
+        "[[Category:Nova Expedition Files images]]"
+    ]
     return modes
 
 
@@ -887,6 +902,9 @@ def split_last_row(text):
 def links_line_in(block_lines):
     for i, ln in enumerate(block_lines):
         if "status/" in ln and ln.startswith("|"):
+            return i
+        if ln.strip() == "| TODO":
+            # A stub row's placeholder counts as its links line
             return i
     return None
 
@@ -1450,7 +1468,13 @@ def main():
             span = section_span(base, section)
             sub = base[span[0] : span[1]]
             head, last_block, tail = split_last_row(sub)
-            new_sub = head + last_block + "\n" + "\n".join(blocks) + "\n" + tail
+            if "TODO" in last_block:
+                # A stub row is filled in place, not appended to
+                new_sub = head + "\n".join(blocks) + "\n" + tail
+            else:
+                new_sub = (
+                    head + last_block + "\n" + "\n".join(blocks) + "\n" + tail
+                )
             new_text = base[: span[0]] + new_sub + base[span[1] :]
         else:
             head, last_block, tail = split_last_row(base)

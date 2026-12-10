@@ -6,7 +6,12 @@ from connectors.pacchi import ACCOUNTS
 from core.storage import load_json
 
 
-_SERIES_NAMES = ("Trekker Tidbits", "Nova Manga", "Nova Doodles")
+_SERIES_NAMES = (
+    "Trekker Tidbits",
+    "Nova Manga",
+    "Nova Doodles",
+    "Nova Expedition Files",
+)
 _CREDIT = re.compile(r"^(\*|作：|Artist info)")
 
 

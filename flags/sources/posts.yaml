@@ -65,6 +65,8 @@ filename_prefixes:
   Client Observation Report: Client Observation Report
   # Use this file name prefix for Misti's Investigation Journal.
   Misti's Investigation Journal: Misti Investigation Journal
+  # Use this file name prefix for Nova Expedition Files.
+  Nova Expedition Files: Nova Expedition Files
   # Use this file name prefix for Stella Odyssey.
   Stella Odyssey: Stella Odyssey
 # Wiki sections that contain each Social Media Posts series.
@@ -79,6 +81,8 @@ smp_sections:
   Client Observation Report: Client Observation Report
   # Look for Misti's Investigation Journal in this wiki section.
   Misti's Investigation Journal: Misti's Investigation Journal
+  # Look for Nova Expedition Files in this wiki section.
+  Nova Expedition Files: Nova Expedition Files
 # Wiki page titles for standalone series.
 series_pages:
   # Use this wiki page for Stella Odyssey.
@@ -120,6 +124,8 @@ section_series:
   Client Observation Report: Client Observation Report
   # Use this default series for the Misti's Investigation Journal section.
   Misti's Investigation Journal: Misti's Investigation Journal
+  # Use this default series for the Nova Expedition Files section.
+  Nova Expedition Files: Nova Expedition Files
   # Identify the series from the individual manga entry.
   Official Manga: null
 # Title of the Social Media Posts wiki page.
@@ -152,6 +158,8 @@ evidence_prefixes:
   - Misti's Investigation Journal
 - - Misti_Investigstion_Journal_
   - Misti's Investigation Journal
+- - Nova_Expedition_Files_
+  - Nova Expedition Files
 - - Trekker_Tidbits_
   - Trekker Tidbits
 - - Client_Observation_Report_
@@ -175,3 +183,4 @@ smp_series_order:
 - Nova Doodles
 - Client Observation Report
 - Misti's Investigation Journal
+- Nova Expedition Files
