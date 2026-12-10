@@ -318,11 +318,30 @@ class Publisher:
         """
         return [self._apply_one_page_edit(item) for item in items]
 
+    def _page_edit_summary(self, item):
+        """The item's binned summary text, or None when unavailable.
+
+        A binned summary with placeholders is a template: it renders
+        only from the item's summary args, so an unfilled template
+        stops the item like a missing summary does.
+        """
+        template = self._summaries.get(item.summary_key)
+        if template is None:
+            return None
+        if "{" not in template:
+            return template
+        try:
+            return template.format(**dict(item.summary_args))
+        except (KeyError, IndexError, ValueError):
+            return None
+
     def _apply_one_page_edit(self, item):
-        if item.summary_key not in self._summaries:
+        summary = self._page_edit_summary(item)
+        if summary is None:
             self._report(
                 "missing_summary",
-                f"{item.summary_key} missing; {item.tag} stopped",
+                f"{item.summary_key} missing or unfilled; "
+                f"{item.tag} stopped",
             )
             return False
         if self._dry_run:
@@ -339,7 +358,7 @@ class Publisher:
                 )
                 return False
             page.text = item.text
-            page.save(summary=self._summaries[item.summary_key])
+            page.save(summary=summary)
             self._say("DONE page edit " + item.tag)
             self._touched.append(item.title)
             return True

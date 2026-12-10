@@ -213,6 +213,31 @@ class PostsItemsTest(unittest.TestCase):
             ["title", "text", "base_text", "summary_key", "tag"],
         )
 
+    def test_page_edit_summary_args_round_trip(self):
+        item = PageEditItem(
+            title="Social Media Posts",
+            text="new text",
+            base_text="old text",
+            summary_key="page_add_post",
+            tag="add 1 row(s)",
+            summary_args=(("name", "X"), ("category", "Y")),
+        )
+        self.assertEqual(PageEditItem.from_dict(item.to_dict()), item)
+        self.assertEqual(
+            item.to_dict()["summary_args"], {"name": "X", "category": "Y"}
+        )
+        plain = PageEditItem.from_dict(
+            {
+                "title": "T",
+                "text": "new",
+                "base_text": "old",
+                "summary_key": "page_add_post",
+                "tag": "add 1 row(s)",
+            }
+        )
+        self.assertEqual(plain.summary_args, ())
+        self.assertNotIn("summary_args", plain.to_dict())
+
     def test_summary_keys_cover_both_upload_summaries(self):
         self.assertEqual(
             self.posts_plan().summary_keys(),

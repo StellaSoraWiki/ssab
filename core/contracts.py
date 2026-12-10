@@ -263,7 +263,9 @@ class PageEditItem:
 
     The edit applies only while the page still holds base_text, so
     a page changed since planning aborts instead of overwriting.
-    The tag names the edit in logs and reports.
+    The tag names the edit in logs and reports. Summary args fill
+    the placeholders of a templated binned summary, as name/value
+    pairs; a plain binned summary takes none.
     """
 
     title: str
@@ -271,6 +273,7 @@ class PageEditItem:
     base_text: str
     summary_key: str
     tag: str
+    summary_args: tuple = ()
 
     def __post_init__(self):
         _require_text("PageEditItem", "title", self.title)
@@ -280,15 +283,28 @@ class PageEditItem:
             raise ValueError("PageEditItem.base_text: must be a string")
         _require_text("PageEditItem", "summary_key", self.summary_key)
         _require_text("PageEditItem", "tag", self.tag)
+        for pair in self.summary_args:
+            if (
+                not isinstance(pair, tuple)
+                or len(pair) != 2
+                or not all(isinstance(part, str) and part for part in pair)
+            ):
+                raise ValueError(
+                    "PageEditItem.summary_args: must be pairs of "
+                    "non-empty strings"
+                )
 
     def to_dict(self):
-        return {
+        data = {
             "title": self.title,
             "text": self.text,
             "base_text": self.base_text,
             "summary_key": self.summary_key,
             "tag": self.tag,
         }
+        if self.summary_args:
+            data["summary_args"] = dict(self.summary_args)
+        return data
 
     @classmethod
     def from_dict(cls, data):
@@ -298,6 +314,9 @@ class PageEditItem:
             base_text=data["base_text"],
             summary_key=data["summary_key"],
             tag=data["tag"],
+            summary_args=tuple(
+                (data.get("summary_args") or {}).items()
+            ),
         )
 
 

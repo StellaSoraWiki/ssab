@@ -41,7 +41,10 @@ post_add_template_and_source: "Add [[Template:Sticker]], source"
 file_move_series: "Add series to file name"
 
 # Adding a new post's row to Social Media Posts or Stella Odyssey.
-page_add_post: "Add post"
+# A template: the publisher fills {name} with the post's title and
+# {category} with the row's Social Media Posts section (the series
+# name for Stella Odyssey) from the edit item's summary args.
+page_add_post: "Add {name} post to {category}"
 
 # Filling in missing language links on an existing post's row.
 page_add_links: "Add missing links"

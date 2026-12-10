@@ -533,8 +533,61 @@ class PostsPublisherTest(unittest.TestCase):
         self.assertEqual(results, [False])
         self.assertEqual(
             exceptions,
-            [("missing_summary", "page_add_links missing; add 1 row(s) stopped")],
+            [
+                (
+                    "missing_summary",
+                    "page_add_links missing or unfilled; "
+                    "add 1 row(s) stopped",
+                )
+            ],
         )
+
+    def test_page_edit_templated_summary_renders_from_args(self):
+        log, exceptions = [], []
+        summaries = dict(POSTS_SUMMARIES)
+        summaries["page_add_post"] = "Add {name} post to {category}"
+        publisher = self.make_publisher(
+            log,
+            exceptions,
+            summaries=summaries,
+            client=lambda: PostsFakeClient(
+                log, page_texts={"Social Media Posts": "old text"}
+            ),
+        )
+        item = edit_item(
+            summary_args=(
+                ("name", "Trekkers' House"),
+                ("category", "Nova Expedition Files"),
+            )
+        )
+        results = publisher.apply_page_edits([item])
+        self.assertEqual(results, [True])
+        self.assertEqual(
+            log,
+            [
+                (
+                    "save",
+                    "Social Media Posts",
+                    "new text",
+                    "Add Trekkers' House post to Nova Expedition Files",
+                )
+            ],
+        )
+        self.assertEqual(exceptions, [])
+
+    def test_page_edit_unfilled_template_stops(self):
+        log, exceptions = [], []
+        summaries = dict(POSTS_SUMMARIES)
+        summaries["page_add_post"] = "Add {name} post to {category}"
+        publisher = self.make_publisher(
+            log, exceptions, dry_run=True, summaries=summaries
+        )
+        results = publisher.apply_page_edits([edit_item()])
+        self.assertEqual(results, [False])
+        self.assertEqual(
+            [kind for kind, _ in exceptions], ["missing_summary"]
+        )
+        self.assertEqual(log, [])
 
     def test_page_edit_dry_run(self):
         log, exceptions = [], []

@@ -1155,7 +1155,6 @@ def main():
     consumed = set()  # JP/KR ids used by processed anchors
     anchor_matched_ids = set()  # JP/KR ids matched to ANY anchor tried
     done_anchors = []  # fully processed anchor records
-    page_blocks = {}  # (page, section) -> [block strings]
     templates = {}  # (page, section) -> template block
 
     def get_template(page, section):
@@ -1449,7 +1448,6 @@ def main():
                 rec["is_video"],
             )
         rec["block"] = block
-        page_blocks.setdefault((rec["page"], rec["section"]), []).append(block)
         ready_anchors.append(rec)
         log(
             f'anchor ready: {rec["series"]} "{rec["title"]}" '
@@ -1460,40 +1458,43 @@ def main():
         )
     done_anchors = ready_anchors
 
-    # ---- page row additions (one save per page/section) ----------------
+    # ---- page row additions (one save per post, so each save
+    # carries that post's own binned summary) -------------------------
     row_added = {}
-    for (page, section), blocks in page_blocks.items():
+    for rec in done_anchors:
+        page, section = rec["page"], rec["section"]
         base = page_texts[page]
+        block = rec["block"]
         if section:
             span = section_span(base, section)
             sub = base[span[0] : span[1]]
             head, last_block, tail = split_last_row(sub)
             if "TODO" in last_block:
                 # A stub row is filled in place, not appended to
-                new_sub = head + "\n".join(blocks) + "\n" + tail
+                new_sub = head + block + "\n" + tail
             else:
-                new_sub = (
-                    head + last_block + "\n" + "\n".join(blocks) + "\n" + tail
-                )
+                new_sub = head + last_block + "\n" + block + "\n" + tail
             new_text = base[: span[0]] + new_sub + base[span[1] :]
         else:
             head, last_block, tail = split_last_row(base)
-            new_text = head + last_block + "\n" + "\n".join(blocks) + "\n" + tail
+            new_text = head + last_block + "\n" + block + "\n" + tail
         edit = PageEditItem(
             title=page,
             text=new_text,
             base_text=base,
             summary_key="page_add_post",
-            tag=f"add {len(blocks)} row(s) to {page}/{section}",
+            summary_args=(
+                ("name", rec["title"]),
+                ("category", section or rec["series"]),
+            ),
+            tag=f"add 1 row(s) to {page}/{section}",
         )
         (ok,) = publisher.apply_page_edits(Plan(page_edits=[edit]).page_edits)
         if ok:
-            # rolling base: later sections of the same page splice
+            # rolling base: later edits to the same page splice
             # from the text this save produced
             page_texts[page] = new_text
-        for rec in done_anchors:
-            if rec["page"] == page and rec["section"] == section:
-                row_added[id(rec)] = ok
+        row_added[id(rec)] = ok
     fully_done = []
     for rec in done_anchors:
         if row_added.get(id(rec)):

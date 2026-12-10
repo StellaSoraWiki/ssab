@@ -15,7 +15,7 @@ SUMMARIES = {
     "post_upload": "Upload post",
     "post_add_template_and_source": "Add {{Sticker}} template, source",
     "file_move_series": "Add series to file name",
-    "page_add_post": "Add post",
+    "page_add_post": "Add {name} post to {category}",
     "page_add_links": "Add missing links",
 }
 LANGS = ("EN", "JP", "KR")
