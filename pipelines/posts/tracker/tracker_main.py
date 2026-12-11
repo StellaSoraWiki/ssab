@@ -42,6 +42,7 @@ from core.storage import (
 )
 from core.wiki import api_get, live_text, load_summaries
 from core.wiki import live_text as live_wikitext
+from pipelines.videos.main import run_pass as run_video_pass
 
 _COMMON = load_flags("core/common")
 _FLAGS = load_flags("sources/posts")
@@ -1860,6 +1861,15 @@ def main():
         save_tracker_checkpoint(
             checkpoint, state, {**tracker_run, "finished": REPORT["run"]["finished"]}
         )
+    # Video pass runs after the checkpoint so its anchors read the
+    # pools this run just saved; its state rides the run commit
+    if DRY:
+        log("videos: pass skipped on dry run")
+    else:
+        try:
+            run_video_pass(apply=True)
+        except Exception as exc:
+            exception("videos", f"video pass failed: {exc}")
     log(
         f"=== tracker run end: {len(REPORT['processed'])} posts "
         f"processed, {len(REPORT['late_counterparts'])} late "
