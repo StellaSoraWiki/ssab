@@ -100,3 +100,16 @@ banner_track_rechain: "Parallelize exclusive/rerun banner tracks"
 # Correcting a banner page's start or end dates and times in its
 # BannerData, Time, and Countdown calls.
 banner_correct_dates: "Fix banner dates"
+
+# The three below are for attaching official videos to pages.
+
+# Adding Trekker PV and Trekker's Call embeds to a Trekker
+# page's Videos section.
+video_attach_trekker: "Add Trekker videos"
+
+# Adding Runic Disc preview embeds to a disc page's Preview
+# section.
+video_attach_disc: "Add Runic Disc preview videos"
+
+# Adding event PV embeds to an event page's Videos section.
+video_attach_event: "Add event PV videos"
