@@ -171,7 +171,8 @@ def _guild_anchors(uploads, aliases):
     return anchors
 
 
-def build_plan(pages=None, kinds=None, now=None):
+def build_plan(pages=None, kinds=None, now=None,
+               report_unmatched=True):
     """Match anchors and render page edits; return (plan, filed)."""
     aliases = match.load_aliases()
     uploads = store.load_uploads()
@@ -190,6 +191,7 @@ def build_plan(pages=None, kinds=None, now=None):
         _cn_posts(),
         aliases,
         now or datetime.datetime.now(datetime.timezone.utc),
+        report_unmatched=report_unmatched,
     )
     filed = result["filed"]
     # Group filed kinds by page for one edit per page
@@ -246,9 +248,11 @@ def _print_diffs(plan):
         print(f"EXCEPTION {exception}")
 
 
-def stage_plan(pages=None, kinds=None, apply=False):
+def stage_plan(pages=None, kinds=None, apply=False,
+               report_unmatched=True):
     """Plan video edits, print diffs, and apply when asked."""
-    plan, filed = build_plan(pages=pages, kinds=kinds)
+    plan, filed = build_plan(pages=pages, kinds=kinds,
+                             report_unmatched=report_unmatched)
     save_json(store.PLAN_NAME, plan.to_dict())
     state = store.load_state()
     state["filed"] = filed
@@ -298,7 +302,8 @@ def main(argv=None):
     if args.stage == "poll":
         return stage_poll()
     if args.stage == "pilot":
-        return stage_plan(pages=_PILOT_PAGES, apply=args.apply)
+        return stage_plan(pages=_PILOT_PAGES, apply=args.apply,
+                          report_unmatched=False)
     kinds = {args.kind} if args.kind else None
     return stage_plan(kinds=kinds, apply=args.apply)
 

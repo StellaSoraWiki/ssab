@@ -105,7 +105,38 @@ def _cn_candidates(anchor, cn_posts):
     return found
 
 
-def match_anchors(anchors, uploads_by_lang, cn_posts, aliases, now):
+def _nearest(anchor, language, found):
+    """Keep only the candidates closest to the anchor date
+
+    Same-kind uploads recur weekly, so the 14-day window alone
+    catches neighbours. The closest upload wins when it is
+    strictly closest; ties stay ambiguous. JP disc flavours lump,
+    so candidates within two days of the closest all stay
+    """
+    anchor_date = _moment(anchor.get("date"))
+    if anchor_date is None or len(found) < 2:
+        return found
+    dated = []
+    for upload, name in found:
+        published = _moment(upload.get("published"))
+        if published is None:
+            return found
+        dated.append((abs(published - anchor_date), upload, name))
+    dated.sort(key=lambda item: item[0])
+    closest = dated[0][0]
+    lumped = language == "JP" and anchor["kind"] == "disc_preview"
+    if lumped:
+        keep = [item for item in dated
+                if item[0] <= closest + datetime.timedelta(days=2)]
+    elif dated[1][0] == closest:
+        keep = [item for item in dated if item[0] == closest]
+    else:
+        keep = dated[:1]
+    return [(upload, name) for _dist, upload, name in keep]
+
+
+def match_anchors(anchors, uploads_by_lang, cn_posts, aliases, now,
+                  report_unmatched=True):
     """File uploads against anchors and report exceptions
 
     Returns {"filed": {anchor_key: {language: [video_id]}},
@@ -134,6 +165,7 @@ def match_anchors(anchors, uploads_by_lang, cn_posts, aliases, now):
                 continue
             uploads = (uploads_by_lang or {}).get(language, ())
             found = _candidates(anchor, page, language, uploads, aliases)
+            found = _nearest(anchor, language, found)
             candidate_sets[(id(anchor), language)] = found
             for upload, _name in found:
                 claims.setdefault(upload["post_id"], set()).add(
@@ -183,7 +215,7 @@ def match_anchors(anchors, uploads_by_lang, cn_posts, aliases, now):
                 _missing(key, language, anchor_date, now, exceptions)
 
     unmatched = []
-    for language in LANGUAGES:
+    for language in LANGUAGES if report_unmatched else ():
         if language == "CN":
             continue
         for upload in (uploads_by_lang or {}).get(language, ()):

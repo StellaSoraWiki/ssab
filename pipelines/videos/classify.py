@@ -27,7 +27,8 @@ _DECORATION = " \t✧🌟📳💿⭐★・|｜"
 
 
 def _clean(name):
-    """Strip title decoration from an extracted name"""
+    """Strip title decoration and hashtag suffixes from a name"""
+    name = re.sub(r"(\s+#[^\s#]+)+\s*$", "", name)
     return name.strip(_DECORATION).strip()
 
 
