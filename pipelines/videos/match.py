@@ -22,6 +22,7 @@ WINDOW_DAYS = 14
 MISSING_AFTER_DAYS = 7
 
 _DEFAULT_ALIASES = Path(__file__).parent / "aliases.yaml"
+_DEFAULT_OVERRIDES = Path(__file__).parent / "overrides.yaml"
 
 
 def load_aliases(path=None):
@@ -29,6 +30,22 @@ def load_aliases(path=None):
     with Path(path or _DEFAULT_ALIASES).open(encoding="utf-8") as stream:
         data = yaml.safe_load(stream) or {}
     return {str(name): str(page) for name, page in data.items()}
+
+
+def load_overrides(path=None):
+    """Return operator-supplied IDs by anchor key and language"""
+    path = Path(path or _DEFAULT_OVERRIDES)
+    if not path.exists():
+        return {}
+    with path.open(encoding="utf-8") as stream:
+        data = yaml.safe_load(stream) or {}
+    return {
+        str(key): {
+            str(language): [str(video_id) for video_id in ids]
+            for language, ids in (languages or {}).items()
+        }
+        for key, languages in data.items()
+    }
 
 
 def _moment(value):
@@ -136,7 +153,7 @@ def _nearest(anchor, language, found):
 
 
 def match_anchors(anchors, uploads_by_lang, cn_posts, aliases, now,
-                  report_unmatched=True):
+                  report_unmatched=True, overrides=None):
     """File uploads against anchors and report exceptions
 
     Returns {"filed": {anchor_key: {language: [video_id]}},
@@ -214,6 +231,20 @@ def match_anchors(anchors, uploads_by_lang, cn_posts, aliases, now,
             else:
                 _missing(key, language, anchor_date, now, exceptions)
 
+    # Operator overrides file exactly as listed and silence the
+    # slot's missing or ambiguous exception
+    for key, languages in (overrides or {}).items():
+        if key not in filed:
+            continue
+        for language, ids in languages.items():
+            filed[key][language] = list(ids)
+            exceptions = [
+                item for item in exceptions
+                if not (
+                    item.startswith(f"{key}:")
+                    and f" {language} " in item
+                )
+            ]
     unmatched = []
     for language in LANGUAGES if report_unmatched else ():
         if language == "CN":

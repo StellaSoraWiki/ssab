@@ -192,6 +192,7 @@ def build_plan(pages=None, kinds=None, now=None,
         aliases,
         now or datetime.datetime.now(datetime.timezone.utc),
         report_unmatched=report_unmatched,
+        overrides=match.load_overrides(),
     )
     filed = result["filed"]
     # Group filed kinds by page for one edit per page
