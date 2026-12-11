@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Tests for the SMP hunt's registry-derived search map.
 
 The hunt pages Pacchi searches to exhaustion (a backfill), which

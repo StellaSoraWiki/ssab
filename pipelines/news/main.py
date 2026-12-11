@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Dump official news posts, extract banners, and update banner pages.
 
 Stages run in order: dump, extract, plan, apply, verify. The run

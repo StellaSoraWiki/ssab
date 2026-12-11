@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 # ssab container: Python (uv-managed) + Go (builds tools/sigmatch)
 FROM golang:1.23 AS gobuild
 WORKDIR /src/tools/sigmatch

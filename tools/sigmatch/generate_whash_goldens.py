@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Generate pinned wHash reference fixtures. Run with `uv run --group goldens`."""
 
 import hashlib

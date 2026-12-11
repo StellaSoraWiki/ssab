@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """SMP step 2b: page the three accounts' full timelines on pacchi.
 
 Trekker Tidbits and Client Observation Report have no OPML search feed,

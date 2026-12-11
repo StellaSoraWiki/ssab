@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Tests for banner page rendering and plan building."""
 
 import unittest

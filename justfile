@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 # Generic recipes for this repository. Source definitions follow
 # docs/source-registry.md; add new sources with the add-source recipe
 # instead of adding source-specific recipes.

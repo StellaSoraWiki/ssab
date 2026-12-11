@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """CN step 5 RESUME: finish the CN apply after the mid-run stop, under
 Format rules:
 

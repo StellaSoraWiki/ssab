@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Tests for matching classified uploads to video anchors"""
 
 import unittest

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Download and cache media and compute legacy image signatures."""
 
 import os

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Poll an official news site that exposes the shared JSON API.
 
 Every site serves the same endpoints under its own base URL: a type

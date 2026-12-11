@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Read and write local pipeline records and JSON artifacts."""
 
 from contextlib import closing, contextmanager

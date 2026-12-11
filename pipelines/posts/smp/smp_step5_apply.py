@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Apply the Social Media Posts plan to the wiki.
 
 Reads data/smp_plan.json and data/smp_match.json and applies, per series

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Step 3: apply plan.json through the core publisher.
 
 Order: category page creations, file moves (redirect left behind),

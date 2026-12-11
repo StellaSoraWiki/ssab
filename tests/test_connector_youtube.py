@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Contract tests for the youtube connector.
 
 The fixture feed is inline XML in the shape the channel RSS

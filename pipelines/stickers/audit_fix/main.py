@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Run the sticker audit and correction workflow: sweep, plan, and apply.
 
 Usage:

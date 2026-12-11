@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Tests for the source registry scaffolding tool.
 
 The generator runs against a temporary directory tree patched

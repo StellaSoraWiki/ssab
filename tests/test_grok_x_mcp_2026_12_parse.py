@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Tests for the grok-x-mcp-2026-12 format parser.
 
 Fixtures are blocks carved from one real dump; the golden test

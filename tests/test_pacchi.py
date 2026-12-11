@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Verify how Pacchi fetches handle browser challenges and rate limits."""
 
 import os

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Fetch and parse Pacchi search, timeline, and post pages."""
 
 import html as html_mod

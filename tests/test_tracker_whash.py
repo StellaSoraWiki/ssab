@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Tests for the tracker's wHash scoring paths."""
 
 import copy

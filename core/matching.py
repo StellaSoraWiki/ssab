@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Compare legacy image signatures."""
 
 from PIL import Image

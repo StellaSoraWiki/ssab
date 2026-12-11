@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Read existing banner pages and edit their BannerData links.
 
 The plan treats existing pages as read-only except for prev, next,

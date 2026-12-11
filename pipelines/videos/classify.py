@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Classify video anchors, channel uploads, and CN pool posts
 
 Anchors come from pooled EN timeline posts. Uploads come from the

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Step 2: hunt the Stella Odyssey posts on Pacchi.
 
 Pages the Pacchi search pages (HTML) to exhaustion for the three Odyssey

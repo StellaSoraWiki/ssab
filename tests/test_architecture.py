@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Import rules that keep the pipeline layers apart.
 
 Connectors talk to external services only: they never import the

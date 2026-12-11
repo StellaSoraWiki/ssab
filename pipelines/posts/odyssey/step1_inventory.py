@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Step 1: inventory the Stella Odyssey wiki page and its files.
 
 Fetches the current wikitext of "Stella Odyssey" via the API, parses the

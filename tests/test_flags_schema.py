@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Validate the shipped flags files against the flags schemas.
 
 Every flags file must match the key and type spec for its area in

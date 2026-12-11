@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Fetch upload records from a YouTube channel RSS feed.
 
 Each source names one channel by its channel ID in the account

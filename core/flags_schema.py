@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Key and type specifications for every flags area.
 
 The schemas are the single source of truth for which keys a flags

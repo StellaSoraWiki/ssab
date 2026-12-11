@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Verify operator settings and feature switches without network access."""
 
 import compileall

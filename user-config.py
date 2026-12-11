@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Configure Pywikibot with the operator's local settings."""
 
 import os

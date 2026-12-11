@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: CC0-1.0
+
 package main
 
 // Compare wHash acceptance with the recorded verdicts in ssab.db

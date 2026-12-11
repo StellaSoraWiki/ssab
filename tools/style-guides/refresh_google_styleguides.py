@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: CC0-1.0
+
 """Refresh pinned Google style-guide references and render offline skill copies."""
 
 import argparse

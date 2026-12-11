@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Build banner records from the dumped English posts.
 
 The English site is authoritative. Full announcements come from

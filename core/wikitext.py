@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Parse wikitext with mwparserfromhell.
 
 One home for the wikitext reads the pipelines need: template

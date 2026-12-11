@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Attach official videos to Trekker, disc, and event pages.
 
 Anchors come from pooled English posts; counterparts come from the

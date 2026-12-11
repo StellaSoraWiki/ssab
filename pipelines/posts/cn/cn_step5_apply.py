@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Apply the Chinese-language post plan to the wiki.
 
 The workflow verifies file identity against the signature store before

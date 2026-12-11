@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """SMP step 1: inventory the Social Media Posts wiki page and its files.
 
 Fetches the current wikitext of "Social Media Posts" via the API, splits

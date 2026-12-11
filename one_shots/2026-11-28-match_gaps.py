@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Source-hunt the Stella Sora sticker gaps by pixel-matching.
 
 Ground truth: the wiki's EN files for the four gap sets (Pack 0, Beatrixa,

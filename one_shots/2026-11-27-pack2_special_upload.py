@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Upload Pack 2 Special Edition JP + KR (32 files).
 
 Separate entry point, same rules as upload_main.py: every file is born

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Offline dry-run smoke test for the CN apply step.
 
 The apply step builds its plan from fixture chain files and runs

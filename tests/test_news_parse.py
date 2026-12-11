@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Tests for news post parsing and banner extraction."""
 
 import datetime

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Render filed videos into page wikitext.
 
 The input is a filed set: {kind: {language: [video_id, ...]}}.

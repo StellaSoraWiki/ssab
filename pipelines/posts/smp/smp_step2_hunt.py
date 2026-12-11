@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """SMP step 2: hunt the Social Media Posts series' posts on Pacchi.
 
 Pages the Pacchi search pages to exhaustion for the OPML feeds covering

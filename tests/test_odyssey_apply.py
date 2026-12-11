@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Offline dry-run smoke test for the Odyssey apply step.
 
 The apply step runs against fixture plan files and a fake live

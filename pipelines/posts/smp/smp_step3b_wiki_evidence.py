@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """SMP step 3b: extract JP/KR post evidence from pre-existing wiki files.
 
 Another uploader already added some JP/KR versions under underscore

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Scaffold and validate source registry definitions.
 
 The registry format is defined in docs/source-registry.md. This tool

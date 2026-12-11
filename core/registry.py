@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Load source registry definitions from the sources directory.
 
 The registry format is defined in docs/source-registry.md. Definitions

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Step 3: match each Stella Odyssey row to its EN/JP/KR posts.
 
 EN post per row: the table's link, cross-checked against the hunt by the

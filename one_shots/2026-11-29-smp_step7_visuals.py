@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Create visual summaries of Social Media Posts matches.
 
 Outputs (in the `visuals/` directory):

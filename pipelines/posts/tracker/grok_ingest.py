@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Ingest one fed Grok raw dump into the tracker timeline pools.
 
 A fed dump is a single text file in the grok-x-mcp-2026-12

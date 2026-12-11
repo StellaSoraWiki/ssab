@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """CN (Bilibili) match PREP for the Stella Sora post pipeline.
 
 READ-ONLY: no wiki writes of any kind. Matches every Social Media Posts

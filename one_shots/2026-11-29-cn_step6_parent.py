@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Add parent metadata to selected Chinese-language files.
 
 Each edit checks the current page text and skips pages that already match

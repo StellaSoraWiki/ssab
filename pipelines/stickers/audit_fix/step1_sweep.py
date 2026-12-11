@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Step 1: inventory every sticker file on the wiki.
 
 Sources:

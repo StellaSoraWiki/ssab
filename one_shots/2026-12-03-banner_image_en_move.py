@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: CC0-1.0
+
 """Move banner images to the name format that includes the language code.
 
 Banner pages set their image through {{BannerData}} with a name such as

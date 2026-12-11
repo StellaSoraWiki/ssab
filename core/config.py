@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Load repository settings and operator configuration."""
 
 import os

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Link banner records to their Japanese and Traditional Chinese posts.
 
 The English announcement is authoritative. Counterpart posts announce

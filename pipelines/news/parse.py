@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Extract banner announcements and maintenance windows from pipelines.posts.
 
 Recruitment posts announce each banner with an image, an intro line,

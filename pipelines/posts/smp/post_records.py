@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Read Social Media Posts records and extract post descriptions."""
 
 import re

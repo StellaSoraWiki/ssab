@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: CC0-1.0
+
 """Re-chain banner pages so prev and next stay within one track.
 
 Banner runs chain on four tracks: Trekker exclusive, Trekker rerun,

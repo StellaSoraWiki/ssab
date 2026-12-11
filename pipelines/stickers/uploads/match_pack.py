@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Match local pack files to the wiki's existing files for one language.
 
 Usage: match_pack.py <pack> <ground-truth-lang>

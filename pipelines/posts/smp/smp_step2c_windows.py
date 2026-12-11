@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """SMP step 2c: deepen historical post pools with windowed searches.
 
 To fill gaps left by timeline and unwindowed searches, use

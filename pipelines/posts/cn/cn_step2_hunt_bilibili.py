@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Fetch and store image posts from the Bilibili opus feed.
 
 The feed provides post text and a cover image. Detail requests provide the

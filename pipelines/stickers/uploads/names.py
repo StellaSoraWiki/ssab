@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Character name maps for the upload pipeline (JP/KR source name -> wiki name).
 
 Built from the wiki's own established names (the category roster) and the

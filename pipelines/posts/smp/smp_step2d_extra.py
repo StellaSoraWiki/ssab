@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """SMP step 2d: unwindowed add-on hunts for Client Observation Report.
 
 The windowed slices for the two-word terms returned nothing, so the

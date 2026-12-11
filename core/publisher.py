@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Apply a plan to the wiki.
 
 The publisher is the single wiki write path for the framework

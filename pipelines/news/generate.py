@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Render banner pages and build the wiki creation plan.
 
 Prev and next links follow segregated tracks. A series with three or

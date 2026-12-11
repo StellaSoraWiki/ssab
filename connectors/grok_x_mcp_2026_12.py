@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Fetch records from a grok-x-mcp-2026-12 source.
 
 The source is a file drop: raw output files in the format named

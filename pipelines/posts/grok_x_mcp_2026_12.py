@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Parse raw post blocks in the grok-x-mcp-2026-12 format.
 
 A block opens with a "Main Post:" line and carries one field per

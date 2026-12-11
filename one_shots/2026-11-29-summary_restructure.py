@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: CC0-1.0
+
 """Move every post file's "Retrieved from" line under a == Summary ==
 heading.
 

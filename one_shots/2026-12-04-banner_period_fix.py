@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: CC0-1.0
+
 """Correct the period values on four banner pages.
 
 Two pairs of banner pages carry period values that disagree with

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Tests for the Grok ingest driver.
 
 The driver runs against the archived raw dumps with the storage

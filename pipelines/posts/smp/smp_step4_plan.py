@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Build a dry-run plan for Social Media Posts.
 
 Naming and page-text rules follow the Stella Odyssey workflow:

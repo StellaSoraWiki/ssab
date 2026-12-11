@@ -11,6 +11,8 @@ Use the locally captured Microsoft Learn reference in `reference/pages/` for Mic
 
 The reference is generated from the official Learn TOC and each article's `?accept=text/markdown` response. Use the local files for normal work; don't fetch the guide again unless asked to refresh it. The files preserve Microsoft source wording and syntax, so treat them as reference excerpts rather than adopting their markup mechanics as project conventions.
 
+The captured reference pages are Microsoft's Microsoft Writing Style Guide, © Microsoft, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), sourced from <https://learn.microsoft.com/en-us/style-guide/>.
+
 Refresh online, retaining an input bundle for offline rebuilds and review. Use a new, empty archive directory for a fresh refresh; reuse the same archive only to resume an interrupted capture. Successful article responses are cached so a resumed run retries only missing pages:
 
 ```sh

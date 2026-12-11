@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Offline tests for the sticker upload pipeline.
 
 The module builds its plan from a fixture pack tree on disk and

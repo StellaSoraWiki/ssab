@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Drive the standard run for registry-defined sources.
 
 The runtime loads source definitions, instantiates the connector

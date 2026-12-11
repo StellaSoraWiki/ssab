@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Upload Tyrie KR (16 files) + Nazuna KR (13 files).
 
 Separate entry point, same rules as pack2_special_upload.py: every file is

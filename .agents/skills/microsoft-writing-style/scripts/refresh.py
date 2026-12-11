@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: CC0-1.0
+
 """Capture or build a deterministic Microsoft Learn style guide snapshot."""
 
 from __future__ import annotations

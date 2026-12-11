@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Build a dry-run plan for the Stella Odyssey workflow.
 
 The plan adds missing post links and prepares file names and page text. It

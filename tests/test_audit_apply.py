@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Offline tests for the sticker audit apply step.
 
 The step classifies a fixture plan against a fake live wiki and

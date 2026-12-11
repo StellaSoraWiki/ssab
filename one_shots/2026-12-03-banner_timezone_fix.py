@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: CC0-1.0
+
 """Rewrite bare BannerData dates as ISO-8601 timestamps with a timezone.
 
 Banner pages carry full timestamps in their {{Countdown}} call, but

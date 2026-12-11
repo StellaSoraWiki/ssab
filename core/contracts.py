@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Typed records for the pipeline layer boundaries.
 
 Connectors emit RawRecord values, parsers produce DomainRecord

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Tests for the tracker feeds as registry source definitions.
 
 The definitions in sources/posts.yaml are the live source of truth

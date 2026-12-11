@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: CC0-1.0
+
 """Re-upload banner covers that are lower resolution than the source.
 
 Every banner cover on the wiki should be the native image from the

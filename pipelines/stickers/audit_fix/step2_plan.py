@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Step 2: build the deterministic fix plan from inventory.json.
 
 Rules:

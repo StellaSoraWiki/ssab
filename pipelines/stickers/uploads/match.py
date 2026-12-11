@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Match the same sticker across EN/JP/KR by image content (average hash
 of the first frame) and build the upload plan for one pack.
 

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Contract tests for the grok_x_mcp_2026_12 connector.
 
 The fixture is a raw dump file in the format the connector reads;

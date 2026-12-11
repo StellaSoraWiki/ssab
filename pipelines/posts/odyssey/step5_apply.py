@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Apply the Stella Odyssey plan to the wiki.
 
 Reads the dry-run plan (data/odyssey_plan.json) and rows

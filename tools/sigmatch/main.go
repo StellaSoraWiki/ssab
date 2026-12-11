@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: CC0-1.0
+
 package main
 
 // sigmatch stores and compares wavelet hashes for images, animations, and

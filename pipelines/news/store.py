@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Store dumped news posts, extracted banners, and poll state.
 
 The tables live in the shared pipeline database next to the post pool

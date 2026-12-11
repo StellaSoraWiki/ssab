@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Persist video uploads and anchor state in the database records.
 
 Uploads are the raw channel records per language; state is the

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Verify the Social Media Posts page against its plan.
 
 Re-reads the live wiki and checks, per series:

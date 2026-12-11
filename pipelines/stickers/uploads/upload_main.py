@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Upload stickers using a pack manifest.
 
 Usage: python3 upload_main.py 17            # upload pack 17 (EN/JP/KR)

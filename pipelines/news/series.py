@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Plan banner series pages for the series named by banner pages.
 
 Every banner page names a series in its {{BannerData}} block, and

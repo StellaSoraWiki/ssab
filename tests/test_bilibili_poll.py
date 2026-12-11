@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Tests for the Bilibili connector's runtime poll interface."""
 
 import unittest

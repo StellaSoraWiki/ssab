@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC0-1.0
+
 """Language mappings for sticker pack 17."""
 
 PACK = "17"
