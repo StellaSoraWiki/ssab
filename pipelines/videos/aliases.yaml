@@ -1,0 +1,6 @@
+# Name mismatches between official video titles and wiki page
+# titles, mapping the announced name to the page title. Every entry
+# is operator-approved; add new mismatches here, never in code
+
+Welcome Home: Welcome Back
+"Sweetness Brewing, Rich as Wine": "A Riot of Blooms, A Scent of Sweetbrew"
