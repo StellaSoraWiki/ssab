@@ -27,6 +27,9 @@ _RECORDS = frozenset(
         "smp_wiki_evidence.json",
         "tracker_report.json",
         "tracker_state.json",
+        "video_plan.json",
+        "video_state.json",
+        "video_uploads.json",
         "wiki_extra_files.json",
     }
 )

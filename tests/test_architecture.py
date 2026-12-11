@@ -104,9 +104,38 @@ class NewsPipelineRulesTest(unittest.TestCase):
             )
 
 
+
+class VideosPipelineRulesTest(unittest.TestCase):
+    def test_videos_modules_import_no_connectors(self):
+        for path in _python_files(ROOT / "pipelines" / "videos"):
+            if path.name == "main.py":
+                continue
+            modules, _ = _imports(path)
+            for module in modules:
+                self.assertFalse(
+                    module == "connectors"
+                    or module.startswith("connectors."),
+                    f"{path}: videos module imports {module}",
+                )
+
+    def test_videos_modules_import_no_wiki_write_functions(self):
+        for path in _python_files(ROOT / "pipelines" / "videos"):
+            _, names = _imports(path)
+            self.assertEqual(
+                _write_function_imports(names),
+                set(),
+                f"{path}: videos module imports a wiki write function",
+            )
+
+
 class PublisherRulesTest(unittest.TestCase):
     def test_only_the_publisher_writes_through_core_wiki(self):
-        areas = [ROOT / "connectors", ROOT / "core", ROOT / "pipelines" / "news"]
+        areas = [
+            ROOT / "connectors",
+            ROOT / "core",
+            ROOT / "pipelines" / "news",
+            ROOT / "pipelines" / "videos",
+        ]
         allowed = {ROOT / "core" / "wiki.py", ROOT / "core" / "publisher.py"}
         for area in areas:
             for path in _python_files(area):
@@ -202,6 +231,7 @@ def _has_main_guard(path):
 ENTRY_POINTS = {
     "core/migrate_storage.py",
     "pipelines/news/main.py",
+    "pipelines/videos/main.py",
     "pipelines/posts/cn/cn_step2_hunt_bilibili.py",
     "pipelines/posts/cn/cn_step3_match_prep.py",
     "pipelines/posts/cn/cn_step5_apply.py",
