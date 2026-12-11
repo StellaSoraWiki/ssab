@@ -1,0 +1,25 @@
+sources:
+  youtube_en:
+    kind: youtube_rss
+    enabled: true
+    account: UCHz0Vg07OPVBLpv6sx2QVnQ
+    language: EN
+    poll_interval_seconds: 86400
+  youtube_jp:
+    kind: youtube_rss
+    enabled: true
+    account: UCB6Fa31Z6S5WKlHgj82avFQ
+    language: JP
+    poll_interval_seconds: 86400
+  youtube_kr:
+    kind: youtube_rss
+    enabled: true
+    account: UCiGaN1cLXHfwGk-MBniIwng
+    language: KR
+    poll_interval_seconds: 86400
+  youtube_cht:
+    kind: youtube_rss
+    enabled: true
+    account: UCKn_cy5QmV8XZxrhdERJmIg
+    language: CHT
+    poll_interval_seconds: 86400

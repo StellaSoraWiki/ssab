@@ -39,6 +39,7 @@ _KIND_REQUIRED = {
     "pacchi_timeline": ("account", "language", "endpoint"),
     "bilibili_feed": ("account", "language", "endpoint"),
     "grok-x-mcp-2026-12": ("account", "language"),
+    "youtube_rss": ("account", "language"),
 }
 
 
