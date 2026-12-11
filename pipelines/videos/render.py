@@ -182,6 +182,18 @@ def _append_section(text, heading, filed, kinds, under=None):
     return _splice(text, len(text), len(text), block)
 
 
+def _finish(original, rendered):
+    """Match the page's final-newline convention
+
+    The wiki strips a trailing newline on save, so rendering a
+    page that ends without one must not add one back, or every
+    re-render plans a phantom edit
+    """
+    if original and not original.endswith("\n"):
+        return rendered.rstrip("\n")
+    return rendered
+
+
 def render_trekker_page(text, filed):
     """Trekker page with PV, Call, and Guild Introduction filed.
 
@@ -196,12 +208,12 @@ def render_trekker_page(text, filed):
         text, "Videos", 3, "=== Videos ===", filed, TREKKER_KINDS
     )
     if done is not None:
-        return done
+        return _finish(text, done)
     if not render_section(filed, TREKKER_KINDS):
         return text
-    return _append_section(
+    return _finish(text, _append_section(
         text, "=== Videos ===", filed, TREKKER_KINDS, under="Gallery"
-    )
+    ))
 
 
 def render_disc_page(text, filed):
@@ -218,12 +230,12 @@ def render_disc_page(text, filed):
         text, "Preview", 2, "==Preview==", filed, kinds
     )
     if done is not None:
-        return done
+        return _finish(text, done)
     if not render_section(filed, kinds):
         return text
-    return _append_section(
+    return _finish(text, _append_section(
         text, "==Preview==", filed, kinds, under="Acquisition"
-    )
+    ))
 
 
 def render_event_page(text, filed):
@@ -240,7 +252,8 @@ def render_event_page(text, filed):
         text, "Videos", 3, "=== Videos ===", filed, kinds
     )
     if done is not None:
-        return done
+        return _finish(text, done)
     if not render_section(filed, kinds):
         return text
-    return _append_section(text, "=== Videos ===", filed, kinds)
+    return _finish(text, _append_section(
+        text, "=== Videos ===", filed, kinds))
