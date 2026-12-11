@@ -237,7 +237,8 @@ def match_anchors(anchors, uploads_by_lang, cn_posts, aliases, now,
         if key not in filed:
             continue
         for language, ids in languages.items():
-            filed[key][language] = list(ids)
+            if ids:
+                filed[key][language] = list(ids)
             exceptions = [
                 item for item in exceptions
                 if not (

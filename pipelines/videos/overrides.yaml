@@ -1,6 +1,9 @@
 # Operator-supplied video IDs for slots matching cannot resolve,
 # keyed by "<kind>:<page>" then language. An override files
 # exactly as listed and silences that slot's missing exception.
+# An empty list skips the slot entirely.
 trekker_call:Kaede:
   CN:
   - BV1WJ1QznE8T
+guild_intro:Kaede:
+  CN: []
