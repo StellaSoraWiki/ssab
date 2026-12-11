@@ -183,12 +183,44 @@ def _guild_anchors(uploads, aliases):
     return anchors
 
 
+def _synthesized_anchors(uploads, aliases, known):
+    """Anchors from classified EN uploads with no pooled anchor.
+
+    Launch-era announcements predate the pools; the EN channel
+    title carries the same kind, name, and date an anchor needs
+    """
+    anchors = []
+    seen = set(known)
+    for upload in uploads.get("EN", []):
+        classified = classify.classify_upload(
+            "EN", upload["title"], upload["form"])
+        if classified is None or classified[0] in (
+                "guild_intro", "out_of_scope"):
+            continue
+        kind, name = classified
+        key = (kind, aliases.get(name, name))
+        if key in seen:
+            continue
+        seen.add(key)
+        anchors.append({
+            "kind": kind,
+            "name": name,
+            "date": upload["published"],
+            "post_id": upload["post_id"],
+        })
+    return anchors
+
+
 def build_plan(pages=None, kinds=None, now=None,
                report_unmatched=True):
     """Match anchors and render page edits; return (plan, filed)."""
     aliases = match.load_aliases()
     uploads = store.load_uploads()
     anchors = _anchors() + _guild_anchors(uploads, aliases)
+    known = {
+        (a["kind"], aliases.get(a["name"], a["name"])) for a in anchors
+    }
+    anchors += _synthesized_anchors(uploads, aliases, known)
     if kinds:
         anchors = [a for a in anchors if a["kind"] in kinds]
     if pages:

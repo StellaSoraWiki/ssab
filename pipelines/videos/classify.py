@@ -15,7 +15,7 @@ _ANCHOR_PATTERNS = (
     ("trekker_pv", re.compile(
         r"Stella Sora Trekker PV\s*\|\s*([^:\n]+?)\s*(?::|$)")),
     ("trekker_call", re.compile(
-        r"Trekker['’]s Call\s*\|\s*(.+?)\s*$")),
+        r"Trekker['’]s Call\s*[|丨｜]\s*(.+?)\s*$")),
     ("disc_preview", re.compile(
         r"Stella Sora Runic Disc\s*[–—-]\s*[\"“](.+?)[\"”]\s*Preview")),
     ("event_pv", re.compile(
@@ -72,7 +72,7 @@ _UPLOAD_PATTERNS = {
         ("trekker_pv", re.compile(
             r"Stella Sora Trekker PV\s*\|\s*([^:\n]+?)\s*(?::|$)")),
         ("trekker_call", re.compile(
-            r"Trekker['’]s Call\s*\|\s*(.+?)\s*$")),
+            r"Trekker['’]s Call\s*[|丨｜]\s*(.+?)\s*$")),
         ("disc_preview", re.compile(
             r"Stella Sora Runic Disc\s*[–—-]\s*[\"“](.+?)[\"”]"
             r"\s*Preview")),
@@ -96,6 +96,9 @@ _UPLOAD_PATTERNS = {
         ("trekker_call", re.compile(
             r"声優発表\s*[|｜:：]\s*(.+?)\s*$")),
         ("trekker_call", re.compile(r"(.+?)\s*声優発表")),
+        # Newer Call form: 巡遊者紹介 | 『Name』
+        ("trekker_call", re.compile(
+            r"巡遊者紹介\s*[|｜]\s*[『「](.+?)[』」]")),
         ("guild_intro", re.compile(
             r"キャラクター紹介\s*[|｜]\s*(.+?)\s*$")),
         ("guild_intro", re.compile(

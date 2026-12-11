@@ -190,6 +190,32 @@ def match_anchors(anchors, uploads_by_lang, cn_posts, aliases, now,
                 claims.setdefault(upload["post_id"], set()).add(
                     (id(anchor), language))
 
+    # An upload claimed by several anchors files to the nearest
+    # one only; weekly neighbours must not contest each other
+    for post_id, claimants in claims.items():
+        if len(claimants) < 2:
+            continue
+        def _distance(claimant, post_id=post_id):
+            anchor = next(a for a in anchors if id(a) == claimant[0])
+            upload = next(
+                u for u, _n in candidate_sets[claimant]
+                if u["post_id"] == post_id)
+            anchor_date = _moment(anchor.get("date"))
+            published = _moment(upload.get("published"))
+            if anchor_date is None or published is None:
+                return datetime.timedelta.max
+            return abs(published - anchor_date)
+        winner = min(claimants, key=_distance)
+        for claimant in claimants:
+            if claimant != winner:
+                candidate_sets[claimant] = [
+                    item for item in candidate_sets[claimant]
+                    if item[0]["post_id"] != post_id
+                ]
+    claims = {}
+    for claimant, found in candidate_sets.items():
+        for upload, _name in found:
+            claims.setdefault(upload["post_id"], set()).add(claimant)
     considered = set()
     for anchor in anchors:
         page = pages[id(anchor)]
@@ -234,6 +260,10 @@ def match_anchors(anchors, uploads_by_lang, cn_posts, aliases, now,
                 exceptions.append(
                     f"{key}: {len(found)} {language} candidates "
                     f"({ids}), not filed")
+            elif anchor["kind"] == "guild_intro" and language == "KR":
+                # Most guilds never got a Korean short; the slot
+                # files only if one ever resolves
+                pass
             else:
                 _missing(key, language, anchor_date, now, exceptions)
 
