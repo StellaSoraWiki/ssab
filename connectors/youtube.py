@@ -87,7 +87,12 @@ def _feed_url(source):
 
 
 def _fetch_feed(source):
-    """Fetch the raw feed document for one source, with retries."""
+    """Fetch the raw feed document, retrying with exponential backoff.
+
+    The wait doubles from backoff_start_seconds up to
+    backoff_cap_seconds between attempts, so a transient failure
+    or rate limit is ridden out instead of failing the poll.
+    """
     url = _feed_url(source)
     headers = {"User-Agent": UA or "ssab/1.0"}
     error = None
@@ -101,7 +106,11 @@ def _fetch_feed(source):
         except requests.RequestException as exc:
             error = exc
             if attempt + 1 < _FLAGS["transport_attempts"]:
-                time.sleep(_FLAGS["spacing_seconds"])
+                wait = min(
+                    _FLAGS["backoff_cap_seconds"],
+                    _FLAGS["backoff_start_seconds"] * 2**attempt,
+                )
+                time.sleep(wait)
     raise RuntimeError(f"failed to fetch {url}: {error}")
 
 

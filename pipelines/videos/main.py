@@ -52,6 +52,7 @@ class _VideoSink:
     def __init__(self, uploads):
         self._uploads = uploads
         self._states = store.load_state().get("_poll", {})
+        self.overruns = []
 
     def known_ids(self, source):
         language = source.rsplit("_", 1)[-1].upper()
@@ -61,6 +62,8 @@ class _VideoSink:
         return self._states.get(source, {})
 
     def save_state(self, source, state):
+        if state.get("window_overrun") and source not in self.overruns:
+            self.overruns.append(source)
         self._states[source] = state
         saved = store.load_state()
         saved["_poll"] = self._states
@@ -80,8 +83,15 @@ class _VideoSink:
 def stage_poll():
     """Poll the channel RSS feeds into the upload store."""
     uploads = store.load_uploads()
-    runtime = Runtime(_ADAPTERS, _VideoSink(uploads))
-    return runtime.poll_area("videos")
+    sink = _VideoSink(uploads)
+    runtime = Runtime(_ADAPTERS, sink)
+    result = runtime.poll_area("videos")
+    for source in sink.overruns:
+        print(
+            f"EXCEPTION youtube_rss {source}: feed window overran, "
+            "uploads were skipped unseen"
+        )
+    return result or (1 if sink.overruns else 0)
 
 
 def stage_import_listings(directory):
@@ -282,8 +292,9 @@ def stage_plan(pages=None, kinds=None, apply=False,
 
 def run_pass(apply=True):
     """Tracker pass: poll RSS, then plan and apply current anchors."""
-    stage_poll()
-    return stage_plan(apply=apply)
+    poll_result = stage_poll()
+    plan_result = stage_plan(apply=apply)
+    return poll_result or plan_result
 
 
 def main(argv=None):

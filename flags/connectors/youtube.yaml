@@ -5,6 +5,10 @@ switches:
 # Seconds to wait between requests.
 spacing_seconds: 1.0
 # Maximum attempts for a request.
-transport_attempts: 3
+transport_attempts: 7
 # Maximum seconds to wait for a request.
 timeout_seconds: 60
+# First retry wait in seconds; each retry doubles it.
+backoff_start_seconds: 5
+# Longest retry wait in seconds.
+backoff_cap_seconds: 300

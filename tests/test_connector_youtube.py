@@ -135,6 +135,27 @@ class YoutubePollTest(unittest.TestCase):
         _, next_state = connector.poll("youtube_en", _SOURCE, state)
         self.assertTrue(next_state["window_overrun"])
 
+    def test_fetch_retries_with_exponential_backoff(self):
+        ok = mock.Mock(content=_FEED)
+        ok.raise_for_status.return_value = None
+        failures = [
+            requests.ConnectionError("down"),
+            requests.ConnectionError("down"),
+            ok,
+        ]
+        with mock.patch.object(
+            connector, "_fetch_feed", _REAL_FETCH
+        ), mock.patch.object(
+            connector.requests, "get", side_effect=failures
+        ), mock.patch.object(connector.time, "sleep") as sleep:
+            records, _ = connector.poll("youtube_en", _SOURCE, {})
+        self.assertEqual(len(records), 3)
+        start = connector._FLAGS["backoff_start_seconds"]
+        self.assertEqual(
+            [call.args[0] for call in sleep.call_args_list],
+            [start, start * 2],
+        )
+
     def test_poll_http_failure_raises(self):
         response = mock.Mock(status_code=404)
         response.raise_for_status.side_effect = (

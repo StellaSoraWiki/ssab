@@ -90,6 +90,14 @@ SCHEMAS = {
         "cn_header_lines": "int",
         "cn_header_series": ("map", "str"),
     },
+    "connectors/youtube": {
+        "switches": {"poll": "bool"},
+        "spacing_seconds": "number",
+        "transport_attempts": "int",
+        "timeout_seconds": "number",
+        "backoff_start_seconds": "number",
+        "backoff_cap_seconds": "number",
+    },
     "connectors/pacchi": {
         "poll_enabled": "bool",
         "pacchi_backoff_seconds": ("list", "number"),
