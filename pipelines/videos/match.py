@@ -203,6 +203,10 @@ def match_anchors(anchors, uploads_by_lang, cn_posts, aliases, now,
                     exceptions.append(
                         f"{key}: {len(bvs)} CN candidates "
                         f"({', '.join(bvs)}), not filed")
+                elif anchor["kind"] == "guild_intro":
+                    # No Chinese guild source is tracked; the slot
+                    # files only if a BV id ever resolves
+                    pass
                 else:
                     _missing(key, language, anchor_date, now, exceptions)
                 continue
