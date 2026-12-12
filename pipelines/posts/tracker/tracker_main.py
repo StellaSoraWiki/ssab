@@ -9,7 +9,9 @@ page row edits as plan items, and applies them through the
 publisher. Exceptions are recorded for review, and checkpoints
 make completed work safe to resume.
 
-Usage: python -m pipelines.posts.tracker.tracker_main [--dry-run]
+Usage: python -m pipelines.posts.tracker.tracker_main [--apply]
+
+Without --apply the run plans only and writes nothing to the wiki.
 """
 
 import os
@@ -23,6 +25,7 @@ from pipelines.posts.smp.post_records import post_body as smp_body
 from connectors import bilibili as bili
 from connectors import pacchi as pacchi_connector
 from core import registry, wikitext
+from core.cli import apply_parser, writes_enabled
 from core.config import ROOT, load_flags
 from core.contracts import FileUploadItem, PageEditItem, Plan
 from core.media import curl_cached, frame_path
@@ -57,7 +60,9 @@ _SIGMATCH_BINARY = os.getenv("SSAB_SIGMATCH_BINARY") or (
     ROOT / "tools" / "sigmatch" / "sigmatch"
 )
 
-DRY = "--dry-run" in sys.argv or not _SWITCHES["wiki_writes"]
+# Plan by default; main() clears this only for --apply with the
+# wiki_writes kill switch on
+DRY = True
 WORK = "."
 LOG_PATH = os.path.join(WORK, "tracker.log")
 WINDOW_MS = _MATCH["window_hours"] * 3600 * 1000
@@ -1047,7 +1052,12 @@ def en_entry_of(post, image_index=None):
     return e
 
 
-def main():
+def main(argv=None):
+    global DRY
+    args = apply_parser(
+        "Poll post sources and file posts on the wiki"
+    ).parse_args(argv)
+    DRY = not writes_enabled(args, _SWITCHES["wiki_writes"])
     if not _SWITCHES["tracker"]:
         return
     summaries = load_summaries()

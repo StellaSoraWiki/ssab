@@ -10,8 +10,10 @@ posts into the per-language timeline pools. Posts already in a
 pool are skipped, so a post collected earlier is never re-added.
 The command prints one JSON summary line and does no wiki work.
 
-Usage: python -m pipelines.posts.tracker.grok_ingest FILE
-[--dry-run]
+Usage: python -m pipelines.posts.tracker.grok_ingest FILE [--apply]
+
+Without --apply the ingest reports what would be inserted and
+writes nothing.
 """
 
 import argparse
@@ -232,13 +234,13 @@ def main(argv=None):
     )
     parser.add_argument("file", help="path to the fed raw dump file")
     parser.add_argument(
-        "--dry-run",
+        "--apply",
         action="store_true",
-        help="report what would be inserted without writing",
+        help="archive and insert the posts (default: report only)",
     )
     args = parser.parse_args(argv)
     try:
-        summary = ingest(args.file, dry_run=args.dry_run)
+        summary = ingest(args.file, dry_run=not args.apply)
     except (FileNotFoundError, RuntimeError) as error:
         print(json.dumps({"error": str(error)}))
         return 1

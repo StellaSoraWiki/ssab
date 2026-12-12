@@ -300,7 +300,7 @@ class MainWiringTest(unittest.TestCase):
             save_records=mock.Mock(),
             log=mock.Mock(),
         ):
-            self.assertEqual(tracker_main.main(), 0)
+            self.assertEqual(tracker_main.main([]), 0)
         self.assertEqual(publisher.upload_calls, [])
         self.assertEqual(publisher.edit_calls, [])
         self.assertEqual(tracker_main.REPORT["processed"], [])

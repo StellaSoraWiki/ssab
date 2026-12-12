@@ -2,8 +2,8 @@
 
 """Upload stickers using a pack manifest.
 
-Usage: python3 upload_main.py 17            # upload pack 17 (EN/JP/KR)
-       python3 upload_main.py 17 --dry-run  # print the plan only
+Usage: python3 upload_main.py 17          # print the pack 17 plan
+       python3 upload_main.py 17 --apply  # upload pack 17 (EN/JP/KR)
 
 Each file is uploaded born compliant: {{Sticker}} plus the Stickers,
 language, pack and character categories. The pack category page is
@@ -16,6 +16,7 @@ items. Source files upload in their native format, never converted.
 import glob, importlib, os, sys
 
 os.chdir(".")
+from core.cli import apply_parser, writes_enabled
 from pipelines.stickers.sticker_names import LANG
 from core.contracts import FileUploadItem, PageCreateItem
 from core.publisher import Publisher
@@ -101,11 +102,16 @@ def build_plan(data):
     return items
 
 
-def main():
+def main(argv=None):
     if not _FLAGS["switches"]["upload"]:
         return
-    pack = sys.argv[1]
-    dry = "--dry-run" in sys.argv or not load_flags("sources/posts")["switches"]["wiki_writes"]
+    parser = apply_parser("Upload a sticker pack")
+    parser.add_argument("pack", help="pack number, for example 17")
+    args = parser.parse_args(argv)
+    pack = args.pack
+    dry = not writes_enabled(
+        args, load_flags("sources/posts")["switches"]["wiki_writes"]
+    )
     data = importlib.import_module(f"pipelines.stickers.uploads.pack{pack}_data")
     items = build_plan(data)
     for it in items:

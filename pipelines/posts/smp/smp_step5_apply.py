@@ -21,13 +21,16 @@ writes go through the core publisher: this step classifies each item
 against the live wiki and hands the writes to the publisher as plan
 items.
 
-Usage: python3 smp_step5_apply.py [--dry-run] [--series NAME ...]
+Usage: python3 smp_step5_apply.py [--apply] [--series NAME ...]
+
+Without --apply the step plans only and writes nothing to the wiki.
 """
 
 import os, sys, time
 
 os.chdir(".")
 from core import wikitext
+from core.cli import apply_parser, writes_enabled
 from core.contracts import FileUploadItem, MoveItem, PageEditItem
 from core.media import curl_cached
 from core.publisher import Publisher
@@ -39,12 +42,11 @@ WORK = "."
 LOG_PATH = os.path.join(WORK, "smp-apply.log")
 
 _FLAGS = load_flags("sources/posts")
-DRY = "--dry-run" in sys.argv or not _FLAGS["switches"]["wiki_writes"]
+# Plan by default; main() clears this only for --apply with the
+# wiki_writes kill switch on
+DRY = True
 SERIES_ORDER = _FLAGS["smp_series_order"]
 ONLY = None
-if "--series" in sys.argv:
-    i = sys.argv.index("--series")
-    ONLY = sys.argv[i + 1 :]
 
 REQUIRED_KEYS = (
     "file_move_series",
@@ -141,7 +143,16 @@ def rebuild_block(block, links):
     return out + ([""] if trailing_blank else [])
 
 
-def main():
+def main(argv=None):
+    global DRY, ONLY
+    parser = apply_parser("Apply the Social Media Posts plan")
+    parser.add_argument(
+        "--series", nargs="+", metavar="NAME",
+        help="apply only these series",
+    )
+    args = parser.parse_args(argv)
+    DRY = not writes_enabled(args, _FLAGS["switches"]["wiki_writes"])
+    ONLY = args.series
     summaries = load_summaries()
     missing = [k for k in REQUIRED_KEYS if k not in summaries]
     if missing:

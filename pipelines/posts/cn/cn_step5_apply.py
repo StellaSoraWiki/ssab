@@ -8,11 +8,14 @@ work. Unexpected page states are reported and skipped. All wiki writes
 go through the core publisher: this step classifies each item against
 the live wiki and hands the writes to the publisher as plan items.
 
-Usage: python3 cn_step5_apply.py [--dry-run] [--verify-only]
+Usage: python3 cn_step5_apply.py [--apply] [--verify-only]
+
+Without --apply the step plans only and writes nothing to the wiki.
 """
 
 import json, os, re, subprocess, sys, time
 from core import wikitext
+from core.cli import apply_parser, writes_enabled
 from core.contracts import FileUploadItem, PageEditItem
 from core.http import bilibili_ua
 from core.publisher import Publisher
@@ -36,8 +39,10 @@ LOG_PATH = "cn-apply.log"
 PLAN_NAME = "cn_plan.json"
 STATE_NAME = "cn_apply_state.json"
 SIGMATCH = ROOT / "tools" / "sigmatch" / "sigmatch"
-DRY = "--dry-run" in sys.argv or not load_flags("sources/posts")["switches"]["wiki_writes"]
-VERIFY_ONLY = "--verify-only" in sys.argv
+# Plan by default; main() clears this only for --apply with the
+# wiki_writes kill switch on
+DRY = True
+VERIFY_ONLY = False
 REQUIRED_KEYS = ("post_upload", "page_add_links", "page_fix_link")
 EN_LANG_CAT = "[[Category:English images]]"
 CN_LANG_CAT = "[[Category:Chinese images]]"
@@ -693,7 +698,19 @@ def verify(plan, problem):
 # ---------------------------------------------------------------- main
 
 
-def main():
+def main(argv=None):
+    global DRY, VERIFY_ONLY
+    parser = apply_parser("Apply the Chinese-language post plan")
+    parser.add_argument(
+        "--verify-only",
+        action="store_true",
+        help="verify the live wiki state and write nothing",
+    )
+    args = parser.parse_args(argv)
+    DRY = not writes_enabled(
+        args, load_flags("sources/posts")["switches"]["wiki_writes"]
+    )
+    VERIFY_ONLY = args.verify_only
     summaries = load_summaries()
     missing = [k for k in REQUIRED_KEYS if k not in summaries]
     if missing:

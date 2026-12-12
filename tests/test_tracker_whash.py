@@ -121,7 +121,7 @@ class TrackerWhashTest(unittest.TestCase):
             save_records=mock.Mock(),
             log=mock.Mock(),
         ):
-            self.assertEqual(tracker_main.main(), 0)
+            self.assertEqual(tracker_main.main([]), 0)
             tracker_main._score_paths.assert_called_once_with("en.png", ["jp.png"])
         self.assertEqual(len(publisher.upload_calls), 1)
         (item,) = publisher.upload_calls[0]

@@ -13,6 +13,7 @@ the writes to the publisher as plan items; it never writes directly.
 import json, sys, os
 
 os.chdir(".")
+from core.cli import apply_parser, writes_enabled
 from core.config import ROOT
 from core.contracts import MoveItem, PageCreateItem, PageEditItem
 from core.publisher import Publisher
@@ -56,11 +57,14 @@ def page_exists(title):
     return "missing" not in r["query"]["pages"][0]
 
 
-def main():
+def main(argv=None):
     if not load_flags("sources/stickers")["switches"]["audit_apply"]:
         return
-    if "--dry-run" in sys.argv or not load_flags("sources/posts")["switches"]["wiki_writes"]:
-        print("step3: dry run, nothing applied")
+    args = apply_parser("Apply the sticker audit plan").parse_args(argv)
+    if not writes_enabled(
+        args, load_flags("sources/posts")["switches"]["wiki_writes"]
+    ):
+        print("step3: plan only, nothing applied (pass --apply to write)")
         return
     summaries = load_summaries()
     plan = json.load(open(f"{ROOT}/plan.json"))

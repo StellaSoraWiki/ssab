@@ -116,7 +116,7 @@ class SmpApplyDryRunTest(unittest.TestCase):
             ),
             mock.patch.object(apply, "log", lines.append),
         ):
-            code = apply.main()
+            code = apply.main([])
         self.assertEqual(code, 2)
         for expected in (
             "SKIP already-moved move Old A EN.png -> New A EN.png",

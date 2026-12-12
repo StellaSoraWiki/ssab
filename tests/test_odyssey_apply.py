@@ -133,7 +133,7 @@ class OdysseyApplyDryRunTest(unittest.TestCase):
             ),
             mock.patch.object(apply, "log", lines.append),
         ):
-            code = apply.main()
+            code = apply.main([])
         self.assertEqual(code, 2)  # episode 8 fails verification, as designed
         for expected in (
             "DRY already-moved move Old Ep17 EN.png -> Ep17 EN.png",
