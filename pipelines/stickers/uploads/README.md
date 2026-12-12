@@ -1,8 +1,38 @@
-# stickers/uploads — pack uploads
+# Sticker pack uploads
 
-Uploads new sticker packs. `upload_main` drives per-pack data modules
-(`pack12_data` … `pack17_data`, `names`, `sheets`); `match` / `match_pack`
-match sheet images to individual stickers (matching now normally goes
-through the Go engine in `tools/sigmatch/`).
+This workflow uploads a new sticker pack. Each file is uploaded
+in its native format with the `{{Sticker}}` template and its
+Stickers, language, pack, and character categories. The pack
+category page is created first if missing.
 
-Run: `uv run -m pipelines.stickers.uploads.upload_main`.
+## Run it
+
+Run from the repository root with the pack number:
+
+```sh
+uv run -m pipelines.stickers.uploads.upload_main 17
+uv run -m pipelines.stickers.uploads.upload_main 17 --apply
+```
+
+Without `--apply`, the command prints the plan and writes
+nothing to the wiki. Pass `--apply` to upload. The `wiki_writes`
+switch in `flags/sources/posts.yaml` overrides `--apply`.
+
+Source images come from `SSAB_STICKER_DIR` (default `./unpacked`)
+under `pack<N>/<lang>/`. A pack needs a data module in this
+directory (`pack<N>_data.py`) that lists its rows. The `match`,
+`match_pack`, and `sheets` helpers match sheet images to
+individual stickers. Matching normally goes through the Go
+engine in `tools/sigmatch/`.
+
+## Exceptions
+
+Files already on the wiki are skipped. A row whose source image
+cannot be found stops the run. Fix the pack data or the source
+tree. Never guess which image a row means.
+
+## Configuration
+
+*   Switches and category formats are in
+    `flags/sources/stickers.yaml`.
+*   Edit summaries come from `core/edit-summaries.yaml`.
