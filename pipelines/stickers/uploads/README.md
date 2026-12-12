@@ -1,14 +1,20 @@
 # Sticker pack uploads
 
-**Per pack. Plans by default. `--apply` writes.**
-
-Uploads a sticker pack in native format, with `{{Sticker}}`
-and its categories. Creates the pack category page if missing.
+Uploads one sticker pack in its native format, with
+`{{Sticker}}` and its categories. Creates the pack category
+page if it is missing.
 
 ## Run an upload
 
+See what uploading pack 17 would do:
+
 ```bash
 uv run -m pipelines.stickers.uploads.upload_main 17
+```
+
+Upload pack 17 to the wiki:
+
+```bash
 uv run -m pipelines.stickers.uploads.upload_main 17 --apply
 ```
 

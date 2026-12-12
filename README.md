@@ -5,8 +5,10 @@ MediaWiki wiki. It matches counterparts across languages and
 publishes through a bot account. Ambiguous items are reported
 for a human. Nothing is guessed.
 
-Commands plan by default. Nothing writes to the wiki until you
-pass `--apply` or run an explicit apply command.
+Nothing changes on the wiki until you add `--apply` to a
+command, or run a command that says it puts changes on the
+wiki. Leave `--apply` out to see what a command would change
+first.
 
 ## Set up ssab
 
@@ -25,28 +27,62 @@ Install:
 *   ffmpeg
 *   curl
 
-You don't need to know Python or Go. `uv` provisions Python.
+You don't need to know Python or Go. `uv` installs Python for
+you.
 
-1.  Clone the repository. Run all commands from its root.
+Run these in order. After setup, run every command from the
+repository root.
 
-    ```bash
-    git clone <repository-url> ssab
-    cd ssab
-    git lfs pull
-    just setup
-    cp .env.example .env
-    ```
+Download the repository:
 
-2.  Fill in `.env` for the commands you run. `.env.example` is
-    the full list.
-3.  Check the source definitions.
+```bash
+git clone <repository-url> ssab
+```
 
-    ```bash
-    just list-sources
-    just validate-sources
-    ```
+Go into the repository:
 
-`just --list` shows every task.
+```bash
+cd ssab
+```
+
+Download the large data files:
+
+```bash
+git lfs pull
+```
+
+Install ssab and build its tools:
+
+```bash
+just setup
+```
+
+Create your settings file:
+
+```bash
+cp .env.example .env
+```
+
+Fill in `.env` for the commands you run. `.env.example` is the
+full list.
+
+See what ssab is set up to fetch:
+
+```bash
+just list-sources
+```
+
+Check those settings for mistakes:
+
+```bash
+just validate-sources
+```
+
+See every available task:
+
+```bash
+just --list
+```
 
 ## Run workflows
 
@@ -56,34 +92,41 @@ Ingest a dump of data from Grok:
 uv run python -m pipelines.posts.tracker.grok_ingest FILE --apply
 ```
 
-File new posts and videos:
+This only saves the dump on this computer. It doesn't change
+the wiki.
+
+File new posts and videos on the wiki:
 
 ```bash
 uv run python -m pipelines.posts.tracker.tracker_main --apply
 ```
 
-File news and banners:
+Work out what news and banner pages to create:
 
 ```bash
 just run pipelines.news.main run
+```
+
+Put those news and banner pages on the wiki:
+
+```bash
 just run pipelines.news.main apply
 ```
 
-Audit and fix stickers:
+Fix sticker names, categories, and templates on the wiki:
 
 ```bash
 uv run python -m pipelines.stickers.audit_fix.main --apply
 ```
 
-Upload a sticker pack:
+Upload a sticker pack to the wiki:
 
 ```bash
 uv run python -m pipelines.stickers.uploads.upload_main PACK --apply
 ```
 
-Drop `--apply` to preview. Ingest writes only to local pools.
-The `wiki_writes` switch in `flags/sources/posts.yaml`
-overrides `--apply`.
+If `wiki_writes` in `flags/sources/posts.yaml` is off, nothing
+changes on the wiki, even with `--apply`.
 
 Each pipeline README covers its exceptions and configuration.
 Backfills and one-off scripts are maintenance tools. Read a
@@ -95,11 +138,12 @@ Edit data before code:
 
 *   **`.env`**. Secrets and endpoints. Secrets never go in
     YAML.
-*   **`sources/*.yaml`**. What gets polled. Toggle `enabled`.
+*   **`sources/*.yaml`**. What gets fetched. Turn each source
+    on or off with `enabled`.
 *   **`flags/`**. Switches, thresholds, series, categories.
     Every key is commented. Bad keys fail tests.
 *   **`core/edit-summaries.yaml`**. Every edit summary. The
-    publisher refuses summaries not in this file.
+    bot won't use a summary that isn't in this file.
 
 Name fixes go in data files next to their pipeline, not code.
 
@@ -113,28 +157,48 @@ These are reported and skipped, never guessed or overwritten:
 *   Missing counterparts
 *   Unexpected page states
 
-Fix the data that caused the exception and rerun. Plans,
-checkpoints, and reports live in `data/`. See
+Fix the data that caused the exception and run the command
+again. Working files and reports live in `data/`. See
 [data/README.md](data/README.md).
 
 ## Extend pipelines
 
-*   **New feed**. Add a `sources/*.yaml` entry.
-    `just add-source AREA KIND KEY` scaffolds it.
-*   **New platform**. Add a connector.
-    `just add-connector KIND` scaffolds it.
-*   **New workflow**. Add a pipeline that emits a plan. Only
-    the publisher writes to the wiki.
+Add a new feed by adding a `sources/*.yaml` entry. This
+creates the starting entry for you:
+
+```bash
+just add-source AREA KIND KEY
+```
+
+Add a new platform by adding a connector. This creates the
+starting files for you:
+
+```bash
+just add-connector KIND
+```
+
+For a new workflow, add a pipeline. It works out the changes
+first, and only the publisher puts them on the wiki.
 
 Details: [docs/adding-a-pipeline.md](docs/adding-a-pipeline.md).
 
 ## Contribute
 
-Check, then push LFS objects before commits:
+Run the checks:
 
 ```bash
 just check
+```
+
+Upload the large data files first:
+
+```bash
 git lfs push --all origin
+```
+
+Then upload your commits:
+
+```bash
 git push
 ```
 

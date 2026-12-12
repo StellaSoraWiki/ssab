@@ -1,31 +1,50 @@
 # Videos
 
-**Routine filing runs inside tracker runs. Standalone commands
-are for backfill.**
+New videos are filed as part of each tracker run. The
+commands below are for catching up on older videos.
 
-Attaches official videos to Trekker, Runic Disc, and event
-pages as YouTube and Bilibili embeds. Anchors come from pooled
-English posts.
+It adds official videos to Trekker, Runic Disc, and event
+pages as YouTube and Bilibili embeds. It starts from the
+English posts already collected.
 
 ## Run the videos pipeline
 
+Load saved channel listings from a directory:
+
 ```bash
 uv run python -m pipelines.videos.main import-listings DIR
+```
+
+Check the channels for new uploads:
+
+```bash
 uv run python -m pipelines.videos.main poll
+```
+
+Try it on a few pages first:
+
+```bash
 uv run python -m pipelines.videos.main pilot [--apply]
+```
+
+Catch up on older videos, optionally one kind at a time:
+
+```bash
 uv run python -m pipelines.videos.main backfill [--apply] [--kind KIND]
 ```
 
-No `--apply`, no wiki writes. Planning prints a diff per page.
+For the last two commands, leave out `--apply` to see the
+changes it would make, page by page, without touching the
+wiki. Add `--apply` to make the changes.
 
 ## Handle exceptions
 
-Missing languages late-fill, then become exceptions after the
-configured wait. Exceptions print as `EXCEPTION` lines. Fix
-name mismatches in `aliases.yaml` or `overrides.yaml`, not
-code.
+If a language is missing, it waits and tries again on later
+runs. After the configured wait, it reports the video as a
+problem on a line starting with `EXCEPTION`. Fix name
+mismatches in `aliases.yaml` or `overrides.yaml`, not in code.
 
 ## Configure the videos pipeline
 
-*   **`sources/videos.yaml`**. Channel sources.
+*   **`sources/videos.yaml`**. The channels to check.
 *   **`aliases.yaml`**, **`overrides.yaml`**. Name fixes.
