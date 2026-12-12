@@ -1,56 +1,61 @@
 # Add a source, connector, or pipeline
 
-Take the cheapest rung that fits.
+*   **New feed**. Add a source. Data only.
+*   **New platform**. Add a connector. One adapter module.
+*   **New workflow**. Add a pipeline. It emits a plan.
 
-## New source (data only)
+## Source
 
-```sh
+```bash
 just add-source AREA KIND KEY
 just validate-sources
 ```
 
-Sources live in `sources/<area>.yaml`: kind, `enabled`, and
-fields such as account, language, query, and poll interval.
-Endpoints use `${NAME}` environment references. Secrets stay in
-`.env`, never in YAML. See
-[source-registry.md](source-registry.md).
+*   **Location**. `sources/<area>.yaml`.
+*   **Fields**. Kind, `enabled`, account, language, query,
+    poll interval.
+*   **Endpoints**. `${NAME}` environment references.
+*   **Secrets**. `.env` only, never YAML.
+*   **Knobs**. `flags/`, mirroring the code tree. Comment
+    every key. Add a schema entry in `core/flags_schema.py`.
+    Bad keys fail tests.
 
-Knobs go in `flags/`, mirroring the code tree. Comment every
-key. Add a schema entry in `core/flags_schema.py`. Bad keys
-fail tests.
+See [source-registry.md](source-registry.md).
 
-## New connector (adapter)
+## Connector
 
-```sh
+```bash
 just add-connector KIND
 ```
 
-This scaffolds the connector, its contract test, and its flags
+Scaffolds the connector, its contract test, and its flags
 file. A connector polls one source and returns normalized
 records. It never touches the wiki or the database.
 
-## New pipeline (workflow)
+## Pipeline
 
-Copy the shape of `pipelines/news/` or `pipelines/videos/`:
+Copy the shape of `pipelines/news/` or `pipelines/videos/`.
 
-1.  Add `pipelines/<area>/` with a `main.py` composition root.
-2.  Emit a `Plan` (see `core/contracts.py`). Only the publisher
-    writes to the wiki.
+Build it:
+
+1.  Add `pipelines/<area>/` with a `main.py` entry point.
+2.  Emit a `Plan` (see `core/contracts.py`). Only the
+    publisher writes to the wiki.
 3.  Add edit summary keys to `core/edit-summaries.yaml`.
-    Reference summaries by key.
-4.  Plan by default. Use `core.cli.apply_parser`. Write only
-    with `--apply`. Respect the `wiki_writes` kill switch.
-5.  Report exceptions. Never guess. Put name fixes in data
+4.  Plan by default. Use `core.cli.apply_parser`.
+5.  Report exceptions. Never guess. Name fixes go in data
     files, not code.
-6.  Add flags and sources as needed, with schema entries.
-7.  Register the entry point in `tests/test_architecture.py`.
-8.  Write the README: what it files, how to run it, exceptions,
-    configuration.
-9.  Add offline tests. Run `just check`.
 
-## Core changes
+Register it:
 
-Rare. Storage, publisher, runtime, and contracts are the
-framework. The architecture tests enforce the layering:
+1.  Add flags and sources as needed, with schema entries.
+2.  Register the entry point in `tests/test_architecture.py`.
+3.  Write the README: what it files, how to run it,
+    exceptions, configuration.
+4.  Add offline tests. Run `just check`.
+
+## Core
+
+Rarely changed. The architecture tests enforce the layering:
 connectors import no wiki or pipeline code, core imports no
 pipelines, only the publisher writes.
