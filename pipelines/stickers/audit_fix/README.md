@@ -1,40 +1,36 @@
 # Check and fix sticker files
 
-Run the audit when sticker files on the wiki might have the
-wrong name, category, or template. The audit checks every
-sticker file and shows you what it would change. You review
-that list before anything changes.
+Regularly. Checks every sticker file: name,
+category, template. Nothing changes until step 2.
 
-A valid name looks like
-`Sticker <language> Pack <pack> <character> <number>` or
-`Sticker <language> Pack <pack> <number>`, where `<language>`
-is `EN`, `JP`, `KR`, or `CN`. If a non-English sticker has no
-English counterpart, the audit adds
-`{{Sticker|parent=File:<best other version>}}`, pointing
-readers to that version.
+## Audit, then apply
 
-## Check the stickers
-
-Step 1 of 2. See what the audit would change.
+Step 1 of 2. Preview the audit changes.
 
 ```bash
 uv run -m pipelines.stickers.audit_fix.main
 ```
 
-Read the list. If a rename or category looks wrong, don't go
-on to step 2 yet. Fix the file or the settings in
-`flags/sources/stickers.yaml` first, then run step 1 again.
+Stop. Read `plan.json` (repository root). Wrong
+rename or category? Fix the file or
+`flags/sources/stickers.yaml`; rerun step 1.
 
-Step 2 of 2. Make the changes on the wiki.
+Step 2 of 2. Apply the changes to the wiki.
 
 ```bash
 uv run -m pipelines.stickers.audit_fix.main --apply
 ```
 
-## If something needs your decision
+## Name and parent rules
 
-If the audit can't tell which character a sticker shows, it
-leaves the file alone and lists it in `plan.json` for you.
-Look at the sticker, work out which character it shows, and
-rename the file yourself. Running the audit again is safe:
-it skips the changes it has already made.
+*   Valid name. `Sticker <language> Pack <pack>
+    <character> <number>`; `<character>` optional.
+*   Language values. `EN`, `JP`, `KR`, or `CN`.
+*   No English counterpart. Audit adds
+    `{{Sticker|parent=File:<best other version>}}`.
+
+## Fix a sticker the audit cannot name
+
+*   Unknown character. Left alone, listed in
+    `plan.json`. Rename the file yourself.
+*   Safe to rerun. Completed changes skipped.

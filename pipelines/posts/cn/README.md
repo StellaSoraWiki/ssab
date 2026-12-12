@@ -1,48 +1,32 @@
 # Fill in older Chinese posts
 
-Use this backfill to fill in older Chinese Bilibili posts,
-or to repair Chinese posts that were filed incorrectly. ssab
-files each one as the counterpart of the same post in other
-languages. You don't need it for new posts: the
-[daily tracker](../tracker/README.md) files those for you.
+Backfill only. Files older or wrongly filed Chinese
+Bilibili posts as counterparts of posts in other
+languages.
 
-## Before you start
+New posts. Use the [daily tracker](../tracker/README.md).
 
-Read [the limits of fetching Chinese
-posts](../../../docs/BILIBILI_CN.md) first. Bilibili limits
-how fast you can fetch, and ssab respects those limits for
-you.
+*   Bilibili limits. Read [the limits of fetching
+    Chinese posts](../../../docs/BILIBILI_CN.md) first;
+    ssab respects them.
+*   `.env` required. Bilibili account and IDs, or
+    step 1 fetches nothing.
 
-Run every command from the repository root. First, make sure
-your `.env` file has your Bilibili account and IDs. Step 1
-can't fetch anything without those details.
+## Fetch and match the Chinese posts
 
-You'll run three steps in order. Step 1 gathers the posts,
-and step 2 matches them. Step 3 uploads files to the wiki.
-
-Don't worry about the numbers inside the module names. Step 1
-runs `cn_step2`, and step 3 runs `cn_step5`. The numbers are
-historical. Run the steps in the order shown here.
-
-## Fill in the older Chinese posts
-
-Step 1 of 3. Fetch the Chinese posts from Bilibili.
+Step 1 of 3. Fetch the posts from Bilibili.
 
 ```bash
 uv run -m pipelines.posts.cn.cn_step2_hunt_bilibili
 ```
 
-Step 2 of 3. Match each Chinese post with its counterparts
-in other languages.
+Step 2 of 3. Match counterparts across languages.
 
 ```bash
 uv run -m pipelines.posts.cn.cn_step3_match_prep
 ```
 
-ssab confirms each match by comparing the images, so two
-posts match only if they show the same image.
-
-Before you upload anything, check the matches.
+Matches are image-verified. Same image only.
 
 Check every match without uploading anything.
 
@@ -50,10 +34,11 @@ Check every match without uploading anything.
 uv run -m pipelines.posts.cn.cn_step5_apply --verify-only
 ```
 
-Read the results and the plan files in `data/`. Don't go on
-until you're happy with the matches. If a match looks wrong,
-fix the settings, then run step 2 again and repeat the check
-before step 3.
+Stop. Read the results and `data/cn_plan.json`.
+Wrong match? Fix the settings, rerun step 2, and repeat
+this check before step 3.
+
+## Upload the matched posts
 
 Step 3 of 3. Upload the matched Chinese posts to the wiki.
 
@@ -61,28 +46,16 @@ Step 3 of 3. Upload the matched Chinese posts to the wiki.
 uv run -m pipelines.posts.cn.cn_step5_apply --apply
 ```
 
-## If something goes wrong
+## Fix a skipped Chinese post
 
-ssab checks every match again before it uploads anything. If
-it finds a post it doesn't expect, it skips that post rather
-than overwrite your work, and records the problem in
-`cn-apply.log`.
+*   Unexpected post. Skipped, never overwritten;
+    recorded in `cn-apply.log`.
+*   Fix. Edit the wiki post or settings, then
+    repeat the check and step 3.
+*   Stopped early. Progress is saved. Rerunning a
+    step resumes where it left off.
 
-Open the log and find the skipped post. Fix that post on the
-wiki, or fix the settings that caused the problem. Then
-repeat the check and step 3.
+## Settings
 
-If a step stops early, you don't lose your place. ssab saves
-your progress as it goes, so rerunning the step picks up
-where you left off.
-
-## Settings you might change
-
-*   **`.env`**. Change this file when your Bilibili account
-    or IDs change.
-*   **`flags/connectors/bilibili.yaml`**. Edit it to change
-    how long ssab waits between requests to Bilibili.
-
-ssab stores posts and their matches in `data/ssab.db`, and
-saves each plan in `data/`. You shouldn't need to edit the
-database by hand.
+*   `.env`. Bilibili account and IDs.
+*   `flags/connectors/bilibili.yaml`. Wait between Bilibili requests.

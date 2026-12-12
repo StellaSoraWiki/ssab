@@ -1,50 +1,50 @@
 # Upload a sticker pack
 
-Follow this guide when a new sticker pack comes out. You'll
-upload every sticker in the pack in its original format, each
-with the `{{Sticker}}` template and its categories. If the
-pack's category page doesn't exist yet, ssab creates it.
+New pack only. Every sticker in original format,
+with `{{Sticker}}` and categories. Missing pack
+category page: created.
 
-## Before you start
+## Prerequisites
 
-You need two things ready:
+*   Pack images. `pack<pack>/<language>/` under
+    `SSAB_STICKER_DIR` (default `./unpacked`).
+*   Pack data. `pack<pack>_data.py` here.
 
-*   The pack images, under `pack<pack>/<language>/` in the
-    directory that `SSAB_STICKER_DIR` points to. If you
-    haven't set it, ssab looks in `./unpacked`.
-*   A `pack<pack>_data.py` file in this directory that
-    describes the pack.
+## Helpers
 
-Use the `match`, `match_pack`, and `sheets` helpers in this
-directory to match sheet images to individual stickers.
+*   `match`. Matches the same sticker across EN, JP,
+    and KR by image, and writes the upload plan.
+*   `match_pack`. Compares local and wiki files for
+    one language.
+*   `sheets`. Makes a labeled contact sheet per
+    language.
 
-Category names and formats come from
-`flags/sources/stickers.yaml`. You rarely need to change it.
+## Preview, then upload
 
-## Upload the pack
+Example `17`: replace with yours.
 
-These commands use pack 17 as an example. Replace `17` with
-your pack number.
-
-Step 1 of 2. See what uploading the pack would do.
+Step 1 of 2. Preview the upload.
 
 ```bash
 uv run -m pipelines.stickers.uploads.upload_main 17
 ```
 
-Check the list against the stickers in the pack. If a
-sticker is missing or has the wrong name, fix the images or
-the pack data file, then run step 1 again.
+Stop. Check the list against the pack. Missing or
+wrong name? Fix images or pack data; rerun step 1.
 
-Step 2 of 2. Upload the pack to the wiki.
+Step 2 of 2. Upload the pack.
 
 ```bash
 uv run -m pipelines.stickers.uploads.upload_main 17 --apply
 ```
 
-## If something goes wrong
+## Fix a failed upload
 
-ssab skips files that are already on the wiki, so running
-the upload again is safe. If a source image is missing, ssab
-stops and tells you which one. Add the image or fix the pack
-data file, then start again from step 1.
+*   Already uploaded. Skipped; rerunning is safe.
+*   Missing source image. Upload stops, names it.
+    Fix image or data; restart at step 1.
+
+## Settings
+
+*   `flags/sources/stickers.yaml`. Categories and
+    formats; rarely changed.

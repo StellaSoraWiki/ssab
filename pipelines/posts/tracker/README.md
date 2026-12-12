@@ -1,78 +1,66 @@
 # Daily tracker
 
-Run the tracker every day. It adds new official posts
-and videos to the wiki for you.
+Daily. New official posts and videos. Media
+uploaded; row per post.
 
-Here's what it does:
+Counterpart. Same post, another language; matched
+and filed together.
 
-*   Checks each source in `sources/posts.yaml` for new
-    posts.
-*   Stores those posts on this computer.
-*   Finds each post's counterpart in other languages.
-    A counterpart is the same post in another language.
-*   Uploads the images and videos and adds a row for
-    each post to the right wiki page.
+## Prerequisites
 
-While the Bilibili source is turned on, the tracker also
-matches Chinese posts as counterparts, but Bilibili
-covers only posts with images. If a counterpart shows up
-late, the tracker adds it on a later run, and it adds
-the videos after the posts. For details, see
-[the Bilibili source notes](../../../docs/BILIBILI_CN.md)
-and [videos on wiki pages](../../videos/README.md).
+Build the matcher first. Either:
 
-## Add today's posts and videos
+*   Run `just setup` once.
+*   Or set `SSAB_SIGMATCH_BINARY` to your build.
 
-This step is optional. If you have a Grok dump to add,
-start here, replacing `<file>` with its path.
+## Optional: ingest a Grok dump first
 
-Ingest a dump of data from Grok.
+Replace `<file>` with the dump path. Preview and
+apply below.
+
+Local only. Posts stored, exact copy in
+`data/grok_raw/`; wiki unchanged.
+
+Ingest the Grok dump.
 
 ```bash
 uv run python -m pipelines.posts.tracker.grok_ingest <file> --apply
 ```
 
-The tracker stores those posts on this computer and
-saves an exact copy of your file in `data/grok_raw/`.
-The wiki doesn't change yet.
+## Preview, then apply
 
-See what today's run would change on the wiki.
+Preview today's wiki changes.
 
 ```bash
 uv run python -m pipelines.posts.tracker.tracker_main
 ```
 
-The preview still updates the stored posts and the report
-on this computer, but the wiki doesn't change.
+Local only. Stored posts and report update; wiki
+unchanged.
 
-Add today's posts and videos to the wiki.
+Apply today's posts and videos.
 
 ```bash
 uv run python -m pipelines.posts.tracker.tracker_main --apply
 ```
 
-The tracker checks a source only while `poll_enabled` is
-turned on in its connector's settings. Turn a source off
-and the tracker skips it without complaining about the
-missing settings.
+## Notes
 
-## If something goes wrong
+*   Chinese counterparts. Bilibili source on and image
+    posts only. Read the [Bilibili
+    notes](../../../docs/BILIBILI_CN.md).
+*   Late counterpart. Added on a later run.
+*   Videos. Added after posts. Read [videos on wiki
+    pages](../../videos/README.md).
+*   No single counterpart. Reported in `data/ssab.db`
+    and never guessed.
 
-The tracker narrows the possible counterparts by language
-and time first, then compares their images with
-`sigmatch`. If it can't find exactly one counterpart for
-a post, it reports that post in `data/ssab.db` for you
-to sort out. It never guesses which counterpart is
-right.
+## Settings
 
-## Settings you might change
-
-*   **`sources/posts.yaml`**. Choose which sources the
-    tracker checks.
-*   **`flags/sources/posts.yaml`**. Choose which series
-    and languages to include, and turn parts of the run
-    on or off.
-*   **`flags/core/sigmatch.yaml`**. Set how close two
-    images must be to count as the same image. Build
-    the matcher with `just setup`, or point
-    `SSAB_SIGMATCH_BINARY` at your own build.
+*   `sources/posts.yaml`. Sources checked.
+*   `flags/sources/posts.yaml`. Series, languages, and
+    run switches.
+*   `flags/connectors/`. A source with `poll_enabled`
+    off is skipped silently.
+*   `flags/core/sigmatch.yaml`. How close images must be
+    to count as the same.
