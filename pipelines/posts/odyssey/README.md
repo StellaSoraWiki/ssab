@@ -1,53 +1,72 @@
-# Stella Odyssey backfill
+# Fill in older Stella Odyssey posts
 
-Use these steps to fill in older posts on the Stella Odyssey
-page, or to repair the page. New posts are filed by the
-[tracker](../tracker/README.md), not here.
+You'll use this backfill when you want to fill in older posts
+on the Stella Odyssey page, or repair rows that are wrong.
+You don't need it for new posts. The
+[daily tracker](../tracker/README.md) files those for you.
 
-Run the steps in order. Nothing changes on the wiki until the
-apply step at the end. The earlier steps only gather
-information and prepare a list of changes.
+## Before you start
 
-## Run the backfill
+Run every command from the repository root. You'll run five
+steps in order. Steps 1 to 4 only gather information and
+write a plan. Step 5 changes the wiki.
 
-List the posts that are already known:
+## Fill in the older posts
+
+Step 1 of 5. List the posts ssab already knows about.
 
 ```bash
 uv run -m pipelines.posts.odyssey.step1_inventory
 ```
 
-Search for posts that are still missing:
+Step 2 of 5. Search for posts that are still missing.
 
 ```bash
 uv run -m pipelines.posts.odyssey.step2_hunt
 ```
 
-Match posts in different languages to each other:
+Step 3 of 5. Match each post with its counterparts in the
+other languages.
 
 ```bash
 uv run -m pipelines.posts.odyssey.step3_match
 ```
 
-Prepare the list of changes to make:
+Step 4 of 5. Write the plan: the list of changes ssab wants
+to make.
 
 ```bash
 uv run -m pipelines.posts.odyssey.step4_plan
 ```
 
-Make the changes on the wiki:
+Now read the plan in `data/odyssey_plan.json`. Don't go on
+until you're happy with every change in the plan. If a change
+looks wrong, fix the settings or the stored posts, then run
+step 4 again.
+
+Step 5 of 5. Apply the plan to the wiki.
 
 ```bash
 uv run -m pipelines.posts.odyssey.step5_apply --apply
 ```
 
-## Handle exceptions
+## If something goes wrong
 
-If part of the page is already correct, it is left alone. If
-something is not as expected, it is skipped and recorded in
-`pilot-apply.log` instead of being overwritten.
+ssab leaves rows that are already correct alone. When ssab
+finds a row it doesn't expect, ssab skips that row instead of
+overwriting your work, and records the problem in
+`pilot-apply.log`. (The log's name is historical. You're in
+the right place.)
 
-## Configure the backfill
+Open `pilot-apply.log` and find the row ssab skipped. Fix
+the row on the wiki, or fix the settings that led ssab
+astray. Then run steps 4 and 5 again.
 
-*   **`flags/sources/posts.yaml`**. Series and switches.
-*   **`data/ssab.db`**. Stored posts and matches. The list of
-    changes is saved in `data/odyssey_plan.json`.
+## Settings you might change
+
+*   **`flags/sources/posts.yaml`**. Change this file when you
+    change the categories for Stella Odyssey images, or how
+    strictly ssab matches posts across languages.
+
+ssab stores the posts and matches in `data/ssab.db`. You
+shouldn't need to edit the database by hand.

@@ -1,58 +1,79 @@
 # Daily tracker
 
-This is the regular daily run. Leave out `--apply` and it
-only shows what it would do. Add `--apply` and it makes the
-changes on the wiki.
+You'll run the tracker every day. The tracker adds new
+official posts and videos to the wiki for you.
 
-It files new official posts and videos. It checks the sources
-in `sources/posts.yaml`, collects the posts, finds the same
-post in other languages, works out which files to upload and
-which rows to add, and publishes them.
+Here's what the tracker does for you:
 
-Chinese posts are matched too, while the Bilibili check is
-turned on. If another language arrives late, it is filled in
-on a later run. Bilibili only covers posts with images. See
-`docs/BILIBILI_CN.md`. Videos are filed after the posts. See
-[videos](../../videos/README.md).
+*   Checks each source in `sources/posts.yaml` for new
+    posts.
+*   Stores the posts on this computer.
+*   Finds the counterpart of each post in other
+    languages. A counterpart is the same post published
+    in another language.
+*   Uploads the images and videos, and adds a row for
+    each post to the right wiki page.
 
-## Run the tracker
+While the Bilibili source is turned on, the tracker also
+matches Chinese posts as counterparts. Bilibili covers
+only posts with images. If a counterpart shows up late,
+the tracker adds it on a later run. After the tracker
+adds the posts, it adds the videos too. For details, see
+[the Bilibili source notes](../../../docs/BILIBILI_CN.md)
+and [videos on wiki pages](../../videos/README.md).
 
-Ingest a dump of data from Grok:
+## Add today's posts and videos
+
+If you have a Grok dump to add, start here. This step is
+optional. Replace `<file>` with the path to your dump.
+
+Ingest a dump of data from Grok.
 
 ```bash
-uv run python -m pipelines.posts.tracker.grok_ingest FILE --apply
+uv run python -m pipelines.posts.tracker.grok_ingest <file> --apply
 ```
 
-This only adds the posts to the local collection. It saves
-the file exactly as received in `data/grok_raw/` and changes
-nothing on the wiki.
+The tracker stores those posts on this computer and saves
+your file exactly as you gave it, in `data/grok_raw/`.
+Your wiki doesn't change yet.
 
-File new posts and videos:
+See what today's run would change on the wiki.
+
+```bash
+uv run python -m pipelines.posts.tracker.tracker_main
+```
+
+Even this preview can update the stored posts and the
+report on this computer. Your wiki doesn't change.
+
+Add today's posts and videos to the wiki.
 
 ```bash
 uv run python -m pipelines.posts.tracker.tracker_main --apply
 ```
 
-Leave out `--apply` to see what it would do first. Even then
-it may update the local collection and its report.
+The tracker checks a source only while `poll_enabled` is
+turned on in that connector's settings. If you've turned
+a source off, the tracker skips it, and you won't get an
+error about its missing settings.
 
-Each source is only checked while `poll_enabled` is turned on
-in its connector flags. A source that is turned off is
-skipped, and missing settings for it are not an error.
+## If something goes wrong
 
-## Handle exceptions
+The tracker compares possible counterparts by language
+and time first, then compares their images with
+`sigmatch`. If a post has no counterpart, or more than
+one possible counterpart, you'll find the post reported
+in `data/ssab.db` so you can sort it out. The tracker
+never guesses which post matches.
 
-Possible matches are narrowed down by language and time, then
-compared by image with `sigmatch`. Posts with no match, or
-more than one possible match, are reported in `data/ssab.db`
-for a person to sort out. They are never guessed.
+## Settings you might change
 
-## Configure the tracker
-
-*   **`sources/posts.yaml`**. The sources to check.
-    `just list-sources` lists them.
-*   **`flags/sources/posts.yaml`**. Series, languages, and
-    switches.
-*   **`flags/core/sigmatch.yaml`**. How close images must be
-    to count as the same. Build the matcher with
-    `just setup`, or set `SSAB_SIGMATCH_BINARY`.
+*   **`sources/posts.yaml`**. Choose which sources the
+    tracker checks.
+*   **`flags/sources/posts.yaml`**. Choose the series
+    and languages the tracker adds, and turn parts of
+    the run on or off.
+*   **`flags/core/sigmatch.yaml`**. Set how close two
+    images must be to count as the same image. Build
+    the matcher with `just setup`, or point
+    `SSAB_SIGMATCH_BINARY` at your own build.
