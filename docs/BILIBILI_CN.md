@@ -1,6 +1,6 @@
 # The Bilibili Chinese-language source
 
-This is internal reference for developers maintaining the
+This page is an internal reference for developers who maintain the
 Chinese-language post workflow. It explains how ssab reads
 Bilibili, what it stores, and where the limits are. If you
 only want to run the fetch, skip to
@@ -14,37 +14,38 @@ browser-style user agent, the source account's page as the
 referer, and `zh-CN` as the accepted language.
 
 ssab reads the feed page by page, following the offset each
-page returns, until Bilibili says no items remain. The feed
-gives each post's text and a cover image, but no publication
-time. The detail page gives the time and the complete image
-list. Image posts sometimes have no text on their detail
-page, so ssab keeps the feed's text. Chinese text is stored
-exactly as Bilibili returns it.
+page returns, until there are no items left. The feed gives
+each post's text and a cover image, but no publication time.
+The detail page gives the time and the complete image list.
+When a detail page has no text, ssab keeps the text from
+the feed. Chinese text is stored exactly as Bilibili
+returns it.
 
 ## What ssab stores for each post
 
-*   **`account`**. The source account name from the source
-    definition.
-*   **`id`**. The feed's post ID, stored as text.
-*   **`timestamp_ms`**. The publication time from the detail
-    page, in milliseconds since the Unix epoch.
-*   **`date_utc`**. The same time in UTC, in ISO 8601
+*   **`account`** holds the source account name from the
+    source definition.
+*   **`id`** holds the feed's post ID, stored as text.
+*   **`timestamp_ms`** holds the publication time from the
+    detail page, in milliseconds since the Unix epoch.
+*   **`date_utc`** holds the same time in UTC, in ISO 8601
     format.
-*   **`text`**. The feed's text, unchanged.
-*   **`images`**. The detail page's images, in order. If the
-    detail page has none, ssab uses the feed's cover image.
-*   **`videos`**. Always an empty list. This source covers
-    image posts only.
-*   **`url`**. The post's Bilibili address.
+*   **`text`** holds the feed's text, unchanged.
+*   **`images`** holds the detail page's images, in order.
+    If the detail page has none, ssab uses the cover image
+    from the feed.
+*   **`videos`** is always an empty list, because this
+    source covers image posts only.
+*   **`url`** holds the post's Bilibili address.
 
 If a detail request still fails after retries, or returns no
 publication time, ssab skips that post for this run and
-reports it as a problem. It never invents a time.
+reports it as a problem. ssab never invents one.
 
-Posts go into the shared post collection in `data/ssab.db`,
-in the same record format as every other source, along with
-the feed position and backfill progress. The older JSON file
-names that still appear in the data are listed in
+ssab stores the posts in `data/ssab.db`, in the same record
+format as every other source, together with the feed
+position and backfill progress. You'll find the older JSON
+file names that still appear in the data in
 [what's in the data directory](../data/README.md).
 
 ## Fetch Chinese posts
@@ -70,7 +71,7 @@ limit.
 
 ## What this source doesn't do
 
-It covers image posts only. It doesn't fetch video posts,
-and it never edits wiki pages. Matching Chinese posts to
-their counterparts in other languages, and filing them, is
-the post pipeline's job.
+This source covers image posts only. It doesn't fetch
+video posts or edit wiki pages. The post pipeline matches
+Chinese posts to their counterparts in other languages and
+files them.
