@@ -6,7 +6,7 @@ switches:
   search: true
   # Fetch recent posts from account timelines.
   timeline: true
-  # Allow post pipelines to update the wiki.
+  # Allow pipelines to update the wiki.
   wiki_writes: true
 # Maximum pages to fetch per incremental search.
 search_pages: 20

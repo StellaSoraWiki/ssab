@@ -171,12 +171,16 @@ class ConfigTest(unittest.TestCase):
 import sys
 from unittest.mock import patch
 
+from pipelines.news import main as news
 from pipelines.posts.cn import cn_step5_apply as cn
 from pipelines.posts.odyssey import step5_apply as odyssey
 from pipelines.stickers.audit_fix import step3_apply as audit
 from pipelines.stickers.uploads import upload_main as upload
 
 assert cn.DRY and odyssey.DRY
+with patch.object(news, 'Publisher') as publisher:
+    assert news.stage_apply() == 0
+    publisher.assert_not_called()
 with patch.object(audit, 'Publisher') as publisher:
     audit.main()
     publisher.assert_not_called()

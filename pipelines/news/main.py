@@ -156,6 +156,9 @@ def stage_apply():
     if not _SWITCHES["upload"]:
         print("upload stage is disabled in flags/sources/news.yaml")
         return 0
+    if not load_flags("sources/posts")["switches"]["wiki_writes"]:
+        print("wiki writes are disabled in flags/sources/posts.yaml")
+        return 0
     summaries = load_summaries()
     try:
         publisher = Publisher(
