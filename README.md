@@ -154,5 +154,4 @@ in [AGENTS.md](AGENTS.md).
 ## License
 
 Project code is CC0-1.0 (SPDX headers). Vendored guides and
-`data/` carry their own terms. Not affiliated with the game's
-developer or publisher.
+`data/` carry their own terms.
