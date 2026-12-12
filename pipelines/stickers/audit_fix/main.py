@@ -1,21 +1,31 @@
 # SPDX-License-Identifier: CC0-1.0
 
-"""Run the sticker audit and correction workflow: sweep, plan, and apply.
+"""Run the sticker audit and correction workflow: sweep, plan, apply.
 
 Usage:
-  python3 main.py            # full run (applies edits to the wiki)
-  python3 main.py --dry-run  # sweep + plan only, no wiki changes
+  python3 main.py          # sweep + plan only, no wiki changes
+  python3 main.py --apply  # sweep, plan, and apply edits to the wiki
 """
 
-import sys, os
+import sys
+
+from core.cli import apply_parser
 from pipelines.stickers.audit_fix import step1_sweep, step2_plan
 
-if __name__ == "__main__":
+
+def main(argv=None):
+    args = apply_parser(
+        "Sweep, plan, and optionally apply sticker corrections"
+    ).parse_args(argv)
     step1_sweep.main()
     step2_plan.main()
-    if "--dry-run" in sys.argv:
-        print("main: dry run, nothing applied")
-    else:
+    if args.apply:
         from pipelines.stickers.audit_fix import step3_apply
 
-        step3_apply.main()
+        step3_apply.main(["--apply"])
+    else:
+        print("main: plan only, nothing applied (pass --apply to write)")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -25,13 +25,16 @@ Every action is logged to ../pilot-apply.log. All wiki writes go
 through the core publisher: this step classifies each item against
 the live wiki and hands the writes to the publisher as plan items.
 
-Usage: python3 step5_apply.py [--dry-run]
+Usage: python3 step5_apply.py [--apply]
+
+Without --apply the step plans only and writes nothing to the wiki.
 """
 
 import json, os, sys, time
 
 os.chdir(".")
 from core import wikitext
+from core.cli import apply_parser, writes_enabled
 from core.contracts import FileUploadItem, MoveItem, PageEditItem
 from core.media import curl_cached
 from core.publisher import Publisher
@@ -41,7 +44,9 @@ from core.config import load_flags
 
 WORK = "."
 LOG_PATH = os.path.join(WORK, "pilot-apply.log")
-DRY = "--dry-run" in sys.argv or not load_flags("sources/posts")["switches"]["wiki_writes"]
+# Plan by default; main() clears this only for --apply with the
+# wiki_writes kill switch on
+DRY = True
 
 REQUIRED_KEYS = (
     "file_move_series",
@@ -164,7 +169,12 @@ def build_finals(plan):
     return en_finals, upload_finals
 
 
-def main():
+def main(argv=None):
+    global DRY
+    args = apply_parser("Apply the Stella Odyssey plan").parse_args(argv)
+    DRY = not writes_enabled(
+        args, load_flags("sources/posts")["switches"]["wiki_writes"]
+    )
     summaries = load_summaries()
     missing = [k for k in REQUIRED_KEYS if k not in summaries]
     if missing:

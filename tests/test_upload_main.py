@@ -203,7 +203,7 @@ class UploadMainTest(unittest.TestCase):
 
     def test_apply_uploads_new_files_and_purges(self):
         wiki = FakeWiki()
-        output = self.run_main(wiki, ["upload_main.py", "17"])
+        output = self.run_main(wiki, ["upload_main.py", "17", "--apply"])
         self.assertEqual(
             output,
             "\n".join(
@@ -250,9 +250,7 @@ class UploadMainTest(unittest.TestCase):
     def test_dry_run_prints_plan_and_builds_no_publisher(self):
         wiki = FakeWiki()
         with mock.patch.object(upload, "Publisher") as publisher:
-            output = self.run_main(
-                wiki, ["upload_main.py", "17", "--dry-run"]
-            )
+            output = self.run_main(wiki, ["upload_main.py", "17"])
         self.assertEqual(
             output,
             "\n".join(

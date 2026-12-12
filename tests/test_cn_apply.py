@@ -105,7 +105,7 @@ class CnApplyDryRunTest(unittest.TestCase):
                 *extra_patches(apply),
             ):
                 stack.enter_context(patcher)
-            code = apply.main()
+            code = apply.main([])
         self.assertEqual(code, 0)
         for expected in (
             "plan built: 1 uploads, 1 page edits, 0 notes -> cn_plan.json",

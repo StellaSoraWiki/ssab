@@ -213,7 +213,7 @@ class AuditApplyTest(unittest.TestCase):
                 mock.patch.object(apply, "live_text", wiki.live_text),
                 mock.patch.object(apply, "api_get", wiki.api_get),
                 mock.patch.object(apply, "Publisher", make_publisher),
-                mock.patch.object(apply.sys, "argv", ["step3_apply.py"]),
+                mock.patch.object(apply.sys, "argv", ["step3_apply.py", "--apply"]),
             ):
                 stack.enter_context(patcher)
             with contextlib.redirect_stdout(out):
@@ -263,7 +263,10 @@ class AuditApplyTest(unittest.TestCase):
         wiki = FakeWiki()
         with mock.patch.object(apply, "Publisher") as publisher:
             output = self.run_step(wiki, wiki_writes=False)
-        self.assertEqual(output, "step3: dry run, nothing applied\n")
+        self.assertEqual(
+            output,
+            "step3: plan only, nothing applied (pass --apply to write)\n",
+        )
         publisher.assert_not_called()
         self.assertEqual(wiki.writes, [])
 
