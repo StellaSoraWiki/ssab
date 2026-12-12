@@ -6,21 +6,29 @@ matches counterparts across languages, and publishes through a
 bot account. Ambiguous items are reported for a human. Nothing
 is guessed.
 
-The shipped configuration is the SS deployment. No support is
-provided.
+The shipped configuration is the SS deployment.
 
 Commands plan by default. Nothing writes to the wiki until you
 pass `--apply` or run an explicit apply command.
 
 ## Set up
 
-You need a bot account with a bot password and rights to edit,
-create pages, upload files, and move pages. Create the templates
-and categories your flags reference.
+You need:
 
-Install Git LFS, [uv](https://docs.astral.sh/uv/),
-[just](https://just.systems/), Go, ffmpeg, and curl. You don't
-need to know Python or Go. `uv` provisions Python.
+*   A bot account with a bot password
+*   Rights to edit, create pages, upload files, and move pages
+*   The templates and categories your flags reference
+
+Install:
+
+*   Git LFS
+*   [uv](https://docs.astral.sh/uv/)
+*   [just](https://just.systems/)
+*   Go
+*   ffmpeg
+*   curl
+
+You don't need to know Python or Go. `uv` provisions Python.
 
 ```sh
 git clone <repository-url> ssab
@@ -64,11 +72,12 @@ tools. Read a one-off script before running it.
 
 Edit data before code:
 
-*   `.env`: secrets and endpoints. Secrets never go in YAML.
-*   `sources/*.yaml`: what gets polled. Toggle `enabled`.
-*   `flags/`: switches, thresholds, series, and categories.
+*   **`.env`**. Secrets and endpoints. Secrets never go in
+    YAML.
+*   **`sources/*.yaml`**. What gets polled. Toggle `enabled`.
+*   **`flags/`**. Switches, thresholds, series, categories.
     Every key is commented. Bad keys fail tests.
-*   `core/edit-summaries.yaml`: every edit summary. The
+*   **`core/edit-summaries.yaml`**. Every edit summary. The
     publisher refuses summaries not in this file.
 
 Name fixes go in data files next to their pipeline, not code.
@@ -106,15 +115,18 @@ in [AGENTS.md](AGENTS.md).
 
 ## Layout
 
-| Path | Contents |
-| ---- | -------- |
-| `connectors/` | Source clients. Fetch and normalize only |
-| `core/` | Registry, runtime, contracts, publisher, storage |
-| `pipelines/` | Workflows. Each has a README |
-| `sources/`, `flags/` | What to poll. How to behave |
-| `data/` | Databases, plans, reports (Git LFS) |
-| `tools/` | Go media matcher, repository tooling |
-| `docs/`, `tests/`, `one_shots/` | Guides, tests, maintenance scripts |
+*   **`connectors/`**. Source clients. Fetch and normalize
+    only.
+*   **`core/`**. Registry, runtime, contracts, publisher,
+    storage.
+*   **`pipelines/`**. Workflows. Each has a README.
+*   **`sources/`**. What to poll.
+*   **`flags/`**. How to behave.
+*   **`data/`**. Databases, plans, reports (Git LFS).
+*   **`tools/`**. Go media matcher, repository tooling.
+*   **`docs/`**. Guides.
+*   **`tests/`**. Tests.
+*   **`one_shots/`**. Maintenance scripts.
 
 ## License
 

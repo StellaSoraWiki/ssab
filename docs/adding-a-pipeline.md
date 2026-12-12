@@ -1,6 +1,6 @@
 # Add a source, connector, or pipeline
 
-Take the cheapest rung that fits. No support is provided.
+Take the cheapest rung that fits.
 
 ## New source (data only)
 
