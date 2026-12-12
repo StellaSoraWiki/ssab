@@ -1,33 +1,54 @@
 # Chinese post backfill
 
-**Backfill only. Plans by default. `--apply` writes.**
+Use these steps to fill in older Chinese Bilibili posts as
+the counterparts of posts in other languages, or to repair
+what was filed before. New posts are filed by the
+[tracker](../tracker/README.md), not here. See
+`docs/BILIBILI_CN.md` for the limits of the Bilibili route.
 
-Files Chinese Bilibili posts as counterparts. Pools are
-backfilled. Routine filing is the
-[tracker's](../tracker/README.md) job. See
-`docs/BILIBILI_CN.md` for route limits.
+Run the steps in order. Nothing changes on the wiki until
+the apply step at the end. The earlier steps only gather
+information and work out which posts match.
 
 ## Run the backfill
 
+Fetch the Chinese posts from Bilibili:
+
 ```bash
 uv run -m pipelines.posts.cn.cn_step2_hunt_bilibili
+```
+
+Work out which Chinese post matches which other post:
+
+```bash
 uv run -m pipelines.posts.cn.cn_step3_match_prep
+```
+
+Upload the matched Chinese posts to the wiki:
+
+```bash
 uv run -m pipelines.posts.cn.cn_step5_apply --apply
 ```
 
-Steps fetch, prepare candidates, and apply, in that order.
-Identity checks use `tools/sigmatch/` (`cnmatch`).
-`--verify-only` on the apply step only checks.
+To check the matches without uploading anything:
+
+```bash
+uv run -m pipelines.posts.cn.cn_step5_apply --verify-only
+```
+
+Matching checks use the image matcher in `tools/sigmatch/`
+(`cnmatch`) to confirm two posts show the same image.
 
 ## Handle exceptions
 
-Identity is verified before upload. Unexpected states are
-reported in `cn-apply.log` and skipped. Work is checkpointed.
-Reruns resume.
+Each match is checked before anything is uploaded. If
+something is not as expected, it is skipped and recorded in
+`cn-apply.log`. Progress is saved as the steps run, so
+running a step again picks up where it left off.
 
 ## Configure the backfill
 
 *   **`flags/connectors/bilibili.yaml`**. Bilibili settings.
 *   **`.env`**. Bilibili account and IDs.
-*   **`data/ssab.db`**. Pools and matches. Plans are JSON in
-    `data/`.
+*   **`data/ssab.db`**. Stored posts and matches. Lists of
+    changes are saved as JSON files in `data/`.
