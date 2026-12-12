@@ -51,13 +51,36 @@ every task.
 
 ## Run it
 
-| Task | Command |
-| ---- | ------- |
-| Ingest a fed raw dump | `uv run python -m pipelines.posts.tracker.grok_ingest FILE --apply` |
-| File new posts and videos | `uv run python -m pipelines.posts.tracker.tracker_main --apply` |
-| File news and banners | `just run pipelines.news.main run`, then `just run pipelines.news.main apply` |
-| Audit and fix stickers | `uv run python -m pipelines.stickers.audit_fix.main --apply` |
-| Upload a sticker pack | `uv run python -m pipelines.stickers.uploads.upload_main PACK --apply` |
+Ingest a dump of data from Grok:
+
+```bash
+uv run python -m pipelines.posts.tracker.grok_ingest FILE --apply
+```
+
+File new posts and videos:
+
+```bash
+uv run python -m pipelines.posts.tracker.tracker_main --apply
+```
+
+File news and banners:
+
+```bash
+just run pipelines.news.main run
+just run pipelines.news.main apply
+```
+
+Audit and fix stickers:
+
+```bash
+uv run python -m pipelines.stickers.audit_fix.main --apply
+```
+
+Upload a sticker pack:
+
+```bash
+uv run python -m pipelines.stickers.uploads.upload_main PACK --apply
+```
 
 Drop `--apply` to preview. The plan prints and nothing writes
 to the wiki. Ingest writes only to local pools. The
