@@ -1,6 +1,6 @@
 # How source definitions work
 
-This is internal reference for developers. Read it when
+This page is an internal reference for developers. Read it when
 you're adding a source or a connector and want to know
 exactly what a source definition can say. If you only want
 the steps, start with
@@ -8,11 +8,12 @@ the steps, start with
 
 ## Why sources are data, not code
 
-Each source is one entry in a YAML file under `sources/`,
-split by workflow area (`posts.yaml`, `news.yaml`,
-`videos.yaml`) instead of one large file. Adding a feed
-usually means adding one entry. You write code only when a
-platform needs a new connector.
+Sources live in YAML files under `sources/`, one file per
+workflow area (`posts.yaml`, `news.yaml`, `videos.yaml`)
+instead of one large file. Each source is one entry in its
+area's file, so adding a feed usually means adding one
+entry. You write code only when a platform needs a new
+connector.
 
 Here's the shape of an entry. The key (`example_feed`) is
 the source's stable name, so pick one you won't need to
@@ -36,61 +37,62 @@ paths out of YAML. Put them in `.env` and refer to them with
 
 ## What each field means
 
-*   **`kind`**. The connector that reads this source, such
-    as `timeline_search` or a Bilibili feed connector.
-*   **`enabled`**. Whether ssab polls this source. Turn a
-    source off here instead of deleting it.
-*   **`account`**. The account to read, or a `${NAME}`
-    reference to one in `.env`.
-*   **`language`**. The language or locale key for the
+*   **`kind`** names the connector that reads this source,
+    such as `timeline_search` or a Bilibili feed connector.
+*   **`enabled`** says whether ssab polls this source. Turn
+    a source off here instead of deleting it.
+*   **`account`** names the account to read, or refers to
+    one in `.env` as `${NAME}`.
+*   **`language`** gives the language or locale key for the
     source's posts.
-*   **`endpoint`**. The service address, or a `${NAME}`
-    reference to one in `.env`.
-*   **`query`**. The search query, or whatever selector the
-    connector understands.
-*   **`poll_interval_seconds`**. The shortest time ssab
+*   **`endpoint`** gives the service address, or refers to
+    one in `.env` as `${NAME}`.
+*   **`query`** holds the search query, or whatever selector
+    the connector understands.
+*   **`poll_interval_seconds`** sets the shortest time ssab
     waits between polls of this source.
-*   **`options`**. Small settings for the connector. Each
-    connector documents the options it accepts.
+*   **`options`** holds extra settings for the connector.
+    Each connector documents its own.
 
 Include only what's specific to this source. Defaults belong
-in the schema or the connector, not repeated in every entry.
+in the schema or the connector; don't repeat them in every
+entry.
 
 ## How ssab reads your definitions
 
 The registry in `core/registry.py` loads the YAML files with
 `yaml.safe_load`, checks each definition, fills in
 `${NAME}` references from the environment, and returns the
-sources you've enabled. A definition must have `kind` and
-`enabled`. Duplicate keys, malformed entries, and unset
-environment variables all fail at load time, before anything
-polls, so you find out immediately.
+sources you've enabled. Every definition needs `kind` and
+`enabled`. ssab rejects duplicate keys, malformed entries,
+and unset environment variables when it loads them, before
+polling starts, so you find out right away.
 
 The runtime in `core/runtime.py` then polls each enabled
-source through the connector named by its `kind`. A
-connector receives its source definition, the state saved
-from its last poll, and its poll arguments. It returns posts
-in the shared record format and the state to save for next
-time. The runtime wraps those posts in `RawRecord` values.
+source through the connector its `kind` names. The connector
+receives the source definition, the state saved from the
+last poll, and the poll arguments. It returns posts in the
+shared record format, plus the state to save for next time.
+The runtime wraps those posts in `RawRecord` values.
 
 Connectors don't parse each other's responses, and the
-registry doesn't parse any. Each connector converts its own
-platform's responses into the shared format. Scheduling,
-matching counterparts, reporting problems, and updating the
-wiki stay with the tracker. Shared HTTP, retry, storage, and
-logging behavior stays in core, so connectors don't each
-reinvent it.
+registry doesn't parse responses at all. Each connector
+converts its own platform's responses into the shared
+format. The tracker handles scheduling, matching
+counterparts, reporting problems, and updating the wiki.
+Core provides the shared HTTP, retry, storage, and logging
+behavior, so connectors don't reinvent them.
 
 ## Add a source
 
-1.  Add an entry to the YAML file for its workflow area, or
-    extend an existing one.
+1.  Add an entry to the YAML file for the source's workflow
+    area, or extend an existing entry.
 2.  Write a connector only if the source uses a protocol or
     response format ssab doesn't already read.
-3.  Check the definition and the connector's output against
-    saved example data, offline.
+3.  Check the definition and the connector's output offline,
+    against saved example data.
 4.  Set `enabled: true` once polling works.
 
 The timeline sources in `sources/posts.yaml` are working
-examples of registry-defined sources. The registry tests
+examples you can copy. The registry tests
 live in `tests/test_source_registry.py`.
