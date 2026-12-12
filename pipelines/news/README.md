@@ -1,28 +1,30 @@
 # Official news and banners
 
+**Routine. `run` plans. `apply` writes.**
+
 Dumps official news posts, extracts limited banners from the
 English posts, and creates banner and banner series pages.
 English is authoritative. Other languages corroborate.
 
-## Run it
+## Run the news pipeline
 
-```sh
-just run pipelines.news.main run --backfill  # dump, extract, plan
-just run pipelines.news.main apply           # write to the wiki
-just run pipelines.news.main verify          # check Main Page window
+```bash
+just run pipelines.news.main run --backfill
+just run pipelines.news.main apply
+just run pipelines.news.main verify
 ```
 
-`run` never writes to the wiki. Review `data/news_plan.json`,
-then `apply`. First dump needs `--backfill`. Later dumps stop
-at known posts.
+Review `data/news_plan.json` between `run` and `apply`.
+`verify` checks the Main Page window. First dump needs
+`--backfill`. Later dumps stop at known posts.
 
-## Exceptions
+## Handle exceptions
 
-No English announcement, no page. The banner is reported for a
-human. Names, periods, and featured items are never guessed.
+No English announcement, no page. Exceptions print as
+`EXCEPTION` lines and land in the plan file. Names, periods,
+and featured items are never guessed.
 
-## Configuration
+## Configure the news pipeline
 
-*   `sources/news.yaml`: sources and `enabled` toggles.
-*   `flags/sources/news.yaml`: stage switches.
-*   `core/edit-summaries.yaml`: edit summaries.
+*   **`sources/news.yaml`**. Sources and `enabled` toggles.
+*   **`flags/sources/news.yaml`**. Stage switches.

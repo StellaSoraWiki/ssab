@@ -1,32 +1,36 @@
 # Social Media Posts backfill
 
+**Backfill only. Plans by default. `--apply` writes.**
+
 Maintains the Social Media Posts page. Pools are backfilled.
 Routine filing is the [tracker's](../tracker/README.md) job.
-Run this only to repair or extend the backfill.
 
-## Run it
+## Run the backfill
 
-In order, from the repository root:
+```bash
+uv run -m pipelines.posts.smp.smp_step1_inventory
+uv run -m pipelines.posts.smp.smp_step2_hunt
+uv run -m pipelines.posts.smp.smp_step2b_timeline
+uv run -m pipelines.posts.smp.smp_step2c_windows
+uv run -m pipelines.posts.smp.smp_step2d_extra
+uv run -m pipelines.posts.smp.smp_step3b_wiki_evidence
+uv run -m pipelines.posts.smp.smp_step4_plan
+uv run -m pipelines.posts.smp.smp_step5_apply --apply
+uv run -m pipelines.posts.smp.smp_step6_verify
+```
 
-1.  `smp_step1_inventory`: read the wiki table and file lists.
-2.  `smp_step2_hunt` (+ `2b`, `2c`, `2d`): find posts.
-3.  `smp_step3b_wiki_evidence`: matching evidence.
-4.  `smp_step4_plan`: build `data/smp_plan.json`.
-5.  `smp_step5_apply`: upload and update the table.
-6.  `smp_step6_verify`: verify live state.
+Steps inventory, hunt, collect matching evidence, plan,
+apply, and verify, in that order. `--series NAME ...` on the
+apply step limits the run.
 
-Prefix each with `uv run -m pipelines.posts.smp.`. Step 5
-plans by default. `--apply` writes. `--series NAME ...`
-limits the run. `wiki_writes` overrides `--apply`.
-
-## Exceptions
+## Handle exceptions
 
 Target state reached: skipped. Unexpected state: skipped and
-reported, never overwritten.
+reported in `smp-apply.log`, never overwritten.
 
-## Configuration
+## Configure the backfill
 
-*   `flags/sources/posts.yaml`: series order and switches.
-*   `backfill_windows.yaml`: backfill windows.
-*   `data/ssab.db`: pools and matches.
-*   `core/edit-summaries.yaml`: edit summaries.
+*   **`flags/sources/posts.yaml`**. Series order and switches.
+*   **`backfill_windows.yaml`**. Backfill windows.
+*   **`data/ssab.db`**. Pools and matches. Plan in
+    `data/smp_plan.json`.

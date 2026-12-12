@@ -1,29 +1,29 @@
 # Stella Odyssey backfill
 
+**Backfill only. Plans by default. `--apply` writes.**
+
 Maintains the Stella Odyssey page. Pools are backfilled.
 Routine filing is the [tracker's](../tracker/README.md) job.
 
-## Run it
+## Run the backfill
 
-In order, from the repository root:
+```bash
+uv run -m pipelines.posts.odyssey.step1_inventory
+uv run -m pipelines.posts.odyssey.step2_hunt
+uv run -m pipelines.posts.odyssey.step3_match
+uv run -m pipelines.posts.odyssey.step4_plan
+uv run -m pipelines.posts.odyssey.step5_apply --apply
+```
 
-1.  `step1_inventory`: read the wiki table and file lists.
-2.  `step2_hunt`: find posts.
-3.  `step3_match`: match counterparts.
-4.  `step4_plan`: build `data/odyssey_plan.json`.
-5.  `step5_apply`: upload and update the page.
+Steps inventory, hunt, match, plan, and apply, in that order.
 
-Prefix each with `uv run -m pipelines.posts.odyssey.`. Step 5
-plans by default. `--apply` writes. `wiki_writes` overrides
-`--apply`.
-
-## Exceptions
+## Handle exceptions
 
 Target state reached: skipped. Unexpected state: skipped and
-reported, never overwritten.
+reported in `pilot-apply.log`, never overwritten.
 
-## Configuration
+## Configure the backfill
 
-*   `flags/sources/posts.yaml`: series and switches.
-*   `data/ssab.db`: pools and matches.
-*   `core/edit-summaries.yaml`: edit summaries.
+*   **`flags/sources/posts.yaml`**. Series and switches.
+*   **`data/ssab.db`**. Pools and matches. Plan in
+    `data/odyssey_plan.json`.

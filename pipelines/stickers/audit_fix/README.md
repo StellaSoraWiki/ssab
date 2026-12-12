@@ -1,5 +1,7 @@
 # Sticker audit and fix
 
+**Routine. Plans by default. `--apply` writes.**
+
 Sweeps every sticker file. Plans renames, category fixes, and
 template fixes. Applies through the publisher.
 
@@ -7,22 +9,21 @@ Valid names: `Sticker <LANG> Pack <Pack> <Character> <ID>` and
 `Sticker <LANG> Pack <Pack> <ID>`. Non-English files with no
 English counterpart get `{{Sticker|parent=...}}`.
 
-## Run it
+## Run the audit
 
-```sh
+```bash
 uv run -m pipelines.stickers.audit_fix.main
 uv run -m pipelines.stickers.audit_fix.main --apply
 ```
 
-No `--apply`, no wiki writes. Review the plan first.
-`wiki_writes` overrides `--apply`.
+Review the plan before applying.
 
-## Exceptions
+## Handle exceptions
 
-Applied items are skipped on rerun. Unclear characters are
-reported. Never guess a character.
+Applied items are skipped on rerun. Unclear characters land
+in `plan.json` as report-only items. Never guess a character.
 
-## Configuration
+## Configure the audit
 
-*   `flags/sources/stickers.yaml`: switches, categories, naming.
-*   `core/edit-summaries.yaml`: edit summaries.
+*   **`flags/sources/stickers.yaml`**. Switches, categories,
+    naming.

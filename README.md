@@ -1,17 +1,14 @@
 # ssab
 
 ssab files official posts, news, videos, and stickers on a
-MediaWiki wiki. It collects them from configured sources,
-matches counterparts across languages, and publishes through a
-bot account. Ambiguous items are reported for a human. Nothing
-is guessed.
-
-The shipped configuration is the SS deployment.
+MediaWiki wiki. It matches counterparts across languages and
+publishes through a bot account. Ambiguous items are reported
+for a human. Nothing is guessed.
 
 Commands plan by default. Nothing writes to the wiki until you
 pass `--apply` or run an explicit apply command.
 
-## Set up
+## Set up ssab
 
 You need:
 
@@ -30,26 +27,28 @@ Install:
 
 You don't need to know Python or Go. `uv` provisions Python.
 
-```sh
-git clone <repository-url> ssab
-cd ssab
-git lfs pull
-just setup
-cp .env.example .env
-```
+1.  Clone the repository. Run all commands from its root.
 
-Fill in `.env` for the commands you run. `.env.example` is the
-full list. Then check the source definitions:
+    ```bash
+    git clone <repository-url> ssab
+    cd ssab
+    git lfs pull
+    just setup
+    cp .env.example .env
+    ```
 
-```sh
-just list-sources
-just validate-sources
-```
+2.  Fill in `.env` for the commands you run. `.env.example` is
+    the full list.
+3.  Check the source definitions.
 
-Run commands from the repository root. `just --list` shows
-every task.
+    ```bash
+    just list-sources
+    just validate-sources
+    ```
 
-## Run it
+`just --list` shows every task.
+
+## Run workflows
 
 Ingest a dump of data from Grok:
 
@@ -82,16 +81,15 @@ Upload a sticker pack:
 uv run python -m pipelines.stickers.uploads.upload_main PACK --apply
 ```
 
-Drop `--apply` to preview. The plan prints and nothing writes
-to the wiki. Ingest writes only to local pools. The
-`wiki_writes` switch in `flags/sources/posts.yaml` overrides
-`--apply`.
+Drop `--apply` to preview. Ingest writes only to local pools.
+The `wiki_writes` switch in `flags/sources/posts.yaml`
+overrides `--apply`.
 
-Each pipeline README covers its entry point, exceptions, and
-configuration. Backfills and one-off scripts are maintenance
-tools. Read a one-off script before running it.
+Each pipeline README covers its exceptions and configuration.
+Backfills and one-off scripts are maintenance tools. Read a
+one-off script before running it.
 
-## Configure it
+## Configure sources
 
 Edit data before code:
 
@@ -105,51 +103,52 @@ Edit data before code:
 
 Name fixes go in data files next to their pipeline, not code.
 
-## Exceptions
+## Handle exceptions
 
-Unmatched items, missing counterparts, and unexpected page
-states are reported and skipped. Fix the data that caused the
-exception and rerun. Plans, checkpoints, and reports live in
-`data/`. See [data/README.md](data/README.md). Run one writer
-per dataset at a time.
+Run one writer per dataset at a time.
 
-## Extend it
+These are reported and skipped, never guessed or overwritten:
 
-*   **New feed:** add a `sources/*.yaml` entry.
+*   Unmatched items
+*   Missing counterparts
+*   Unexpected page states
+
+Fix the data that caused the exception and rerun. Plans,
+checkpoints, and reports live in `data/`. See
+[data/README.md](data/README.md).
+
+## Extend pipelines
+
+*   **New feed**. Add a `sources/*.yaml` entry.
     `just add-source AREA KIND KEY` scaffolds it.
-*   **New platform:** add a connector.
+*   **New platform**. Add a connector.
     `just add-connector KIND` scaffolds it.
-*   **New workflow:** add a pipeline that emits a plan. Only
+*   **New workflow**. Add a pipeline that emits a plan. Only
     the publisher writes to the wiki.
 
 Details: [docs/adding-a-pipeline.md](docs/adding-a-pipeline.md).
 
 ## Contribute
 
-```sh
+Check, then push LFS objects before commits:
+
+```bash
 just check
 git lfs push --all origin
 git push
 ```
 
-Push LFS objects first. The remote rejects pushes that
-reference objects it doesn't have. Style and commit rules are
-in [AGENTS.md](AGENTS.md).
+Style and commit rules are in [AGENTS.md](AGENTS.md).
 
-## Layout
+## Repository layout
 
 *   **`connectors/`**. Source clients. Fetch and normalize
     only.
 *   **`core/`**. Registry, runtime, contracts, publisher,
     storage.
 *   **`pipelines/`**. Workflows. Each has a README.
-*   **`sources/`**. What to poll.
-*   **`flags/`**. How to behave.
 *   **`data/`**. Databases, plans, reports (Git LFS).
 *   **`tools/`**. Go media matcher, repository tooling.
-*   **`docs/`**. Guides.
-*   **`tests/`**. Tests.
-*   **`one_shots/`**. Maintenance scripts.
 
 ## License
 
