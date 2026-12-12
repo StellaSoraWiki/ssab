@@ -1,52 +1,43 @@
 # Core modules
 
-This page is an internal reference for developers. It tells
-you what each core module does, so you change the right
-file instead of duplicating code ssab already has. Pipelines and
-connectors depend on core. Core depends on neither, and the
-architecture tests keep it that way.
+Internal reference. Pipelines and connectors depend on core,
+never the reverse (`tests/test_architecture.py`).
 
-## Modules that decide what reaches the wiki
+## Wiki writes
 
-*   **`publisher.py`** is the only module that writes to the
-    wiki. It refuses to use an edit summary unless the
-    summary is listed in `edit-summaries.yaml`.
-*   **`contracts.py`** defines the shared record format and
-    the `Plan` type pipelines return when they ask for wiki
-    changes.
-*   **`cli.py`** provides the shared `--apply` option.
-    Without `--apply`, a command shows its plan and writes
-    nothing to the wiki.
-*   **`runtime.py`** polls each enabled source through its
-    connector and hands the posts back to its caller.
-*   **`registry.py`** loads and checks the source
-    definitions in `sources/`.
+*   `publisher.py`. Only wiki writer. Refuses
+    summaries unlisted in `edit-summaries.yaml`.
+*   `contracts.py`. Shared record format and `Plan` for
+    wiki-change requests.
+*   `cli.py`. Shared `--apply` option. Without it,
+    plan only, no wiki writes.
+*   `runtime.py`. Polls enabled sources through
+    connectors and returns posts.
+*   `registry.py`. Loads and checks `sources/`. See
+    [source definitions](../docs/source-registry.md).
 
-## Modules everything else builds on
+## Shared services
 
-*   **`config.py`** loads values from `.env` and settings
-    from `flags/`.
-*   **`flags_schema.py`** checks those settings. An unknown
-    or malformed key makes the tests fail.
-*   **`storage.py`** keeps records, posts, and saved progress
-    in SQLite.
-*   **`wiki.py`** queries the wiki and logs the bot in.
-*   **`wikitext.py`** reads and edits wikitext.
-*   **`sigmatch.py`** asks the Go image matcher how similar
-    two images are.
-*   **`http.py`** makes HTTP requests with ssab's user
-    agents.
+*   `config.py`. Loads `.env` values and `flags/`
+    settings.
+*   `flags_schema.py`. Checks settings. Unknown or
+    malformed keys fail tests.
+*   `storage.py`. SQLite records, posts, and progress.
+    Schema here. See [data](../data/README.md).
+*   `wiki.py`. Queries and bot login.
+*   `wikitext.py`. Reads and edits wikitext.
+*   `sigmatch.py`. Scores from Go matcher. See
+    [sigmatch](../tools/sigmatch/README.md).
+*   `http.py`. HTTP with ssab user agents.
 
-## Older modules still in use
+## Legacy modules
 
-These modules predate the current design. Backfills and the
-tracker still use them, so don't delete them. Don't build
-new work on them either.
+Don't delete or build new work on them.
+Backfills and the tracker use them.
 
-*   **`media.py`** downloads files, extracts video frames,
-    and computes the older image signatures.
-*   **`matching.py`** compares those older signatures.
-*   **`migrate_storage.py`** imports records from the older
-    JSON files into SQLite. Run it only when you move a data
-    directory to the current format, not as part of daily
-    work.
+*   `media.py`. Downloads, video frames, and older
+    signatures.
+*   `matching.py`. Older signature comparison.
+*   `migrate_storage.py`. Migration only. Imports
+    old JSON. See
+    [migration](../data/README.md#migrate-a-data-directory).

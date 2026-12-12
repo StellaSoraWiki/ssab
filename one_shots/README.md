@@ -1,17 +1,17 @@
 # One-off scripts
 
-These scripts handle one-time maintenance jobs. Nothing else
-in ssab uses them, and most editors never need them.
+Warning: some change the wiki immediately, with no
+plan shown first.
 
-Read a script all the way through before you run it. Some
-scripts change the wiki as soon as they start, without
-showing you what they'll do first. If you can't tell what a
-script will change, don't run it. Ask its author.
+One-time maintenance only. Most editors never need them,
+and nothing else uses them.
 
-Replace `<script>` with the name of the script file,
-without the `.py` ending.
+*   Read the whole script before running it.
+*   Can't tell what it changes? Don't run it; ask the
+    author.
+*   Replace `<script>` with the filename, minus `.py`.
 
-Then run it.
+Run the script.
 
 ```bash
 uv run one_shots/<script>.py

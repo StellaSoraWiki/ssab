@@ -1,19 +1,15 @@
 # Sticker source inventory
 
-This page is an internal reference. It describes the sticker
-source files we've collected. You don't need it for
-day-to-day wiki work.
+Internal reference; skip for day-to-day wiki work.
 
-We keep the original image files from the English, Japanese,
-and Korean feeds, organized by language. Each file is named
-for the date and content of its source post.
+English, Japanese, and Korean feed originals by language,
+named by source-post date and content.
 
-The inventory includes sticker announcements and promotional
-images, plus official animated stickers when we could get a
-direct image.
+*   Announcements and promotional images.
+*   Official animated stickers, when a direct image
+    exists.
+*   Items with no still: animation-only, or the feed
+    no longer offers the item.
 
-Some items have no still image. They exist only as
-animations, or the feed no longer offers them.
-
-We record only the files we actually have. We don't guess at
-missing artwork.
+Record only files actually held. Don't guess missing
+artwork.
