@@ -1,7 +1,7 @@
 [project]
 name = "ssab"
 version = "1.0.0"
-description = "Stella Sora Wiki automation: social-media post and sticker pipelines"
+description = "Framework for filing official media on a MediaWiki wiki, with the SS reference deployment"
 readme = "README.md"
 requires-python = ">=3.15"
 dependencies = [

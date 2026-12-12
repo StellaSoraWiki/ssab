@@ -20,6 +20,12 @@
     `uv run python tools/style-guides/refresh_google_styleguides.py --refresh`
     and verify the generated copies offline with
     `uv run python tools/style-guides/refresh_google_styleguides.py --check`.
+*   Keep documentation evergreen. Name conventions, invariants,
+    and discovery commands instead of listing volatile details
+    such as module inventories, versions, or counts. Point at
+    the file that carries a list instead of copying the list.
+    Use short sentences, active voice, sentence-style headings,
+    and direct instructions.
 *   Write brief, clear code. Use comments to explain behavior and constraints.
     Omit the final period in code comments. Keep conversation reasoning and
     requests out of source code, documentation, and commit messages.
