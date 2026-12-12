@@ -1,115 +1,114 @@
 # Add a source, connector, or pipeline
 
-This page is for you if you want ssab to cover something new.
 Start with the smallest change that does the job:
 
-*   **A new feed on a platform ssab already reads.** Add a
-    source; you'll edit data files only, with no code to
-    write.
-*   **A new platform.** Add a connector, the module that
-    reads one platform and hands its posts to ssab.
-*   **A new kind of wiki work.** Add a pipeline, the
-    workflow that decides what changes on the wiki.
-
-A source says what to read. A connector knows how to read
-it. A pipeline decides what to do with the posts.
+*   Source. Data only for a new feed on a known
+    platform.
+*   Connector. Code that reads a new platform.
+*   Pipeline. Logic that decides what changes on
+    the wiki.
 
 ## Add a source
 
-Create a starter entry in `sources/<area>.yaml`. Replace
-`<area>` with the workflow area (`posts`, `news`, or
-`videos`), `<kind>` with the connector that will read the new source
-(for example, `pacchi_search`), and `<key>` with a short
-name for this source (for example, `odyssey_en`).
+*   `<area>`. Must be `posts`, `news`, or `videos`,
+    in `sources/<area>.yaml`.
+*   `<kind>`. Connector that reads it, such as
+    `pacchi_search`.
+*   `<key>`. Short source name, such as
+    `odyssey_en`.
+
+Step 1 of 3. Create the starter source entry.
 
 ```bash
 just add-source <area> <kind> <key>
 ```
 
-Open the entry the command created and fill in the account,
-language, and query. Then check that every source definition
-is valid.
+Step 2 of 3. Fill in account, language, and query in
+the source definition.
+
+Step 3 of 3. Validate every source definition.
 
 ```bash
 just validate-sources
 ```
 
-A few rules keep sources easy to change later:
+*   `.env`. Secrets, endpoints, and accounts go
+    here only. Reference them in YAML as `${NAME}`.
+*   `flags/`. Put settings here in files that
+    mirror the code tree. Comment every key and add a
+    schema entry in
+    [`core/flags_schema.py`](../core/flags_schema.py).
+    Tests fail on unknown keys.
 
-*   **Secrets stay in `.env`.** Put each secret there, and
-    refer to it in YAML as `${NAME}`. The same goes for
-    endpoints and accounts.
-*   **Settings live in `flags/`.** The folder mirrors the
-    code tree. Comment every key you add, and add a matching
-    entry to the schema in `core/flags_schema.py`. If you
-    skip the schema entry, the tests fail on the unknown
-    key.
-
-For the full list of fields, read
-[how source definitions work](source-registry.md).
+See [source definition fields](source-registry.md).
 
 ## Add a connector
 
-Create the starter files for a connector. Replace `<kind>`
-with the name sources will use to select it (for example,
-`bilibili_feed`).
+Placeholder: `<kind>` — name sources use to select
+it, e.g. `bilibili_feed`.
+
+Create the starter connector files.
 
 ```bash
 just add-connector <kind>
 ```
 
-The command creates the connector module, a contract test,
-and a settings file in `flags/`. Your connector polls one
-source and returns the posts in the shared record format,
-the one shape every pipeline understands. It doesn't touch
-the wiki or the database. Connectors only read, so a broken
-one can't change either.
+*   Generated files. You get a connector module, a
+    contract test, and a settings file in `flags/`.
+*   Connector duties. Poll one source and return
+    posts in the shared record format every pipeline
+    understands.
+*   Safety rule. Never touch the wiki or
+    database. Connectors only read, so a broken
+    connector changes neither.
 
 ## Add a pipeline
 
-Copy `pipelines/news/` or `pipelines/videos/` and adapt it.
-Each one already has the shape ssab expects.
+Copy [`pipelines/news/`](../pipelines/news/) or
+[`pipelines/videos/`](../pipelines/videos/) and adapt
+it; either has the right shape.
 
-Build your pipeline in five steps.
+### Build the pipeline
 
-1.  Create `pipelines/<area>/` with a `main.py` file you can
-    run.
-2.  Return a `Plan`, the list of changes you're asking for
-    (see `core/contracts.py`). Only the publisher, ssab's
-    one wiki-writing module, writes those changes to the
-    wiki.
-3.  Add your edit summaries to `core/edit-summaries.yaml`.
-    The publisher refuses to use a summary unless it's
-    listed there.
-4.  Add the `--apply` option with `core.cli.apply_parser`.
-    Without `--apply`, your pipeline shows its plan and
-    writes nothing.
-5.  Report anything ambiguous as a problem for a person to
-    sort out, instead of guessing. Put name fixes in data
-    files next to your pipeline, not in code.
+*   Plan. Create `pipelines/<area>/` with a
+    runnable `main.py`. Return a `Plan` listing
+    requested changes (see
+    [`core/contracts.py`](../core/contracts.py)). Only
+    the publisher writes to the wiki.
+*   Edit summaries. Add yours to
+    [`core/edit-summaries.yaml`](../core/edit-summaries.yaml);
+    the publisher refuses others.
+*   `--apply`. Add via `core.cli.apply_parser` (see
+    [`core/cli.py`](../core/cli.py)). Without it, show
+    the plan and write nothing.
+*   Problems. Report ambiguous cases for a person.
+    Never guess.
+*   Name fixes. Put them in data files beside your
+    pipeline, not in code.
 
-Then register your pipeline.
+### Register the pipeline
 
-1.  Add any settings and sources it needs, and schema
-    entries for the settings.
-2.  Register its entry point in
-    `tests/test_architecture.py`.
-3.  Write a README that explains what it files, how to run
-    it, what problems it reports, and which settings it
-    uses.
-4.  Add offline tests that use saved example data.
+*   Settings and sources. Add any you need, with
+    schema entries for settings.
+*   Architecture test. Register the entry point in
+    [`tests/test_architecture.py`](../tests/test_architecture.py).
+*   README. Cover what it files, how to run it,
+    problems reported, and settings used.
+*   Offline tests. Use saved example data.
 
-Run every check before you finish.
+Run every check.
 
 ```bash
 just check
 ```
 
-## Change core only when you must
+## Core: change only when you must
 
-You'll rarely need to. Core is the shared foundation, and
-the architecture tests enforce how the pieces fit together:
-connectors import no wiki or pipeline code, core imports no
-pipelines, and only the publisher writes to the wiki. If
-your change fights those rules, it probably belongs in a
-pipeline instead.
+Core changes are rarely needed. Architecture tests
+enforce these boundaries:
+
+*   Connectors import no wiki or pipeline code.
+*   Core imports no pipelines.
+*   Only the publisher writes to the wiki.
+
+Fighting these rules? Put it in a pipeline.

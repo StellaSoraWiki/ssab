@@ -1,218 +1,199 @@
 # ssab
 
-ssab adds official posts, news, videos, and stickers to a
-MediaWiki wiki through a bot account. It also finds each
-post's counterpart, the same post in another language, and
-links the versions together. If it can't match a post with
-confidence, it reports the problem and leaves the wiki
-unchanged for you to decide.
+ssab uses a bot account to add official posts, news,
+videos, and stickers to a MediaWiki wiki. It links each
+post to its counterpart in another language. Posts it
+can't match confidently are reported, not changed.
 
-Most commands prepare a plan, the list of changes ssab wants
-to make, and show it to you first. Add `--apply` when
-you're ready for ssab to change the wiki. Leave `--apply`
-out while you're still checking the plan.
+Preview first: most commands show a plan, the
+changes ssab wants to make. Nothing changes on the wiki
+until you add `--apply`; exceptions are noted below.
+
+[Set up](#set-up-ssab) · [Run updates](#run-updates) ·
+[Settings](#change-settings) ·
+[Problems](#fix-reported-problems) ·
+[Extend](#add-a-feed-platform-or-pipeline) ·
+[Contribute](#contribute) · [Repository map](#repository-map)
+· [License](#license)
 
 ## Set up ssab
 
-Before you start, make sure you have:
+You need:
 
-*   A bot account with a bot password
-*   Permission to edit pages, create pages, upload files, and
-    move pages
-*   The templates and categories named in your settings
-    files in `flags/`
+*   Bot account with a bot password.
+*   Permission to edit, create, and move pages, and
+    upload files.
+*   Templates and categories named in settings under
+    `flags/`.
 
-Install these tools on your computer:
+Tools:
 
 *   Git LFS
-*   uv
-*   just
+*   [uv](https://docs.astral.sh/uv/)
+*   [just](https://just.systems/)
 *   Go
 *   ffmpeg
 *   curl
 
-You can download [uv](https://docs.astral.sh/uv/) and
-[just](https://just.systems/) from their websites. You don't
-need to know Python or Go, because uv installs Python for
-you.
+No Python or Go knowledge needed; uv installs Python.
 
-Run the setup steps in order. After setup, run every command
-from the repository root. In step 1, replace
-`<repository-url>` with the address of your copy of ssab.
+Run setup steps in order. Afterwards, run every
+command from the repository root.
 
-Step 1 of 8. Download the repository.
+Placeholder: `<repository-url>` — address of your
+copy of ssab.
+
+Step 1 of 7. Download the repository.
 
 ```bash
 git clone <repository-url> ssab
 ```
 
-Step 2 of 8. Go into the repository.
+Step 2 of 7. Go into the repository.
 
 ```bash
 cd ssab
 ```
 
-Step 3 of 8. Download the large data files.
+Step 3 of 7. Download the large data files.
 
 ```bash
 git lfs pull
 ```
 
-Step 4 of 8. Install ssab and build the tools it needs.
+Step 4 of 7. Install ssab and build its tools.
 
 ```bash
 just setup
 ```
 
-Step 5 of 8. Create your `.env` file.
+Step 5 of 7. Create your `.env` file.
 
 ```bash
 cp .env.example .env
 ```
 
-Step 6 of 8. Fill in `.env` for the commands you plan to
-run. The file lists every option.
+Step 6 of 7. Fill in `.env` for your commands; it
+lists every option.
 
-Step 7 of 8. See the sources, the accounts and feeds ssab
-checks.
-
-```bash
-just list-sources
-```
-
-Step 8 of 8. Check your source definitions for mistakes.
+Step 7 of 7. Check your source definitions.
 
 ```bash
 just validate-sources
 ```
 
-You can also see every task ssab offers.
+## Run updates
 
-```bash
-just --list
-```
+One at a time: never run two commands on the same
+data.
 
-## Run your regular updates
+Preview: remove `--apply`. News exception: `run`
+previews, `apply` writes.
 
-Each pipeline, a workflow that prepares wiki edits, has its
-own README, where you'll find the problems it reports and
-the settings you can change.
+### Stop all wiki writes
 
-Replace `<file>` with the path to the file Grok gave you.
-Ingesting only saves it on your computer; it doesn't change
-the wiki.
+Turn off `wiki_writes` in `flags/sources/posts.yaml`.
+It overrides `--apply` and news `apply`.
 
-Ingest a dump of data from Grok.
+### Grok dump
+
+Local only: `<file>` is the path from Grok.
+Ingesting saves the dump locally; the wiki stays
+unchanged.
+
+Ingest the Grok dump.
 
 ```bash
 uv run python -m pipelines.posts.tracker.grok_ingest <file> --apply
 ```
 
-Add new posts and videos to the wiki.
+### Posts and videos
+
+Add new posts and videos.
 
 ```bash
 uv run python -m pipelines.posts.tracker.tracker_main --apply
 ```
 
-Prepare a plan for new news and banner pages.
+### News and banners
+
+Prepare the news and banner plan.
 
 ```bash
 just run pipelines.news.main run
 ```
 
-Create the news and banner pages in your plan.
+Create the planned news and banner pages.
 
 ```bash
 just run pipelines.news.main apply
 ```
 
-Fix sticker names, categories, and templates on the wiki.
+### Stickers
+
+Fix sticker names, categories, and templates.
 
 ```bash
 uv run python -m pipelines.stickers.audit_fix.main --apply
 ```
 
-Replace `<pack>` with the number of the sticker pack you
-want to upload.
+Placeholder: `<pack>` — number of the pack to
+upload.
 
-Upload a sticker pack to the wiki.
+Upload the sticker pack.
 
 ```bash
 uv run python -m pipelines.stickers.uploads.upload_main <pack> --apply
 ```
 
-You can also stop ssab from changing the wiki at all. If
-you turn off `wiki_writes` in `flags/sources/posts.yaml`,
-ssab won't change the wiki even when you add `--apply`.
+### Backfills and one-offs
 
-You'll only need backfills, which fill in older posts, and
-one-off scripts for maintenance. Read each one-off script
-before you run it.
+Maintenance only: backfills fill in older posts;
+each pipeline README lists its backfill commands.
+Read each [one-off script](one_shots/README.md)
+first.
 
-## Change your settings
+## Change settings
 
-Change data files before you change code.
+Change data files before code. Name fixes go in data
+files beside their pipeline.
 
-*   **`.env`**. Keep secrets and endpoints here. Never put
-    secrets in YAML files.
-*   **`sources/*.yaml`**. Choose which sources ssab checks,
-    and turn each one on or off with `enabled`.
-*   **`flags/`**. Keep your settings here, including
-    thresholds, series, and categories. Every key has a
-    comment, and tests reject bad keys.
-*   **`core/edit-summaries.yaml`**. List every edit summary
-    ssab may use. The bot won't use one you haven't listed.
+*   `.env`. Secrets and endpoints. Never put
+    secrets in YAML.
+*   `sources/*.yaml`. Sources to check; `enabled`
+    turns each on or off.
+*   `flags/`. Thresholds, series, categories. Every
+    key is commented; tests reject bad keys.
+*   `core/edit-summaries.yaml`. Allowed summaries.
+    Others won't be used.
 
-Fix names in the data files next to the pipeline that uses
-them, not in code.
+## Fix reported problems
 
-## Fix problems ssab reports
+Skipped and reported:
 
-Don't run two ssab commands on the same data at once. ssab
-skips these items and reports them to you.
+*   Unmatched counterpart. Candidates exist, but
+    none matches confidently.
+*   Missing counterpart. No candidate found.
+*   Unexpected page state. Left untouched.
 
-*   An item ssab can't match to a counterpart.
-*   A counterpart ssab can't find.
-*   A page in an unexpected state.
-
-Fix the data that caused the problem, then run the command
-again. You'll find plans and reports in `data/`.
-Read [how ssab stores plans and reports](data/README.md)
-when you need the details.
+Fix the data, then rerun. Plans and reports are in
+`data/`; see [how ssab stores plans and
+reports](data/README.md).
 
 ## Add a feed, platform, or pipeline
 
-You can add a new feed by adding a `sources/*.yaml` entry.
-Replace `<area>`, `<kind>`, and `<key>` with your new
-source's area, kind, and key.
+*   New feed, known platform. Source. Data only.
+*   New platform. Connector. Reads that platform.
+*   New wiki work. Pipeline. Prepares a plan; only
+    the publisher writes to the wiki.
 
-Create the starting entry for a new source.
+Read [adding a source, connector, or
+pipeline](docs/adding-a-pipeline.md) first.
 
-```bash
-just add-source <area> <kind> <key>
-```
+## Contribute
 
-You can add a new platform by adding a connector, the part
-of ssab that checks one kind of source. Replace `<kind>`
-with the kind of source you want to check.
-
-Create the starting files for a new connector.
-
-```bash
-just add-connector <kind>
-```
-
-You can add a new workflow by adding a pipeline. Your
-pipeline prepares a plan, and the publisher, the only part
-of ssab that writes to the wiki, carries it out.
-
-Read [how to add a source, connector, or
-pipeline](docs/adding-a-pipeline.md) before you start.
-
-## Contribute your changes
-
-Run these steps in order when you're ready to share your
-changes.
+First, read [the style and commit
+rules](AGENTS.md).
 
 Step 1 of 3. Run the checks.
 
@@ -220,7 +201,7 @@ Step 1 of 3. Run the checks.
 just check
 ```
 
-Step 2 of 3. Upload the large data files.
+Step 2 of 3. Upload the large files first.
 
 ```bash
 git lfs push --all origin
@@ -232,26 +213,19 @@ Step 3 of 3. Upload your commits.
 git push
 ```
 
-Read [the style and commit rules for
-ssab](AGENTS.md) before you contribute.
+## Repository map
 
-## Find your way around the repository
+*   `connectors/`. Read sources; return posts in
+    one common shape.
+*   `core/`. Loads settings, stores records, runs
+    pipelines, publishes.
+*   `pipelines/`. Post, news, video, and sticker
+    plans. Each pipeline has a README.
+*   `data/`. Databases, plans, reports. Git LFS
+    tracks large files.
+*   `tools/`. Go image matcher, repository helpers.
 
-*   **`connectors/`**. Connectors check sources and return
-    posts in a common shape.
-*   **`core/`**. The shared code that loads your settings,
-    runs pipelines, stores records, and publishes wiki
-    edits.
-*   **`pipelines/`**. The pipelines that prepare plans for
-    posts, news, videos, and stickers. Each one has a
-    README.
-*   **`data/`**. Databases, plans, and reports. Git LFS
-    tracks the large files.
-*   **`tools/`**. The Go image matcher and repository
-    helpers.
+## License
 
-## Check the license
-
-Project code uses CC0-1.0, and each file carries an SPDX
-header naming it. Vendored guides and `data/` keep their
-own terms.
+CC0-1.0 for project code (SPDX header per file);
+vendored guides and `data/` keep separate terms.
