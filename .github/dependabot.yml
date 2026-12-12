@@ -14,7 +14,3 @@ updates:
     allow:
       - dependency-type: "all"
 
-  - package-ecosystem: "docker"
-    directory: "/"
-    schedule:
-      interval: "daily"
