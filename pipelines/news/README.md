@@ -1,48 +1,55 @@
 # Official news and banners
 
-This is part of the regular routine. The first command below
-works out what to change. The second command makes those
-changes on the wiki.
+You'll run this pipeline as part of your regular routine.
+The pipeline downloads the official news posts and creates
+the wiki pages for limited banners and banner series.
 
-It downloads the official news posts, reads the limited
-banners from the English posts, and creates the banner pages
-and banner series pages. The English post decides what is
-true. The other languages only confirm it.
+The pipeline reads each banner's name, dates, and featured
+items from the English post. Posts in other languages only
+confirm those details; they never override the English post.
 
-## Run the news pipeline
+## Create the banner pages
 
-Download the news posts and work out which pages to create:
+Run these three steps in order.
+
+Step 1 of 3. Download the news posts and write the plan,
+the list of pages to create. The first time you run this
+pipeline, add `--backfill` so the download reads older
+posts too.
 
 ```bash
 just run pipelines.news.main run --backfill
 ```
 
-The first download needs `--backfill`. Leave it out after
-that, and the download stops when it reaches posts it already
-has. Before going on, read `data/news_plan.json` to see what
-will change.
+After your first run, leave out `--backfill`. The download
+then stops when it reaches posts you've already downloaded.
 
-Create the pages listed in that file:
+Read `data/news_plan.json` before you go on. Check that
+every page in the plan should really exist.
+
+Step 2 of 3. Create the pages in the plan on the wiki.
 
 ```bash
 just run pipelines.news.main apply
 ```
 
-Check that the Main Page shows the right banners:
+Step 3 of 3. Check that the Main Page shows the right
+banners.
 
 ```bash
 just run pipelines.news.main verify
 ```
 
-## Handle exceptions
+## If something goes wrong
 
-If there is no English announcement, no page is created.
-Problems are printed on lines starting with `EXCEPTION` and
-saved in the plan file. Names, dates, and featured items are
-never guessed.
+If a banner has no English announcement, the pipeline
+doesn't create its page. You'll find each problem on a line
+starting with `EXCEPTION`, and in the plan file too. The
+pipeline never invents a name, date, or featured item. Fix
+the post or the settings, then run the three steps again.
 
-## Configure the news pipeline
+## Settings you might change
 
-*   **`sources/news.yaml`**. The news sources, and whether
-    each one is turned on.
-*   **`flags/sources/news.yaml`**. Switches for each step.
+*   **`sources/news.yaml`**. Turn a news source on or off.
+*   **`flags/sources/news.yaml`**. Turn a step of this
+    pipeline on or off.

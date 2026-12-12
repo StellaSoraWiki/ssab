@@ -1,67 +1,76 @@
-# Bilibili Chinese-language source
+# The Bilibili Chinese-language source
 
-The Chinese-language post workflow reads the Bilibili opus
-feed and detail endpoint. It stores records in the same
-shape as other post pools and keeps Chinese text unchanged.
+This is internal reference for developers maintaining the
+Chinese-language post workflow. It explains how ssab reads
+Bilibili, what it stores, and where the limits are. If you
+only want to run the fetch, skip to
+[fetch Chinese posts](#fetch-chinese-posts).
 
-## Endpoints
+## How ssab reads Bilibili
 
-Requests use a browser-style user agent, the source account
-page as the referer, and `zh-CN` as the accepted language.
-The feed is read page by page, using the returned offset,
-until the service reports that no more items remain. Feed
-records provide text and a cover image but no publication
-time. The detail endpoint provides the time and the complete
-image list; draw records may omit text, so the workflow
-uses the feed text.
+ssab reads two things from Bilibili: the account's post feed
+and a detail page for each post. Requests use a
+browser-style user agent, the source account's page as the
+referer, and `zh-CN` as the accepted language.
 
-## Record mapping
+ssab reads the feed page by page, following the offset each
+page returns, until Bilibili says no items remain. The feed
+gives each post's text and a cover image, but no publication
+time. The detail page gives the time and the complete image
+list. Image posts sometimes have no text on their detail
+page, so ssab keeps the feed's text. Chinese text is stored
+exactly as Bilibili returns it.
 
-| Field | Value |
-| --- | --- |
-| `account` | Configured source account name |
-| `id` | Feed `opus_id`, stored as text |
-| `timestamp_ms` | Detail publication time, Unix ms |
-| `date_utc` | UTC time in ISO 8601 format |
-| `text` | Feed content, unchanged |
-| `images` | Detail images in source order, with feed |
-| | cover as fallback |
-| `videos` | Empty list |
-| `url` | Bilibili opus URL for the record |
+## What ssab stores for each post
 
-If a detail request still fails after retries, or has no
-publication time, the record is skipped for that run and
-reported. The workflow does not invent times.
+*   **`account`**. The source account name from the source
+    definition.
+*   **`id`**. The feed's post ID, stored as text.
+*   **`timestamp_ms`**. The publication time from the detail
+    page, in milliseconds since the Unix epoch.
+*   **`date_utc`**. The same time in UTC, in ISO 8601
+    format.
+*   **`text`**. The feed's text, unchanged.
+*   **`images`**. The detail page's images, in order. If the
+    detail page has none, ssab uses the feed's cover image.
+*   **`videos`**. Always an empty list. This source covers
+    image posts only.
+*   **`url`**. The post's Bilibili address.
 
-## Storage
+If a detail request still fails after retries, or returns no
+publication time, ssab skips that post for this run and
+reports it as a problem. It never invents a time.
 
-The post pool is stored in `data/ssab.db`. Feed pagination
-and backfill details are stored with the pool. Legacy JSON
-compatibility names are documented in
-[`data/README.md`](../data/README.md).
+Posts go into the shared post collection in `data/ssab.db`,
+in the same record format as every other source, along with
+the feed position and backfill progress. The older JSON file
+names that still appear in the data are listed in
+[what's in the data directory](../data/README.md).
 
-## Run
+## Fetch Chinese posts
 
-Show every option for fetching Chinese posts:
+Show every option the fetch command accepts.
 
 ```bash
 uv run -m pipelines.posts.cn.cn_step2_hunt_bilibili --help
 ```
 
-Fetch new Chinese posts:
+Fetch new Chinese posts.
 
 ```bash
 uv run -m pipelines.posts.cn.cn_step2_hunt_bilibili
 ```
 
-The command can scan a limited number of pages, count posts
-without storing them, and resume an interrupted backfill.
-Progress is saved after each completed feed page. When the
-service asks it to slow down, it waits longer between
-retries, up to a limit.
+You can also scan a limited number of pages, count posts
+without storing them, or resume a backfill you interrupted.
+ssab saves its progress after each feed page, so a resumed
+run picks up where the last one stopped. When Bilibili asks
+ssab to slow down, it waits longer between retries, up to a
+limit.
 
-## Scope and limits
+## What this source doesn't do
 
-The source workflow covers image posts. It does not fetch
-video posts or edit wiki pages. Matching and filing are
-handled by the post pipeline.
+It covers image posts only. It doesn't fetch video posts,
+and it never edits wiki pages. Matching Chinese posts to
+their counterparts in other languages, and filing them, is
+the post pipeline's job.

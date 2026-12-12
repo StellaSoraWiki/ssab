@@ -1,29 +1,37 @@
-# Pipeline databases
+# Data directory
 
-The two SQLite databases in this directory are tracked with Git LFS. Set
-`SSAB_DATA` to use another data directory. Both Python and Go also read that
-setting from the repository's local `.env` file.
+This page is for maintainers. If you only run the pipelines,
+you don't need it. It explains what's stored here and covers
+two jobs:
 
-## Pipeline state in `ssab.db`
+*   Migrate an older data directory to the current format.
+*   Rebuild the signature database from the original media.
 
-Python owns the schema and writes post pools, wiki inventories, match
-results, and tracker checkpoints. Post pools are stored in `pool_posts`,
-`pool_memberships`, and `post_media`; membership ordinals preserve source
-order and duplicates. `pool_metadata` holds pool-level values such as custom
-Bilibili backfill metadata. A post's publishing service, account, post ID, and
-timestamp define its shared identity; differing observed payloads remain
-separate. Indexes cover identity, account/timestamp, post ID, and membership
-lookups. Match documents, including current matches and immutable baselines,
-are stored relationally. `match_rows` stores ordered row identity and all
-non-verdict fields, `match_verdicts` stores each present language verdict,
-`match_exceptions` stores the ordered exception list, and `match_metadata`
-preserves uncommon top-level fields and whether an exception list was present.
-Rows are addressed by `(corpus, row_id, language)`, with verdict foreign keys
-cascading when a row is removed. Match document snapshots
-are not stored in `records`. Tracker state uses `tracker_values`,
-`tracker_processed_ids`, and append-only `tracker_runs` rows. Post pool names
-are compatibility names only; pool documents are not stored in `records`.
-Other pipeline records remain in `records` until their caller migration.
+Two SQLite databases live here. Git LFS (Large File Storage)
+tracks them, so run `git lfs pull` after cloning. To use a
+different data directory, set `SSAB_DATA`. Python and Go read
+that setting from the environment or from the repository's
+local `.env` file.
+
+## What's in `ssab.db`
+
+Python owns this database. It stores:
+
+*   Collected posts, grouped by source. `pool_posts`,
+    `pool_memberships`, and `post_media` keep the posts, their
+    order and duplicates, and their media. `pool_metadata`
+    keeps extra values, such as Bilibili backfill details.
+*   Match results. `match_rows` stores each row,
+    `match_verdicts` stores the decision for each language
+    that's present, `match_exceptions` stores the problems,
+    and `match_metadata` keeps uncommon fields and whether a
+    problem list was present. A row is identified by
+    `(corpus, row_id, language)`. Deleting a row deletes its
+    decisions too.
+*   Tracker progress. `tracker_values`,
+    `tracker_processed_ids`, and `tracker_runs` record where
+    the tracker got to. Run rows are only ever added.
+*   Everything else, in one table until its owner moves it:
 
 ```sql
 CREATE TABLE records (
@@ -32,122 +40,164 @@ CREATE TABLE records (
 ) WITHOUT ROWID;
 ```
 
-The schema also includes normalized post, membership, media, match, and
-tracker tables.
+A post's identity is its service, account, post ID, and time.
+If two copies of a post differ, both stay. Indexes cover
+identity, account and time, post ID, and group membership.
+
+Some old JSON file names still work as names for this data.
+They aren't stored as separate snapshots:
 
 *   **`smp_posts_*.json`, `odyssey_posts.json`,
-    `cn_posts_bilibili.json`**. Normalized memberships retain source
-    order, duplicate appearances, search query and language provenance,
-    post timestamps, and ordered image and video URLs. These
-    compatibility names are not stored as `records` snapshots.
+    `cn_posts_bilibili.json`**. The collected posts, with
+    source order, duplicates, the search that found them,
+    times, and image and video URLs in order.
 *   **`smp_posts_timeline_*.json.cursor`,
-    `cn_posts_bilibili.meta.json`**. Timeline paging URL and Bilibili
-    backfill metadata. Pool writes and sidecar metadata commit in one
-    transaction.
-*   **`smp_rows.json`, `odyssey_rows.json`**. Wiki table rows and their
-    linked posts.
-*   **`smp_files.json`, `odyssey_files.json`, `wiki_extra_files.json`,
-    `smp_wiki_evidence.json`**. File inventories, source URLs, and wiki
-    match evidence.
-*   **`smp_match.json`, `odyssey_match.json`, `cn_match.json`**.
-    Compatibility names for relational match rows, present language
-    verdicts, uncommon fields, and exceptions.
-*   **`cn_match_prep_partial.json`**. Atomic operator backup document
-    retained in `records`.
-*   **`tracker_state.json`, `tracker_report.json`**. Processed IDs,
-    frontiers, run history, and the latest run report. The final live
-    checkpoint includes the updated SMP and Odyssey rows and matches. A
-    run that changes nothing on the wiki still saves its report and can
-    refresh the fetch pools.
-*   **`baseline/smp_match.json`, `baseline/odyssey_match.json`,
-    `baseline/cn_match.json`**. Immutable relational import-time
-    verdicts for matcher comparison.
+    `cn_posts_bilibili.meta.json`**. Where timeline paging got
+    to, and Bilibili backfill details. These save together
+    with the posts, in one transaction.
+*   **`smp_rows.json`, `odyssey_rows.json`**. Wiki table rows
+    and the posts linked to them.
+*   **`smp_files.json`, `odyssey_files.json`,
+    `wiki_extra_files.json`, `smp_wiki_evidence.json`**. File
+    lists, source URLs, and match evidence from the wiki.
+*   **`smp_match.json`, `odyssey_match.json`,
+    `cn_match.json`**. Match rows, language decisions,
+    uncommon fields, and problems.
+*   **`cn_match_prep_partial.json`**. A backup you can resume
+    from, kept in `records`.
+*   **`tracker_state.json`, `tracker_report.json`**. Processed
+    IDs, how far each source got, run history, and the latest
+    report. The final save of a run includes the updated
+    Social Media Posts and Stella Odyssey rows and matches. A
+    run that changes nothing on the wiki still saves its
+    report and can refresh the collected posts.
 
-SQLite serializes write transactions. Python and Go wait for locks using
-`busy_timeout_ms` in the `sigmatch` flags. A failed transaction rolls back
-the entire checkpoint. Pool writes update changed groups, reuse unchanged post
-rows, and update media only when its ordered URLs change. Runtime tracker
-checkpoints add processed IDs without deleting IDs discovered by another run.
-Run one pipeline writer per dataset at a time.
+Baseline matches live under `baseline/` (`smp_match.json`,
+`odyssey_match.json`, `cn_match.json`). They're the decisions
+from when the data was first imported, kept unchanged so you
+can compare the matcher against them. Match snapshots aren't
+stored in `records`.
 
-To migrate an existing data directory, first download its
-Git LFS files and stop anything that writes to the
-databases. Then, from the repository root, migrate the
-directory:
+Writes are all-or-nothing. SQLite runs one write transaction
+at a time, and Python and Go wait for locks for
+`busy_timeout_ms`, set in the `sigmatch` settings. If a
+transaction fails, none of it saves. Saving posts updates
+changed groups, reuses unchanged posts, and updates media
+only when the ordered URLs change. The tracker adds processed
+IDs without deleting IDs another run found.
+
+Run only one writer per dataset at a time.
+
+## Migrate a data directory
+
+Do this once, when you're upgrading a data directory that
+still has the old JSON files as its current state. The
+repository already ships migrated records in `ssab.db`, so
+you may not need this at all.
+
+Before you start:
+
+*   Download the directory's Git LFS files.
+*   Stop anything that writes to the databases.
+*   Back up your JSON files. Keep the backup until you've
+    checked the import.
+
+The command replaces matching current records and collected
+posts, and keeps existing baseline decisions. If you'd rather
+import only what's missing, leave out `--replace-current`.
+
+Step 1 of 1. Migrate the directory, from the repository root.
 
 ```bash
 uv run -m core.migrate_storage --replace-current
 ```
 
-Use this command for the initial upgrade when the legacy files are your
-current state. It replaces corresponding current records and normalized pools,
-and preserves existing verdict baselines. Omit `--replace-current` to import
-only missing records. Source JSON files remain in place. An interrupted
-Bilibili backfill using a custom metadata file can resume with its original
-`--meta-out` value. The next checkpoint stores that metadata with the pool.
-The repository ships migrated records in `ssab.db`. Keep a backup of
-operator-owned JSON until you verify the import. Plans, one-off apply
-checkpoints and reports, and the static `stickers_inventory.json` remain
-JSON. Flags and edit summaries remain YAML.
+Your source JSON files stay where they are. Plans, one-off
+reports, and `stickers_inventory.json` stay as JSON. Settings
+and edit summaries stay as YAML.
 
-## Matcher signatures in `signatures.db`
+If you interrupted a Bilibili backfill that used a custom
+metadata file, resume it with its original `--meta-out` value.
+The next save stores that metadata with the posts.
 
-Go owns this SQLite database in WAL mode. `sigmatch ingest` writes wavelet
-hashes (wHash). `match`, `validate`, `cnmatch`, and `stats` query the store.
-Set `SSAB_SIGNATURE_DB` to use another path.
+## What's in `signatures.db`
 
-Schema version 2 records the version and hash algorithm in
-`store_metadata`. The `whash_images` table uses an integer primary key
-`id` and a unique key on
-`(corpus, post_id, image_index, kind)`. The kinds are `image`, `gif`, and
-`video`. `post_id` contains a post ID or a filename, and `image_index`
-uses zero-based indexing. `ts_ms` is the optional Unix timestamp in
-milliseconds. `source` holds a URL or local path. `width` and `height`
-record the input dimensions. `hash_size` gives the side length of the square
-hash grid. The default is 16, which produces a 256-bit hash.
+Go owns this database. It stores image fingerprints: wavelet
+hashes, called wHash, that let the matcher tell whether two
+images show the same picture. `sigmatch ingest` writes them.
+`match`, `validate`, `cnmatch`, and `stats` read them. To use
+a different file, set `SSAB_SIGNATURE_DB`.
 
-*   **`hash`**. Packed bits in row-major order with the most significant
-    bit first. A video contributes one extracted frame. A GIF stores its
-    first sample here.
-*   **`frame_hashes`**. For GIFs, eight packed hashes of composited
-    samples in frame order.
+The database uses WAL (write-ahead logging) mode, so readers
+don't block the writer. Schema version 2 records the version
+and hash algorithm in `store_metadata`.
 
-Indexes cover `(corpus, ts_ms)` and `post_id`. The matcher compares the
-candidate hashes by Hamming distance and averages aligned samples for GIFs.
-The hash follows the Haar wHash reference with two deviations. It upscales
-images smaller than the hash grid and snaps coefficients with absolute
-value below `1e-12` to zero before thresholding.
+Each row in `whash_images` is one image, identified by
+`(corpus, post_id, image_index, kind)`:
 
-Build a replacement database from the original media. Run
-these commands in order, in the same terminal, from the
-repository root. First make the sticker tree and media
-caches available to the ingest process.
+*   **`id`**. The row number.
+*   **`kind`**. `image`, `gif`, or `video`.
+*   **`post_id`**. A post ID or a file name.
+*   **`image_index`**. Which image in the post, counting from
+    zero.
+*   **`ts_ms`**. The post time in Unix milliseconds, if known.
+*   **`source`**. The URL or local path the image came from.
+*   **`width` and `height`**. The original size.
+*   **`hash_size`**. The side of the square hash grid. The
+    default is 16, which gives a 256-bit hash.
 
-Build the matcher:
+The fingerprints themselves:
+
+*   **`hash`**. The packed bits, row by row, most significant
+    bit first. A video contributes one frame. A GIF stores
+    its first frame here.
+*   **`frame_hashes`**. For GIFs, eight packed hashes of
+    composited frames, in frame order.
+
+Indexes cover `(corpus, ts_ms)` and `post_id`. To compare two
+images, the matcher counts the bits that differ (the Hamming
+distance) and averages the aligned frames for GIFs.
+
+The hash follows the Haar wHash reference, with two changes.
+It enlarges images smaller than the hash grid, and it treats
+coefficients smaller than `1e-12` as zero before
+thresholding.
+
+## Rebuild the signature database
+
+Do this when you want a fresh `signatures.db` built from the
+original media. The rebuild reads post and wiki records from
+`ssab.db`.
+
+Before you start, make sure the sticker tree and media caches
+are where the ingest step can find them. Run all four steps in
+order, in the same terminal, from the repository root. Step 2
+sets an environment variable that steps 3 and 4 rely on.
+
+Step 1 of 4. Build the matcher.
 
 ```bash
 (cd tools/sigmatch && go build -o sigmatch .)
 ```
 
-Point the matcher at the new database file:
+Step 2 of 4. Point the matcher at the new database file.
 
 ```bash
 export SSAB_SIGNATURE_DB="$PWD/data/signatures-whash.db"
 ```
 
-Fill the new database from the original media:
+Step 3 of 4. Fill the new database from the original media.
 
 ```bash
 tools/sigmatch/sigmatch ingest
 ```
 
-Show what the new database contains:
+Step 4 of 4. Check what the new database contains.
 
 ```bash
 tools/sigmatch/sigmatch stats
 ```
 
-Check the rebuilt store against the input corpus before switching the
-configured path. Keep the previous database until the first successful
-tracker run on wHash. The rebuild reads post and wiki records from
-`ssab.db`.
+Compare the rebuilt database against your media before you
+switch the configured path to it. Keep the old database until
+the tracker has run successfully on the new one.

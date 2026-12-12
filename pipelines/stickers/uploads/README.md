@@ -1,34 +1,50 @@
-# Sticker pack uploads
+# Upload a sticker pack
 
-Uploads one sticker pack in its native format, with
-`{{Sticker}}` and its categories. Creates the pack category
-page if it is missing.
+Use this when a new sticker pack comes out. You'll upload
+every sticker in the pack, in its original format, with the
+`{{Sticker}}` template and its categories. If the pack
+category page doesn't exist yet, the upload creates it.
 
-## Run an upload
+## Before you start
 
-See what uploading pack 17 would do:
+You need two things ready:
+
+*   The pack images, under `pack<pack>/<language>/` in the
+    directory named by `SSAB_STICKER_DIR`. If you haven't set
+    that, the upload looks in `./unpacked`.
+*   A `pack<pack>_data.py` file in this directory that
+    describes the pack.
+
+The `match`, `match_pack`, and `sheets` helpers in this
+directory match sheet images to individual stickers.
+
+Category names and formats come from
+`flags/sources/stickers.yaml`. You rarely need to touch it.
+
+## Upload the pack
+
+The commands below use pack 17 as an example. Replace `17`
+with your pack number.
+
+Step 1 of 2. See what uploading the pack would do.
 
 ```bash
 uv run -m pipelines.stickers.uploads.upload_main 17
 ```
 
-Upload pack 17 to the wiki:
+Check the list against the pack. If a sticker is missing or
+named wrong, fix the images or the pack data file, then run
+step 1 again.
+
+Step 2 of 2. Upload the pack to the wiki.
 
 ```bash
 uv run -m pipelines.stickers.uploads.upload_main 17 --apply
 ```
 
-Images come from `SSAB_STICKER_DIR` (default `./unpacked`)
-under `pack<N>/<lang>/`. Each pack needs a `pack<N>_data.py`
-module here. `match`, `match_pack`, and `sheets` match sheet
-images to stickers.
+## If something goes wrong
 
-## Handle exceptions
-
-Files already on the wiki are skipped. A missing source image
-stops the run. Fix the pack data. Never guess.
-
-## Configure uploads
-
-*   **`flags/sources/stickers.yaml`**. Switches and category
-    formats.
+The upload skips files that are already on the wiki, so
+running it again is safe. If a source image is missing, the
+upload stops and tells you. Add the image or fix the pack
+data file, then start again from step 1.
