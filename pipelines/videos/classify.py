@@ -10,22 +10,22 @@ matching uploads to anchors lives in match.py
 
 import re
 
-# Anchor headers, searched in the first lines of an EN post
-_ANCHOR_PATTERNS = (
-    ("trekker_pv", re.compile(
-        r"Stella Sora Trekker PV\s*\|\s*([^:\n]+?)\s*(?::|$)")),
-    ("trekker_call", re.compile(
-        r"Trekker['’]s Call\s*[|丨｜]\s*(.+?)\s*$")),
-    ("disc_preview", re.compile(
-        r"Stella Sora Runic Disc\s*[–—-]\s*[\"“](.+?)[\"”]\s*Preview")),
-    ("event_pv", re.compile(
-        r"Stella Sora Limited Event PV\s*\|\s*(.+?)\s*$")),
-)
+from core.config import load_flags
 
-_BV_PATTERN = re.compile(r"\bBV[0-9A-Za-z]{10}\b")
+_FLAGS = load_flags("sources/videos")
+
+
+def _patterns(pairs):
+    return tuple((kind, re.compile(pattern)) for kind, pattern in pairs)
+
+
+# Anchor headers, searched in the first lines of an EN post
+_ANCHOR_PATTERNS = _patterns(_FLAGS["anchor_patterns"])
+
+_BV_PATTERN = re.compile(_FLAGS["bv_pattern"])
 
 # Characters that decorate titles but are never part of a name
-_DECORATION = " \t✧🌟📳💿⭐★・|｜"
+_DECORATION = _FLAGS["title_decoration"]
 
 
 def _clean(name):
@@ -34,7 +34,9 @@ def _clean(name):
     return name.strip(_DECORATION).strip()
 
 
-def _first_lines(text, count=5):
+def _first_lines(text, count=None):
+    if count is None:
+        count = _FLAGS["header_lines"]
     lines = [line.strip() for line in (text or "").splitlines()]
     return [line for line in lines if line][:count]
 
@@ -68,72 +70,10 @@ def extract_bv(text):
 # Per-language upload title patterns, tried in order. Each maps a
 # kind to a regex whose first group is the announced name
 _UPLOAD_PATTERNS = {
-    "EN": (
-        ("trekker_pv", re.compile(
-            r"Stella Sora Trekker PV\s*\|\s*([^:\n]+?)\s*(?::|$)")),
-        ("trekker_call", re.compile(
-            r"Trekker['’]s Call\s*[|丨｜]\s*(.+?)\s*$")),
-        ("disc_preview", re.compile(
-            r"Stella Sora Runic Disc\s*[–—-]\s*[\"“](.+?)[\"”]"
-            r"\s*Preview")),
-        ("event_pv", re.compile(
-            r"Stella Sora Limited Event PV\s*\|\s*(.+?)\s*$")),
-        # Guild short: ✧<Guild> | <Trekker>✧
-        ("guild_intro", re.compile(r"✧[^|｜]+[|｜]\s*(.+?)\s*✧?\s*$")),
-    ),
-    "JP": (
-        # Advert, never an exception
-        ("out_of_scope", re.compile(r"[『「](.+?)[』」]\s*イメージPV")),
-        ("out_of_scope", re.compile(r"(.+?)\s*イメージPV")),
-        # Disc flavours lump together against the EN anchor
-        ("disc_preview", re.compile(
-            r"ロスレコ\s*[「『](.+?)[」』]\s*"
-            r"(?:楽曲紹介動画|イメージMV|楽曲紹介)")),
-        ("disc_preview", re.compile(r"ロスレコ\s*[「『](.+?)[」』]")),
-        ("event_pv", re.compile(r"[「『](.+?)[」』]\s*イベントPV")),
-        ("trekker_call", re.compile(
-            r"[『「](.+?)[』」][^『「]*声優発表")),
-        ("trekker_call", re.compile(
-            r"声優発表\s*[|｜:：]\s*(.+?)\s*$")),
-        ("trekker_call", re.compile(r"(.+?)\s*声優発表")),
-        # Newer Call form: 巡遊者紹介 | 『Name』
-        ("trekker_call", re.compile(
-            r"巡遊者紹介\s*[|｜]\s*[『「](.+?)[』」]")),
-        ("guild_intro", re.compile(
-            r"キャラクター紹介\s*[|｜]\s*(.+?)\s*$")),
-        ("guild_intro", re.compile(
-            r"[『「](.+?)[』」][^『「]*キャラクター紹介")),
-        ("guild_intro", re.compile(r"(.+?)\s*キャラクター紹介")),
-        ("trekker_pv", re.compile(
-            r"【ステラソラ】\s*[『「]?(.+?)[』」]?\s*PV\s*$")),
-        ("trekker_pv", re.compile(r"[『「](.+?)[』」]\s*PV\s*$")),
-        ("trekker_pv", re.compile(r"^(.+?)\s*PV\s*$")),
-    ),
-    "KR": (
-        ("trekker_pv", re.compile(r"특별\s*PV\s*['‘](.+?)['’]")),
-        ("trekker_call", re.compile(
-            r"\[여행가\s*친추\]\s*(.+?)\s*$")),
-        ("disc_preview", re.compile(
-            r"레코드\s*소개\s*[-–—]\s*['‘](.+?)['’]")),
-        ("event_pv", re.compile(
-            r"신규\s*이벤트\s*스토리\s*[「『](.+?)[」』]\s*PV")),
-        ("event_pv", re.compile(r"[「『](.+?)[」』]\s*PV")),
-        # Guild short: [<guild> 여단] <Trekker>
-        ("guild_intro", re.compile(r"\[[^\]]*여단\]\s*(.+?)\s*$")),
-    ),
-    "CHT": (
-        ("trekker_pv", re.compile(r"《星塔旅人》\s*(.+?)\s*角色PV")),
-        ("trekker_call", re.compile(
-            r"旅人之邀\s*[|｜]\s*(.+?)\s*✧?\s*$")),
-        ("disc_preview", re.compile(
-            r"[祕秘]紋鑑賞\s*[—–-]+\s*[「『](.+?)[」』]")),
-        ("event_pv", re.compile(
-            r"[「『](.+?)[」』]\s*限[時时]活動PV")),
-        # Guild short: ✧<guild>丨<Trekker>✧
-        ("guild_intro", re.compile(
-            r"✧[^丨|｜]+[丨|｜]\s*(.+?)\s*✧?\s*$")),
-    ),
+    language: _patterns(pairs)
+    for language, pairs in _FLAGS["upload_patterns"].items()
 }
+
 
 def classify_upload(language, title, form=None):
     """Return (kind, name) for a channel upload, or None
@@ -153,14 +93,7 @@ def classify_upload(language, title, form=None):
     return None
 
 # CN post header patterns, searched in the first lines
-_CN_PATTERNS = (
-    ("trekker_pv", re.compile(r"《星塔旅人》\s*(.+?)\s*角色PV")),
-    ("trekker_call", re.compile(r"旅人初[见見]\s*[|｜]\s*(.+?)\s*$")),
-    ("disc_preview", re.compile(
-        r"[秘祕]纹[鉴鑑][赏賞]\s*[—–-]+\s*[「『](.+?)[」』]")),
-    ("event_pv", re.compile(r"[「『](.+?)[」』]\s*限[时時]活动PV")),
-    ("event_pv", re.compile(r"[「『](.+?)[」』]\s*限[时時]活動PV")),
-)
+_CN_PATTERNS = _patterns(_FLAGS["cn_patterns"])
 
 
 def classify_cn_post(post):

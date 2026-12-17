@@ -7,12 +7,14 @@ per-anchor filed set the renderer consumes, kept across runs so
 late-fill and the missing-language clock survive restarts.
 """
 
+from core.config import load_flags
 from core.storage import load_json, save_json
 
-UPLOADS_NAME = "video_uploads.json"
-STATE_NAME = "video_state.json"
-PLAN_NAME = "video_plan.json"
-LANGUAGES = ("EN", "JP", "KR", "CHT")
+_FLAGS = load_flags("sources/videos")
+UPLOADS_NAME = _FLAGS["uploads_record"]
+STATE_NAME = _FLAGS["state_record"]
+PLAN_NAME = _FLAGS["plan_record"]
+LANGUAGES = tuple(_FLAGS["upload_languages"])
 
 
 def load_uploads():

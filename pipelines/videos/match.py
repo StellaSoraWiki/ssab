@@ -17,14 +17,16 @@ from pathlib import Path
 
 import yaml
 
+from core.config import load_flags
 from pipelines.videos import classify
 
-LANGUAGES = ("EN", "JP", "KR", "CN", "CHT")
-WINDOW_DAYS = 14
-MISSING_AFTER_DAYS = 7
+_FLAGS = load_flags("sources/videos")
+LANGUAGES = tuple(_FLAGS["languages"])
+WINDOW_DAYS = _FLAGS["window_days"]
+MISSING_AFTER_DAYS = _FLAGS["missing_after_days"]
 
-_DEFAULT_ALIASES = Path(__file__).parent / "aliases.yaml"
-_DEFAULT_OVERRIDES = Path(__file__).parent / "overrides.yaml"
+_DEFAULT_ALIASES = Path(__file__).parent / _FLAGS["aliases_file"]
+_DEFAULT_OVERRIDES = Path(__file__).parent / _FLAGS["overrides_file"]
 
 
 def load_aliases(path=None):

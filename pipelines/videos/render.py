@@ -21,24 +21,14 @@ section is replaced.
 import mwparserfromhell
 
 from core import wikitext
+from core.config import load_flags
 
-LANGUAGES = ("EN", "JP", "KR", "CN", "CHT")
-LABELS = {
-    "EN": "English",
-    "JP": "Japanese",
-    "KR": "Korean",
-    "CN": "Chinese",
-    "CHT": "Traditional Chinese",
-}
+_FLAGS = load_flags("sources/videos")
+LANGUAGES = tuple(_FLAGS["languages"])
+LABELS = dict(_FLAGS["labels"])
 # Kinds without a heading render labels only, under the page heading
-HEADINGS = {
-    "trekker_pv": "Trekker PV",
-    "trekker_call": "Trekker's Call",
-    "guild_intro": "Guild Introduction",
-    "disc_preview": None,
-    "event_pv": None,
-}
-TREKKER_KINDS = ("trekker_pv", "trekker_call", "guild_intro")
+HEADINGS = dict(_FLAGS["headings"])
+TREKKER_KINDS = tuple(_FLAGS["trekker_kinds"])
 
 
 def _check(filed, kinds):

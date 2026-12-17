@@ -1,0 +1,159 @@
+# Languages videos are filed in, in render order.
+languages:
+- EN
+- JP
+- KR
+- CN
+- CHT
+# Languages with channel uploads in the store.
+upload_languages:
+- EN
+- JP
+- KR
+- CHT
+# Days either side of an anchor a counterpart may fall.
+window_days: 14
+# Days after an anchor a missing language is an exception.
+missing_after_days: 7
+# Full language names used as render labels.
+labels:
+  EN: English
+  JP: Japanese
+  KR: Korean
+  CN: Chinese
+  CHT: Traditional Chinese
+# Section heading per video kind; null renders labels only.
+headings:
+  trekker_pv: Trekker PV
+  trekker_call: Trekker's Call
+  guild_intro: Guild Introduction
+  disc_preview: null
+  event_pv: null
+# Kinds rendered on trekker pages.
+trekker_kinds:
+- trekker_pv
+- trekker_call
+- guild_intro
+# Edit summary keys the video pass may use.
+summary_keys:
+- video_attach_trekker
+- video_attach_disc
+- video_attach_event
+# Edit summary key per page family.
+page_summary_keys:
+  disc: video_attach_disc
+  event: video_attach_event
+  trekker: video_attach_trekker
+# Pages the pilot command plans for.
+pilot_pages:
+- Kaede
+- Welcome Back
+- A Riot of Blooms, A Scent of Sweetbrew
+# Watch URL template for an imported listing.
+watch_url_template: https://www.youtube.com/watch?v={video_id}
+# Title alias file name beside the matcher.
+aliases_file: aliases.yaml
+# Operator override file name beside the matcher.
+overrides_file: overrides.yaml
+# Record name holding channel uploads.
+uploads_record: video_uploads.json
+# Record name holding anchor state.
+state_record: video_state.json
+# Record name holding the latest plan.
+plan_record: video_plan.json
+# Lines of a post searched for an anchor header.
+header_lines: 5
+# Characters that decorate titles but are never part of a name.
+title_decoration: " \t✧\U0001F31F\U0001F4F3\U0001F4BF⭐★・|｜"
+# Bilibili BV identifier pattern.
+bv_pattern: \bBV[0-9A-Za-z]{10}\b
+# Anchor header patterns as kind and regex pairs.
+anchor_patterns:
+- - trekker_pv
+  - Stella Sora Trekker PV\s*\|\s*([^:\n]+?)\s*(?::|$)
+- - trekker_call
+  - Trekker['’]s Call\s*[|丨｜]\s*(.+?)\s*$
+- - disc_preview
+  - Stella Sora Runic Disc\s*[–—-]\s*[\"“](.+?)[\"”]\s*Preview
+- - event_pv
+  - Stella Sora Limited Event PV\s*\|\s*(.+?)\s*$
+# CN post header patterns as kind and regex pairs.
+cn_patterns:
+- - trekker_pv
+  - 《星塔旅人》\s*(.+?)\s*角色PV
+- - trekker_call
+  - 旅人初[见見]\s*[|｜]\s*(.+?)\s*$
+- - disc_preview
+  - '[秘祕]纹[鉴鑑][赏賞]\s*[—–-]+\s*[「『](.+?)[」』]'
+- - event_pv
+  - '[「『](.+?)[」』]\s*限[时時]活动PV'
+- - event_pv
+  - '[「『](.+?)[」』]\s*限[时時]活動PV'
+# Upload title patterns per language as kind and regex pairs.
+upload_patterns:
+  EN:
+  - - trekker_pv
+    - Stella Sora Trekker PV\s*\|\s*([^:\n]+?)\s*(?::|$)
+  - - trekker_call
+    - Trekker['’]s Call\s*[|丨｜]\s*(.+?)\s*$
+  - - disc_preview
+    - Stella Sora Runic Disc\s*[–—-]\s*[\"“](.+?)[\"”]\s*Preview
+  - - event_pv
+    - Stella Sora Limited Event PV\s*\|\s*(.+?)\s*$
+  - - guild_intro
+    - ✧[^|｜]+[|｜]\s*(.+?)\s*✧?\s*$
+  JP:
+  - - out_of_scope
+    - '[『「](.+?)[』」]\s*イメージPV'
+  - - out_of_scope
+    - (.+?)\s*イメージPV
+  - - disc_preview
+    - ロスレコ\s*[「『](.+?)[」』]\s*(?:楽曲紹介動画|イメージMV|楽曲紹介)
+  - - disc_preview
+    - ロスレコ\s*[「『](.+?)[」』]
+  - - event_pv
+    - '[「『](.+?)[」』]\s*イベントPV'
+  - - trekker_call
+    - '[『「](.+?)[』」][^『「]*声優発表'
+  - - trekker_call
+    - 声優発表\s*[|｜:：]\s*(.+?)\s*$
+  - - trekker_call
+    - (.+?)\s*声優発表
+  - - trekker_call
+    - 巡遊者紹介\s*[|｜]\s*[『「](.+?)[』」]
+  - - guild_intro
+    - キャラクター紹介\s*[|｜]\s*(.+?)\s*$
+  - - guild_intro
+    - '[『「](.+?)[』」][^『「]*キャラクター紹介'
+  - - guild_intro
+    - (.+?)\s*キャラクター紹介
+  - - trekker_pv
+    - 【ステラソラ】\s*[『「]?(.+?)[』」]?\s*PV\s*$
+  - - trekker_pv
+    - '[『「](.+?)[』」]\s*PV\s*$'
+  - - trekker_pv
+    - ^(.+?)\s*PV\s*$
+  KR:
+  - - trekker_pv
+    - 특별\s*PV\s*['‘](.+?)['’]
+  - - trekker_call
+    - \[여행가\s*친추\]\s*(.+?)\s*$
+  - - disc_preview
+    - 레코드\s*소개\s*[-–—]\s*['‘](.+?)['’]
+  - - event_pv
+    - 신규\s*이벤트\s*스토리\s*[「『](.+?)[」』]\s*PV
+  - - event_pv
+    - '[「『](.+?)[」』]\s*PV'
+  - - guild_intro
+    - \[[^\]]*여단\]\s*(.+?)\s*$
+  CHT:
+  - - trekker_pv
+    - 《星塔旅人》\s*(.+?)\s*角色PV
+  - - trekker_call
+    - 旅人之邀\s*[|｜]\s*(.+?)\s*✧?\s*$
+  - - disc_preview
+    - '[祕秘]紋鑑賞\s*[—–-]+\s*[「『](.+?)[」』]'
+  - - event_pv
+    - '[「『](.+?)[」』]\s*限[時时]活動PV'
+  - - guild_intro
+    - ✧[^丨|｜]+[丨|｜]\s*(.+?)\s*✧?\s*$

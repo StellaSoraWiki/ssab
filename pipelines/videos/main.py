@@ -21,6 +21,7 @@ from pathlib import Path
 import sys
 
 from connectors import youtube
+from core.config import load_flags
 from core.contracts import PageEditItem, Plan
 from core.publisher import Publisher, SummaryError
 from core.runtime import Runtime
@@ -28,11 +29,8 @@ from core.storage import load_json, save_json
 from core.wiki import live_text, load_summaries
 from pipelines.videos import classify, match, render, store
 
-_SUMMARY_KEYS = (
-    "video_attach_trekker",
-    "video_attach_disc",
-    "video_attach_event",
-)
+_FLAGS = load_flags("sources/videos")
+_SUMMARY_KEYS = tuple(_FLAGS["summary_keys"])
 _KIND_SUMMARY = {
     "trekker_pv": "video_attach_trekker",
     "trekker_call": "video_attach_trekker",
@@ -40,11 +38,7 @@ _KIND_SUMMARY = {
     "disc_preview": "video_attach_disc",
     "event_pv": "video_attach_event",
 }
-_PILOT_PAGES = {
-    "Kaede",
-    "Welcome Back",
-    "A Riot of Blooms, A Scent of Sweetbrew",
-}
+_PILOT_PAGES = set(_FLAGS["pilot_pages"])
 _ADAPTERS = {"youtube_rss": youtube}
 
 
@@ -127,7 +121,7 @@ def stage_import_listings(directory):
                         "title": title,
                         "published": published,
                         "form": "shorts" if form == "shorts" else "watch",
-                        "url": f"https://www.youtube.com/watch?v={video_id}",
+                        "url": _FLAGS["watch_url_template"].format(video_id=video_id),
                     }
                 )
         new = store.merge_uploads(uploads, language, records)
@@ -254,13 +248,13 @@ def build_plan(pages=None, kinds=None, now=None,
             continue
         if "disc_preview" in kinds_filed:
             new_text = render.render_disc_page(text, kinds_filed)
-            summary_key = "video_attach_disc"
+            summary_key = _FLAGS["page_summary_keys"]["disc"]
         elif "event_pv" in kinds_filed:
             new_text = render.render_event_page(text, kinds_filed)
-            summary_key = "video_attach_event"
+            summary_key = _FLAGS["page_summary_keys"]["event"]
         else:
             new_text = render.render_trekker_page(text, kinds_filed)
-            summary_key = "video_attach_trekker"
+            summary_key = _FLAGS["page_summary_keys"]["trekker"]
         if new_text != text:
             edits.append(
                 PageEditItem(
