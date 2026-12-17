@@ -1,0 +1,234 @@
+# Generated from a StellaSoraData checkout; do not edit.
+# Regenerate: uv run python -m pipelines.stickers.characters
+# followed by the checkout path. See characters.py.
+characters:
+  103:
+    EN: "Amber"
+    JP: "コハク"
+    KR: "코하쿠"
+    CN: "琥珀"
+  107:
+    EN: "Tilia"
+    JP: "ティリア"
+    KR: "틸리아"
+    CN: "缇莉娅"
+  108:
+    EN: "Kasimira"
+    JP: "カシミラ"
+    KR: "카시미라"
+    CN: "卡西米拉"
+  110:
+    EN: "Firenze"
+    JP: "フィレン"
+    KR: "피렌"
+    CN: "翡冷翠"
+  111:
+    EN: "Iris"
+    JP: "アヤメ"
+    KR: "아야메"
+    CN: "鸢尾"
+  112:
+    EN: "Noya"
+    JP: "セイナ"
+    KR: "세이나"
+    CN: "尘沙"
+  113:
+    EN: "Shimiao"
+    JP: "シーミャオ"
+    KR: "시먀오"
+    CN: "师渺"
+  114:
+    EN: "Chaton"
+    JP: "シャトン"
+    KR: "샤통"
+    CN: "猫眼"
+  115:
+    EN: "Firefly"
+    JP: "ホタル"
+    KR: "호타루"
+    CN: "火垂"
+  116:
+    EN: "Ridge"
+    JP: "レイセン"
+    KR: "레이센"
+    CN: "岭川"
+  117:
+    EN: "Jinglin"
+    JP: "ジンリン"
+    KR: "징린"
+    CN: "璟麟"
+  118:
+    EN: "Coronis"
+    JP: "クルニス"
+    KR: "크루니스"
+    CN: "科洛妮丝"
+  119:
+    EN: "Nanoha"
+    JP: "ナノハ"
+    KR: "나노하"
+    CN: "花原"
+  120:
+    EN: "Canace"
+    JP: "カナーチェ"
+    KR: "카나체"
+    CN: "卡娜丝"
+  121:
+    EN: "Kaede"
+    JP: "カエデ"
+    KR: "카에데"
+    CN: "枫"
+  123:
+    EN: "Ann"
+    JP: "アンズ"
+    KR: "안즈"
+    CN: "杏子"
+  125:
+    EN: "Freesia"
+    JP: "フリージア"
+    KR: "프리지아"
+    CN: "苍兰"
+  126:
+    EN: "Flora"
+    JP: "フローラ"
+    KR: "플로라"
+    CN: "紫槿"
+  127:
+    EN: "Teresa"
+    JP: "テレサ"
+    KR: "테레사"
+    CN: "特丽莎"
+  130:
+    EN: "Donna"
+    JP: "トーナ"
+    KR: "토나"
+    CN: "多娜"
+  132:
+    EN: "Minova"
+    JP: "ミネルバ"
+    KR: "미네르바"
+    CN: "密涅瓦"
+  133:
+    EN: "Nazuka"
+    JP: "ナツカ"
+    KR: "나츠카"
+    CN: "夏花"
+  134:
+    EN: "Fuyuka"
+    JP: "フユカ"
+    KR: "후유카"
+    CN: "冬香"
+  135:
+    EN: "Mistique"
+    JP: "ミスティ"
+    KR: "미스티"
+    CN: "雾语"
+  137:
+    EN: "Eleanor"
+    JP: "エレノア"
+    KR: "엘레노어"
+    CN: "埃莉诺"
+  139:
+    EN: "Allie"
+    JP: "エリー"
+    KR: "엘리"
+    CN: "艾蕾"
+  140:
+    EN: "Sparkla"
+    JP: "スパクル"
+    KR: "스파클"
+    CN: "斯帕克拉"
+  141:
+    EN: "Chixia"
+    JP: "チーシア"
+    KR: "치시아"
+    CN: "赤霞"
+  142:
+    EN: "Cosette"
+    JP: "コゼット"
+    KR: "코제트"
+    CN: "珂赛特"
+  143:
+    EN: "Wraith"
+    JP: "レイス"
+    KR: "레이스"
+    CN: "风影"
+  144:
+    EN: "Chitose"
+    JP: "チトセ"
+    KR: "치토세"
+    CN: "千都世"
+  145:
+    EN: "Otoha"
+    JP: "オトハ"
+    KR: "오토하"
+    CN: "乙叶"
+  147:
+    EN: "Caramel"
+    JP: "キャラメル"
+    KR: "캐러멜"
+    CN: "焦糖"
+  149:
+    EN: "Gerie"
+    JP: "グレイ"
+    KR: "그레이"
+    CN: "格芮"
+  150:
+    EN: "Laru"
+    JP: "ラール"
+    KR: "라루"
+    CN: "菈露"
+  155:
+    EN: "Shia"
+    JP: "シア"
+    KR: "시아"
+    CN: "希娅"
+  156:
+    EN: "Nazuna"
+    JP: "ナズナ"
+    KR: "나즈나"
+    CN: "小禾"
+  157:
+    EN: "Karin"
+    JP: "カリン"
+    KR: "카린"
+    CN: "花铃"
+  158:
+    EN: "Snowish Laru"
+    JP: "ラール（聖夜）"
+    KR: "라루(이브)"
+    CN: "菈露（圣夜）"
+  159:
+    EN: "Springseek Coronis"
+    JP: "クルニス（華服）"
+    KR: "크루니스(새해)"
+    CN: "科洛妮丝（新春）"
+  160:
+    EN: "Suntide Willow"
+    JP: "ウィロー（水着）"
+    KR: "윌로(여름)"
+    CN: "薇洛（盛夏）"
+  161:
+    EN: "Leafia"
+    JP: "スグハ"
+    KR: "스구하"
+    CN: "优叶"
+  162:
+    EN: "Firstlight Noya"
+    JP: "セイナ（原点）"
+    KR: "세이나(기원)"
+    CN: "尘沙（源初）"
+  997:
+    EN: "Spellbound Golem (Left Hand)"
+    JP: "太古ノ巨神兵（左手）"
+    KR: "태고의 거신병(왼손)"
+    CN: "魔侍巨像（左手）"
+  998:
+    EN: "Spellbound Golem (Right Hand)"
+    JP: "太古ノ巨神兵（右手）"
+    KR: "태고의 거신병(오른손)"
+    CN: "魔侍巨像（右手）"
+  999:
+    EN: "Spellbound Golem"
+    JP: "太古ノ巨神兵"
+    KR: "태고의 거신병"
+    CN: "魔侍巨像"

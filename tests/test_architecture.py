@@ -282,6 +282,7 @@ ENTRY_POINTS = {
     "pipelines/posts/smp/smp_step6_verify.py",
     "pipelines/posts/tracker/grok_ingest.py",
     "pipelines/posts/tracker/tracker_main.py",
+    "pipelines/stickers/characters.py",
     "pipelines/stickers/main.py",
     "pipelines/stickers/audit_fix/main.py",
     "pipelines/stickers/audit_fix/step1_sweep.py",

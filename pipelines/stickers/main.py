@@ -24,6 +24,7 @@ from core.publisher import Publisher
 from core.storage import DATA
 from core.wiki import api_get, live_text, load_summaries
 from pipelines.stickers import (
+    characters,
     fetch,
     manifest,
     match,
@@ -143,6 +144,16 @@ def _build_plan(pack):
                     [DATA / row["path"] for row in entries],
                     silhouette_scorer=silhouette.match_silhouettes,
                 )
+    extra_exceptions = []
+    if not pack_manifest.get("stickers"):
+        # Character names resolve from the generated name
+        # table through the named counterpart files; the
+        # manifest list, when present, stays authoritative
+        rows, extra_exceptions = characters.derive_rows(
+            record, matches
+        )
+        if rows:
+            pack_manifest = {**pack_manifest, "stickers": rows}
     pack_category = _FLAGS["pack_category"].format(pack=pack)
     exists = _page_exists(f"Category:{pack_category}")
     return plan.build_plan(
@@ -151,6 +162,7 @@ def _build_plan(pack):
         matches,
         DATA,
         pack_category_exists=exists,
+        extra_exceptions=extra_exceptions,
     )
 
 

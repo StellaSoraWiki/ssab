@@ -55,7 +55,7 @@ def _text(language, pack_category, row, parent_title):
 
 
 def build_plan(record, manifest, matches, data_dir,
-               pack_category_exists=False):
+               pack_category_exists=False, extra_exceptions=()):
     """Return the publisher Plan for one fetched pack.
 
     record is the store fetch record, matches maps language to
@@ -72,7 +72,7 @@ def build_plan(record, manifest, matches, data_dir,
         )
     rows = manifest.get("stickers") or []
     verified = len(rows) == len(en_files)
-    exceptions = []
+    exceptions = list(extra_exceptions)
     notes = []
     if not verified:
         exceptions.append(

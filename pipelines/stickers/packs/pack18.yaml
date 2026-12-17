@@ -1,6 +1,8 @@
-# Operator-verified data for one sticker pack. The stickers list
-# stays empty until a person confirms the character of every
-# sticker from the fetched sheet; see ../manifest.py.
+# Operator-verified data for one sticker pack. Character
+# names resolve through ../character_names.yaml, generated
+# from StellaSoraData name mappings, via the named Korean
+# files paired to the English order by content matching;
+# see ../characters.py.
 pack: "18"
 title: Daily Life in Monoliths
 sources:
@@ -10,4 +12,20 @@ sources:
     fankit_pack: 23
   KR:
     drive_folder_id: 1fJzOe3muL_sEtbd47BlskfrVYb2J6xor
-stickers: []
+stickers:
+  - {character: Kaede, id: 1}
+  - {character: Kaede, id: 2}
+  - {character: Kaede, id: 3}
+  - {character: Kaede, id: 4}
+  - {character: Kasimira, id: 1}
+  - {character: Kasimira, id: 2}
+  - {character: Kasimira, id: 3}
+  - {character: Kasimira, id: 4}
+  - {character: Chaton, id: 1}
+  - {character: Chaton, id: 2}
+  - {character: Chaton, id: 3}
+  - {character: Chaton, id: 4, categories: [Chaton, Kasimira]}
+  - {character: Minova, id: 1}
+  - {character: Minova, id: 2}
+  - {character: Minova, id: 3}
+  - {character: Minova, id: 4}

@@ -24,5 +24,13 @@ Upload the pack. Nothing changes on the wiki until you add
 uv run python -m pipelines.stickers.main upload 18 --apply
 ```
 
+Character names come from `character_names.yaml`, generated
+from a StellaSoraData checkout. Regenerate it when new
+characters ship:
+
+```bash
+uv run python -m pipelines.stickers.characters PATH
+```
+
 *   [Audit and fix existing sticker files](audit_fix/README.md)
 *   [Legacy pack uploads](uploads/README.md)

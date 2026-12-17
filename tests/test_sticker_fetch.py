@@ -49,7 +49,16 @@ class ManifestTest(unittest.TestCase):
         self.assertEqual(
             loaded["sources"]["JP"], {"fankit_pack": 23}
         )
-        self.assertEqual(loaded["stickers"], [])
+        self.assertEqual(len(loaded["stickers"]), 16)
+        self.assertEqual(
+            loaded["stickers"][11],
+            {
+                "character": "Chaton",
+                "id": 4,
+                "categories": ["Chaton", "Kasimira"],
+            },
+        )
+        self.assertEqual(loaded["stickers"][15]["character"], "Minova")
 
     def test_unknown_pack_raises(self):
         with self.assertRaises(RuntimeError):
