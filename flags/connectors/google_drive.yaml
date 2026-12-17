@@ -1,0 +1,12 @@
+# URL that downloads one publicly shared file by ID.
+download_url: https://drive.usercontent.google.com/download
+# URL of the embedded view that lists one publicly shared folder.
+folder_view_url: https://drive.google.com/embeddedfolderview
+# Maximum attempts for a request.
+transport_attempts: 5
+# Maximum seconds to wait for a request.
+timeout_seconds: 120
+# First retry wait in seconds; each retry doubles it.
+backoff_start_seconds: 5
+# Longest retry wait in seconds.
+backoff_cap_seconds: 120

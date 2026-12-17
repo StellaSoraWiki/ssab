@@ -1,0 +1,30 @@
+# Sticker pack sources, one per language channel. A channel says
+# where packs of that language are published; the locator of one
+# pack (a Drive file or folder ID, a fan-kit pack number) is named
+# by that pack's manifest, because each pack is announced with its
+# own link. A language with no channel here has no deterministic
+# download and is reported as an exception instead of fetched.
+sources:
+  stickers_en:
+    kind: google_drive
+    enabled: true
+    language: EN
+    options:
+      # The manifest names one shared archive file per pack.
+      locator: file
+  stickers_jp:
+    kind: fankit
+    enabled: true
+    language: JP
+    endpoint: https://stellasora.jp
+    options:
+      # The manifest names the pack number in the site's own
+      # numbering, which differs from the English pack number.
+      locator: pack_number
+  stickers_kr:
+    kind: google_drive
+    enabled: true
+    language: KR
+    options:
+      # The manifest names one shared folder of loose files.
+      locator: folder

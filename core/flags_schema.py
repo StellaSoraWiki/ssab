@@ -100,6 +100,22 @@ SCHEMAS = {
         "backoff_start_seconds": "number",
         "backoff_cap_seconds": "number",
     },
+    "connectors/google_drive": {
+        "download_url": "str",
+        "folder_view_url": "str",
+        "transport_attempts": "int",
+        "timeout_seconds": "number",
+        "backoff_start_seconds": "number",
+        "backoff_cap_seconds": "number",
+    },
+    "connectors/fankit": {
+        "pack_list_path": "str",
+        "page_size": "int",
+        "transport_attempts": "int",
+        "timeout_seconds": "number",
+        "backoff_start_seconds": "number",
+        "backoff_cap_seconds": "number",
+    },
     "connectors/pacchi": {
         "poll_enabled": "bool",
         "pacchi_backoff_seconds": ("list", "number"),
@@ -175,12 +191,15 @@ SCHEMAS = {
     },
     "sources/stickers": {
         "switches": {
+            "fetch": "bool",
             "match": "bool",
             "upload": "bool",
             "audit_apply": "bool",
         },
         "hash_size": "int",
         "hash_max_distance": "int",
+        "match_max_distance": "int",
+        "match_margin": "int",
         "pack_signature_size": "int",
         "image_limit": "int",
         "timeout_seconds": "number",

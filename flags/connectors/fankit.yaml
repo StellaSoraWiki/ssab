@@ -1,0 +1,12 @@
+# Path of the sticker pack list endpoint on a fan-kit site.
+pack_list_path: /api/resource/meme
+# Packs to request per list page.
+page_size: 50
+# Maximum attempts for a request.
+transport_attempts: 5
+# Maximum seconds to wait for a request.
+timeout_seconds: 120
+# First retry wait in seconds; each retry doubles it.
+backoff_start_seconds: 5
+# Longest retry wait in seconds.
+backoff_cap_seconds: 120

@@ -1,5 +1,7 @@
 # Enable or disable each operation.
 switches:
+  # Fetch sticker packs from their published sources.
+  fetch: true
   # Run sticker image matching.
   match: true
   # Allow the sticker upload pipeline to write files.
@@ -10,6 +12,12 @@ switches:
 hash_size: 16
 # Maximum Hamming distance for a sticker match.
 hash_max_distance: 64
+# Maximum perceptual-hash distance for a counterpart sticker to
+# count as the same sticker as its English reference.
+match_max_distance: 28
+# Minimum distance margin over the runner-up candidate for a
+# counterpart match to count as unambiguous.
+match_margin: 3
 # Width and height of a sticker pack comparison signature.
 pack_signature_size: 16
 # Maximum file results to request per wiki API call.
