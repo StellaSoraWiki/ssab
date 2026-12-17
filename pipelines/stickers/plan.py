@@ -126,6 +126,7 @@ def build_plan(record, manifest, matches, data_dir,
         )
         matched = 0
         worst = 0
+        silhouette = []
         for index, entry in enumerate(en_files):
             match = language_matches.get(index)
             if match is None:
@@ -135,7 +136,10 @@ def build_plan(record, manifest, matches, data_dir,
                 )
                 continue
             matched += 1
-            worst = max(worst, match["distance"])
+            if match.get("method") == "silhouette":
+                silhouette.append(match)
+            else:
+                worst = max(worst, match["distance"])
             counterpart = entries[match["index"]]
             row = rows[index] if verified else None
             extension = (
@@ -157,10 +161,21 @@ def build_plan(record, manifest, matches, data_dir,
                     exists_summary_key="file_upload",
                 )
             )
-        notes.append(
+        note = (
             f"{language}: matched {matched}/{len(en_files)} "
             f"(worst distance {worst})"
         )
+        if silhouette:
+            note += (
+                f"; {len(silhouette)} by silhouette "
+                f"(lowest score "
+                f"{min(m['score'] for m in silhouette):.3f}, "
+                f"lowest IoU "
+                f"{min(m['iou'] for m in silhouette):.3f}, "
+                f"thinnest margin "
+                f"{min(m['margin'] for m in silhouette):.3f})"
+            )
+        notes.append(note)
     return Plan(
         file_uploads=tuple(uploads),
         page_creates=tuple(page_creates),

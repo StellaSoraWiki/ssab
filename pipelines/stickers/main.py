@@ -23,7 +23,15 @@ from core.config import load_flags
 from core.publisher import Publisher
 from core.storage import DATA
 from core.wiki import api_get, live_text, load_summaries
-from pipelines.stickers import fetch, manifest, match, plan, sheet, store
+from pipelines.stickers import (
+    fetch,
+    manifest,
+    match,
+    plan,
+    sheet,
+    silhouette,
+    store,
+)
 
 _FLAGS = load_flags("sources/stickers")
 _SWITCHES = _FLAGS["switches"]
@@ -133,6 +141,7 @@ def _build_plan(pack):
                 matches[language] = match.match_counterparts(
                     en_files,
                     [DATA / row["path"] for row in entries],
+                    silhouette_scorer=silhouette.match_silhouettes,
                 )
     pack_category = _FLAGS["pack_category"].format(pack=pack)
     exists = _page_exists(f"Category:{pack_category}")

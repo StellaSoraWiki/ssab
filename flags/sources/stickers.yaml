@@ -18,6 +18,21 @@ match_max_distance: 28
 # Minimum distance margin over the runner-up candidate for a
 # counterpart match to count as unambiguous.
 match_margin: 3
+# Height in pixels that sticker silhouettes are normalized to
+# before alignment scoring.
+silhouette_height: 160
+# Smallest and largest scale factors searched when aligning a
+# counterpart silhouette to its English reference.
+silhouette_scale_min: 0.90
+silhouette_scale_max: 1.10
+# Scale factor increment for the silhouette alignment search.
+silhouette_scale_step: 0.01
+# Minimum silhouette alignment score for a counterpart to
+# count as the same sticker as its English reference.
+silhouette_min_score: 0.85
+# Minimum silhouette score margin over the runner-up
+# candidate for a counterpart match to count as unambiguous.
+silhouette_margin: 0.005
 # Width and height of a sticker pack comparison signature.
 pack_signature_size: 16
 # Maximum file results to request per wiki API call.

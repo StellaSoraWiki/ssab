@@ -24,8 +24,8 @@ class MatchCounterpartsTest(unittest.TestCase):
             ),
         )
         self.assertEqual(exceptions, [])
-        self.assertEqual(matches[0], {"index": 0, "distance": 1})
-        self.assertEqual(matches[1], {"index": 1, "distance": 2})
+        self.assertEqual(matches[0], {"index": 0, "distance": 1, "method": "hash"})
+        self.assertEqual(matches[1], {"index": 1, "distance": 2, "method": "hash"})
 
     def test_far_ambiguous_and_claimed_become_exceptions(self):
         matches, exceptions = match.match_counterparts(
@@ -40,7 +40,7 @@ class MatchCounterpartsTest(unittest.TestCase):
                 }
             ),
         )
-        self.assertEqual(matches, {0: {"index": 3, "distance": 1}})
+        self.assertEqual(matches, {0: {"index": 3, "distance": 1, "method": "hash"}})
         self.assertEqual(len(exceptions), 3)
 
 

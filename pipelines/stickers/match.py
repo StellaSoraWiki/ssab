@@ -42,6 +42,7 @@ def match_counterparts(
     scorer=None,
     max_distance=None,
     margin=None,
+    silhouette_scorer=None,
 ):
     """Match counterpart files to English files by image content.
 
@@ -50,6 +51,12 @@ def match_counterparts(
     for accepted matches only. A counterpart whose best English
     sticker is too far, ambiguous, or already claimed by a
     closer counterpart becomes an exception naming the file.
+
+    When silhouette_scorer is given, counterparts the hash
+    cannot pair are retried against the unclaimed English
+    stickers by silhouette alignment, for channels that
+    publish the same artwork reframed. Their matches carry
+    "score", "iou", and "margin" instead of "distance".
     """
     scorer = scorer or _score
     if max_distance is None:
@@ -57,32 +64,68 @@ def match_counterparts(
     if margin is None:
         margin = _FLAGS["match_margin"]
     claims = []
-    exceptions = []
+    pending = []
     for index, path in enumerate(counterpart_files):
         distances = scorer(path, en_files)
         ranked = sorted(range(len(distances)), key=distances.__getitem__)
         best = ranked[0]
         runner_up = distances[ranked[1]] if len(ranked) > 1 else None
         if distances[best] > max_distance:
-            exceptions.append(
+            pending.append((
+                index,
                 f"{path}: no English sticker within distance "
-                f"{max_distance} (best {distances[best]})"
-            )
+                f"{max_distance} (best {distances[best]})",
+            ))
             continue
         if runner_up is not None and runner_up - distances[best] < margin:
-            exceptions.append(
+            pending.append((
+                index,
                 f"{path}: ambiguous English match "
-                f"(best {distances[best]}, runner-up {runner_up})"
-            )
+                f"(best {distances[best]}, runner-up {runner_up})",
+            ))
             continue
         claims.append((distances[best], best, index))
     matches = {}
     for distance, en_index, index in sorted(claims):
         if en_index in matches:
-            exceptions.append(
+            pending.append((
+                index,
                 f"{counterpart_files[index]}: English sticker "
-                f"{en_index + 1} already claimed by a closer match"
-            )
+                f"{en_index + 1} already claimed by a closer match",
+            ))
             continue
-        matches[en_index] = {"index": index, "distance": distance}
+        matches[en_index] = {
+            "index": index,
+            "distance": distance,
+            "method": "hash",
+        }
+    if silhouette_scorer is None or not pending:
+        return matches, [message for _, message in pending]
+    return _silhouette_fallback(
+        en_files, counterpart_files, matches, pending,
+        silhouette_scorer,
+    )
+
+
+def _silhouette_fallback(en_files, counterpart_files, matches,
+                         pending, silhouette_scorer):
+    """Retry hash-unpaired counterparts by silhouette alignment."""
+    free_en = [
+        index for index in range(len(en_files))
+        if index not in matches
+    ]
+    if not free_en:
+        return matches, [message for _, message in pending]
+    retry = [index for index, _ in pending]
+    found, exceptions = silhouette_scorer(
+        [en_files[index] for index in free_en],
+        [counterpart_files[index] for index in retry],
+    )
+    for local_en, match in found.items():
+        match = dict(match)
+        match["index"] = retry[match["index"]]
+        matches[free_en[local_en]] = match
+    # Silhouette exceptions name every unpaired retry file
+    # with the alignment evidence; they replace the hash
+    # messages for those files
     return matches, exceptions
