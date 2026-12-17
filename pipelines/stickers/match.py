@@ -1,0 +1,88 @@
+# SPDX-License-Identifier: CC0-1.0
+
+"""Match counterpart stickers to the English pack order.
+
+The English files define sticker identity and order. Each
+counterpart language's files are scored against every English
+sticker with the perceptual-hash worker, so numbering offsets
+and renamed files need no assumptions: a counterpart counts as
+the same sticker only when its best English match is close
+and unambiguous. Anything else is reported, never forced.
+"""
+
+import os
+
+from core.config import ROOT, load_flags
+from core.sigmatch import score_candidates
+
+_FLAGS = load_flags("sources/stickers")
+_WHASH = load_flags("core/sigmatch")
+_SIGMATCH_BINARY = os.getenv("SSAB_SIGMATCH_BINARY") or (
+    ROOT / "tools" / "sigmatch" / "sigmatch"
+)
+
+
+def _score(reference, candidates):
+    """Score candidate paths against one reference path."""
+    scores = score_candidates(
+        _SIGMATCH_BINARY,
+        _WHASH["hash_size"],
+        reference,
+        [
+            {"id": str(index), "path": str(path)}
+            for index, path in enumerate(candidates)
+        ],
+    )
+    return [score["distance"] for score in scores]
+
+
+def match_counterparts(
+    en_files,
+    counterpart_files,
+    scorer=None,
+    max_distance=None,
+    margin=None,
+):
+    """Match counterpart files to English files by image content.
+
+    Returns (matches, exceptions). matches maps each English
+    index to {"index": counterpart index, "distance": score}
+    for accepted matches only. A counterpart whose best English
+    sticker is too far, ambiguous, or already claimed by a
+    closer counterpart becomes an exception naming the file.
+    """
+    scorer = scorer or _score
+    if max_distance is None:
+        max_distance = _FLAGS["match_max_distance"]
+    if margin is None:
+        margin = _FLAGS["match_margin"]
+    claims = []
+    exceptions = []
+    for index, path in enumerate(counterpart_files):
+        distances = scorer(path, en_files)
+        ranked = sorted(range(len(distances)), key=distances.__getitem__)
+        best = ranked[0]
+        runner_up = distances[ranked[1]] if len(ranked) > 1 else None
+        if distances[best] > max_distance:
+            exceptions.append(
+                f"{path}: no English sticker within distance "
+                f"{max_distance} (best {distances[best]})"
+            )
+            continue
+        if runner_up is not None and runner_up - distances[best] < margin:
+            exceptions.append(
+                f"{path}: ambiguous English match "
+                f"(best {distances[best]}, runner-up {runner_up})"
+            )
+            continue
+        claims.append((distances[best], best, index))
+    matches = {}
+    for distance, en_index, index in sorted(claims):
+        if en_index in matches:
+            exceptions.append(
+                f"{counterpart_files[index]}: English sticker "
+                f"{en_index + 1} already claimed by a closer match"
+            )
+            continue
+        matches[en_index] = {"index": index, "distance": distance}
+    return matches, exceptions

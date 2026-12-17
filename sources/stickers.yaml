@@ -21,6 +21,8 @@ sources:
       # The manifest names the pack number in the site's own
       # numbering, which differs from the English pack number.
       locator: pack_number
+      # Pack list title for one pack number on this site.
+      title_template: "第{pack}弾"
   stickers_kr:
     kind: google_drive
     enabled: true

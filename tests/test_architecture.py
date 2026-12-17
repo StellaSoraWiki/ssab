@@ -130,6 +130,35 @@ class VideosPipelineRulesTest(unittest.TestCase):
             )
 
 
+class StickersPipelineRulesTest(unittest.TestCase):
+    def test_sticker_modules_import_no_connectors(self):
+        # The legacy uploads island predates the layering and is
+        # reference only; the modern modules beside it follow the
+        # same rule as news and videos, with main.py as the one
+        # composition root that registers connectors
+        for path in _python_files(ROOT / "pipelines" / "stickers"):
+            if path.name == "main.py":
+                continue
+            if "uploads" in path.parts or "audit_fix" in path.parts:
+                continue
+            modules, _ = _imports(path)
+            for module in modules:
+                self.assertFalse(
+                    module == "connectors"
+                    or module.startswith("connectors."),
+                    f"{path}: sticker module imports {module}",
+                )
+
+    def test_sticker_modules_import_no_wiki_write_functions(self):
+        for path in _python_files(ROOT / "pipelines" / "stickers"):
+            _, names = _imports(path)
+            self.assertEqual(
+                _write_function_imports(names),
+                set(),
+                f"{path}: sticker module imports a wiki write function",
+            )
+
+
 class PublisherRulesTest(unittest.TestCase):
     def test_only_the_publisher_writes_through_core_wiki(self):
         areas = [
@@ -253,6 +282,7 @@ ENTRY_POINTS = {
     "pipelines/posts/smp/smp_step6_verify.py",
     "pipelines/posts/tracker/grok_ingest.py",
     "pipelines/posts/tracker/tracker_main.py",
+    "pipelines/stickers/main.py",
     "pipelines/stickers/audit_fix/main.py",
     "pipelines/stickers/audit_fix/step1_sweep.py",
     "pipelines/stickers/audit_fix/step2_plan.py",
