@@ -15,6 +15,7 @@ Without --apply the run plans only and writes nothing to the wiki.
 """
 
 import os
+import calendar
 import re
 import sys
 import time
@@ -555,6 +556,39 @@ def classify_post(p, lang):
         if "노바 낙서장" in t:
             return "Nova (KR)"
     return None
+
+
+def sticker_heads_ups(pool, classified, reported, seed_before_ms):
+    """Unreported sticker posts in the pools, and the updated set.
+
+    Heads-ups are pool-wide and state-tracked, not gated on posts
+    fetched during the run: pooled posts can arrive through other
+    ingest paths between runs. On the first run with no reported
+    set, posts at or before seed_before_ms are seeded as reported
+    so historical packs do not flood the report
+    """
+    items = []
+    updated = set(reported)
+    for lang in LANGS:
+        for p in pool.get(lang, []):
+            if classified[lang].get(p["id"]) != "STICKERS":
+                continue
+            if p["id"] in updated:
+                continue
+            updated.add(p["id"])
+            if not reported and p["timestamp_ms"] <= seed_before_ms:
+                continue
+            items.append(
+                {
+                    "lang": lang,
+                    "id": p["id"],
+                    "date": p["date_utc"],
+                    "url": p["url"],
+                    "text_head": (p["text"] or "")[:120],
+                }
+            )
+    items.sort(key=lambda item: item["date"])
+    return items, updated
 
 
 def extract_title(series, text):
@@ -1129,24 +1163,40 @@ def main(argv=None):
     anchors.sort(key=lambda p: p["timestamp_ms"])
     log(f"anchors (new EN series posts): {len(anchors)}")
 
-    # oddballs + sticker heads-ups: only posts newly fetched this run
+    # Sticker heads-ups are pool-wide: pooled posts can arrive
+    # through other ingest paths between tracker runs
+    last_run = state.get("last_run_utc") or ""
+    seed_before_ms = 0
+    if last_run:
+        seed_before_ms = (
+            calendar.timegm(time.strptime(last_run, "%Y-%m-%dT%H:%M:%SZ"))
+            * 1000
+        )
+    heads_ups, sticker_reported = sticker_heads_ups(
+        pool,
+        classified,
+        set(state.get("sticker_reported", [])),
+        seed_before_ms,
+    )
+    REPORT["sticker_heads_up"].extend(heads_ups)
+
+    # Oddballs: only posts newly fetched this run
     for lang in LANGS:
         for pid in sorted(new_ids):
             p = pool_by_id[lang].get(pid)
             if p is None:
                 continue
             c = classified[lang].get(pid)
-            item = {
-                "lang": lang,
-                "id": pid,
-                "date": p["date_utc"],
-                "url": p["url"],
-                "text_head": (p["text"] or "")[:120],
-            }
-            if c == "STICKERS":
-                REPORT["sticker_heads_up"].append(item)
-            elif c is None and pid not in processed:
-                REPORT["oddballs"].append(item)
+            if c is None and pid not in processed:
+                REPORT["oddballs"].append(
+                    {
+                        "lang": lang,
+                        "id": pid,
+                        "date": p["date_utc"],
+                        "url": p["url"],
+                        "text_head": (p["text"] or "")[:120],
+                    }
+                )
 
     # ---- sibling categories (live) if any SMP work is possible --------
     sib_cats = {}
@@ -1852,6 +1902,7 @@ def main(argv=None):
         state["processed_post_ids"] = sorted(new_processed)
         state["series_frontier_ms"] = frontiers
         state["stale_reported"] = sorted(stale_reported)
+        state["sticker_reported"] = sorted(sticker_reported)
         tracker_run = {
             "started": run_started,
             "dry_run": DRY,
