@@ -23,3 +23,7 @@ packs-en/
 final/
 unpacked/
 visuals/
+# fetched sticker payloads: raw archives, images, and sheets
+data/sticker_raw/
+data/sticker_packs/
+data/sticker_sheets/

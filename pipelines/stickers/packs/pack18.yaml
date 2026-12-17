@@ -1,0 +1,13 @@
+# Operator-verified data for one sticker pack. The stickers list
+# stays empty until a person confirms the character of every
+# sticker from the fetched sheet; see ../manifest.py.
+pack: "18"
+title: Daily Life in Monoliths
+sources:
+  EN:
+    drive_file_id: 12Lt6jJTnnNCPJn-crilUAN78hX2bdx2y
+  JP:
+    fankit_pack: 23
+  KR:
+    drive_folder_id: 1fJzOe3muL_sEtbd47BlskfrVYb2J6xor
+stickers: []
