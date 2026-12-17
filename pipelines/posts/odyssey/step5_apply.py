@@ -71,7 +71,6 @@ EN_LANG_CAT = "[[Category:English images]]"
 # with the single-newline form are fixed with a follow-up edit using
 # the current post_add_template_and_source summary
 NEW_SEP = "\n\n"
-OLD_SEP = "\n"
 
 
 def with_sep(text, sep):

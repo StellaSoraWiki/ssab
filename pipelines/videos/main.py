@@ -31,13 +31,6 @@ from pipelines.videos import classify, match, render, store
 
 _FLAGS = load_flags("sources/videos")
 _SUMMARY_KEYS = tuple(_FLAGS["summary_keys"])
-_KIND_SUMMARY = {
-    "trekker_pv": "video_attach_trekker",
-    "trekker_call": "video_attach_trekker",
-    "guild_intro": "video_attach_trekker",
-    "disc_preview": "video_attach_disc",
-    "event_pv": "video_attach_event",
-}
 _PILOT_PAGES = set(_FLAGS["pilot_pages"])
 _ADAPTERS = {"youtube_rss": youtube}
 

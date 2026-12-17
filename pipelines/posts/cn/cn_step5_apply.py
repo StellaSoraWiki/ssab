@@ -51,7 +51,6 @@ EN_LANG_CAT = "[[Category:English images]]"
 CN_LANG_CAT = "[[Category:Chinese images]]"
 WRITE_PAUSE = _FLAGS["cn_write_pause_seconds"]
 MISTI_116 = "Misti's Investigation Journal#116"
-SHARED_POST = "1228462010090389505"
 
 _log_fh = open(LOG_PATH, "a", encoding="utf-8")
 
