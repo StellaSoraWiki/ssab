@@ -3,14 +3,15 @@
 """Resolve sticker character names from the generated table.
 
 Character names are data, not operator guesswork. The table
-in character_names.yaml is generated from a StellaSoraData
-checkout, whose per-locale Character.json files map character
-IDs to names in each language:
+in character_names.yaml is generated from a checkout of
+the repository named in flags/sources/stickers.yaml, whose
+per-locale character files map character IDs to names in each
+language:
 
     uv run python -m pipelines.stickers.characters PATH
 
 PATH is the checkout root. The command reads only the
-Character.json text files and rewrites character_names.yaml
+character text files and rewrites character_names.yaml
 next to this module. Regenerate it when new characters ship;
 never edit the table by hand.
 
@@ -29,21 +30,18 @@ import sys
 
 import yaml
 
-TABLE_PATH = Path(__file__).parent / "character_names.yaml"
-_LOCALES = {
-    "EN": "EN/language/en_US/Character.json",
-    "JP": "JP/language/ja_JP/Character.json",
-    "KR": "KR/language/ko_KR/Character.json",
-    "CN": "CN/language/zh_CN/Character.json",
-}
-_KEY = re.compile(r"^Character\.(\d+)\.1$")
+from core.config import load_flags
+
+_FLAGS = load_flags("sources/stickers")
+TABLE_PATH = Path(__file__).parent / _FLAGS["character_table_file"]
+_KEY = re.compile(_FLAGS["character_key_pattern"])
 
 
 def generate_table(checkout):
     """Return the character table read from a data checkout."""
     checkout = Path(checkout)
     table = {}
-    for language, relative in _LOCALES.items():
+    for language, relative in _FLAGS["character_data_paths"].items():
         path = checkout / relative
         if not path.exists():
             continue
@@ -64,14 +62,16 @@ def write_table(checkout, table_path=TABLE_PATH):
     """Regenerate character_names.yaml from a data checkout."""
     table = generate_table(checkout)
     lines = [
-        "# Generated from a StellaSoraData checkout; do not edit.",
+        "# Generated from "
+        + _FLAGS["character_data_repo_url"]
+        + "; do not edit.",
         "# Regenerate: uv run python -m pipelines.stickers.characters",
         "# followed by the checkout path. See characters.py.",
         "characters:",
     ]
     for character_id, names in table.items():
         lines.append(f"  {character_id}:")
-        for language in _LOCALES:
+        for language in _FLAGS["character_data_paths"]:
             if language in names:
                 lines.append(
                     f"    {language}: "
@@ -114,7 +114,7 @@ def resolve_filename(name, language, table=None):
         sequence = int(match.group(1))
         stem = stem[:match.start()]
     character_ids = []
-    for part in stem.split("&"):
+    for part in stem.split(_FLAGS["character_name_separator"]):
         part = part.strip()
         if part not in by_name:
             raise ValueError(
@@ -124,7 +124,7 @@ def resolve_filename(name, language, table=None):
     return character_ids, sequence
 
 
-def derive_rows(record, matches, language="KR", table=None):
+def derive_rows(record, matches, language=None, table=None):
     """Derive manifest sticker rows from named counterpart files.
 
     matches is the match result for the language whose files
@@ -133,7 +133,10 @@ def derive_rows(record, matches, language="KR", table=None):
     empty rows when any English sticker cannot be named.
     """
     table = load_table() if table is None else table
-    en_files = record["files"].get("EN") or []
+    if language is None:
+        language = _FLAGS["named_counterpart_language"]
+    reference = _FLAGS["reference_language"]
+    en_files = record["files"].get(reference) or []
     entries = record["files"].get(language) or []
     language_matches = matches.get(language, ({}, []))[0]
     rows = []
@@ -155,7 +158,7 @@ def derive_rows(record, matches, language="KR", table=None):
         except ValueError as error:
             exceptions.append(str(error))
             continue
-        names = [table[character_id]["EN"]
+        names = [table[character_id][reference]
                  for character_id in character_ids]
         counts[names[0]] = counts.get(names[0], 0) + 1
         row = {
@@ -176,7 +179,7 @@ def main(argv=None):
     if len(argv) != 1:
         print(
             "usage: python -m pipelines.stickers.characters "
-            "STELLASORADATA_CHECKOUT",
+            "CHARACTER_DATA_CHECKOUT",
             file=sys.stderr,
         )
         return 2

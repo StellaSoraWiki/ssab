@@ -44,7 +44,7 @@ def _drive_adapter(definition, locator):
         file_id = locator["drive_file_id"]
         return {
             "archive": {
-                "name": f"{file_id}.bin",
+                "name": f"{file_id}{_FLAGS['archive_fallback_suffix']}",
                 "data": google_drive.download_file(file_id),
             }
         }
@@ -119,7 +119,13 @@ def stage_sheet(pack):
         print(f"pack {pack} has not been fetched")
         return 1
     for language, rows in record["files"].items():
-        out = DATA / "sticker_sheets" / f"pack{pack}-{language.lower()}.png"
+        out = (
+            DATA
+            / _FLAGS["sheet_dir"]
+            / _FLAGS["sheet_name"].format(
+                pack=pack, language=language.lower()
+            )
+        )
         sheet.build_sheet([DATA / row["path"] for row in rows], out)
         print(f"{language}: sheet {out}")
     return 0
@@ -132,7 +138,9 @@ def _build_plan(pack):
     if record is None:
         raise RuntimeError(f"pack {pack} has not been fetched")
     en_files = [
-        DATA / row["path"] for row in record["files"].get("EN") or []
+        DATA / row["path"]
+        for row in record["files"].get(_FLAGS["reference_language"])
+        or []
     ]
     matches = {}
     if _SWITCHES["match"]:
@@ -155,7 +163,11 @@ def _build_plan(pack):
         if rows:
             pack_manifest = {**pack_manifest, "stickers": rows}
     pack_category = _FLAGS["pack_category"].format(pack=pack)
-    exists = _page_exists(f"Category:{pack_category}")
+    exists = _page_exists(
+        _FLAGS["category_page_title_template"].format(
+            category=pack_category
+        )
+    )
     return plan.build_plan(
         record,
         pack_manifest,
@@ -177,7 +189,7 @@ def _file_exists(name):
     result = api_get(
         {
             "action": "query",
-            "titles": "File:" + name,
+            "titles": _FLAGS["file_page_title_template"].format(name=name),
             "prop": "imageinfo",
             "iiprop": "size",
         }

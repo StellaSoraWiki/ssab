@@ -1,4 +1,4 @@
-# Generated from a StellaSoraData checkout; do not edit.
+# Generated from https://github.com/Hiro420/StellaSoraData; do not edit.
 # Regenerate: uv run python -m pipelines.stickers.characters
 # followed by the checkout path. See characters.py.
 characters:

@@ -22,33 +22,51 @@ from core.config import load_flags
 from core.contracts import FileUploadItem, PageCreateItem, Plan
 
 _FLAGS = load_flags("sources/stickers")
-REQUIRED_KEYS = ("file_upload", "category_create_pack")
+REQUIRED_KEYS = (
+    _FLAGS["upload_summary_key"],
+    _FLAGS["category_create_summary_key"],
+)
 
 
 def _title(pack, language, row, index, extension):
     if row is not None:
-        return (
-            f"Sticker {language} Pack {pack} "
-            f"{row['character']} {row['id']}.{extension}"
+        return _FLAGS["title_template"].format(
+            language=language,
+            pack=pack,
+            character=row["character"],
+            id=row["id"],
+            extension=extension,
         )
-    return f"Sticker {language} Pack {pack} {index + 1}.{extension}"
+    return _FLAGS["title_id_template"].format(
+        language=language,
+        pack=pack,
+        id=index + 1,
+        extension=extension,
+    )
 
 
 def _text(language, pack_category, row, parent_title):
     if parent_title is None:
-        template = "{{Sticker}}"
+        template = _FLAGS["sticker_template"].format()
     else:
-        template = f"{{{{Sticker|parent=File:{parent_title}}}}}"
+        template = _FLAGS["sticker_parent_template"].format(
+            parent=parent_title
+        )
+    link = _FLAGS["category_link_template"]
     lines = [
         template,
-        f"[[Category:{_FLAGS['category']}]]",
-        f"[[Category:{_FLAGS['language_categories'][language]}]]",
-        f"[[Category:{pack_category}]]",
+        link.format(category=_FLAGS["category"]),
+        link.format(category=_FLAGS["language_categories"][language]),
+        link.format(category=pack_category),
     ]
     if row is not None:
         categories = row.get("categories") or [row["character"]]
         lines.extend(
-            f"[[Category:{character} images]]"
+            link.format(
+                category=_FLAGS["character_category_template"].format(
+                    character=character
+                )
+            )
             for character in categories
         )
     return "\n".join(lines)
@@ -65,7 +83,7 @@ def build_plan(record, manifest, matches, data_dir,
     """
     pack = str(manifest["pack"])
     data_dir = Path(data_dir)
-    en_files = record["files"].get("EN") or []
+    en_files = record["files"].get(_FLAGS["reference_language"]) or []
     if not en_files:
         return Plan(
             exceptions=(f"pack {pack}: no English files fetched",)
@@ -84,15 +102,17 @@ def build_plan(record, manifest, matches, data_dir,
     page_creates = []
     if not pack_category_exists:
         category = _FLAGS["category"]
+        title = _FLAGS["category_page_title_template"].format(
+            category=pack_category
+        )
         page_creates.append(
             PageCreateItem(
-                title=f"Category:{pack_category}",
-                text=(
-                    f"{{{{Catnav|{category}}}}}\n"
-                    f"[[Category:{category}]]"
+                title=title,
+                text=_FLAGS["category_page_text_template"].format(
+                    category=category
                 ),
-                summary_key="category_create_pack",
-                tag=f"create Category:{pack_category}",
+                summary_key=_FLAGS["category_create_summary_key"],
+                tag=f"create {title}",
             )
         )
     uploads = []
@@ -100,15 +120,15 @@ def build_plan(record, manifest, matches, data_dir,
     for index, entry in enumerate(en_files):
         row = rows[index] if verified else None
         extension = Path(entry["name"]).suffix.lstrip(".").lower()
-        title = _title(pack, "EN", row, index, extension)
+        title = _title(pack, _FLAGS["reference_language"], row, index, extension)
         en_titles.append(title)
         uploads.append(
             FileUploadItem(
                 file=title,
                 source_url=str(data_dir / entry["path"]),
-                text=_text("EN", pack_category, row, None),
-                summary_key="file_upload",
-                exists_summary_key="file_upload",
+                text=_text(_FLAGS["reference_language"], pack_category, row, None),
+                summary_key=_FLAGS["upload_summary_key"],
+                exists_summary_key=_FLAGS["upload_summary_key"],
             )
         )
     for language in _FLAGS["counterpart_languages"]:
@@ -157,8 +177,8 @@ def build_plan(record, manifest, matches, data_dir,
                     file=title,
                     source_url=str(data_dir / counterpart["path"]),
                     text=_text(language, pack_category, row, parent),
-                    summary_key="file_upload",
-                    exists_summary_key="file_upload",
+                    summary_key=_FLAGS["upload_summary_key"],
+                    exists_summary_key=_FLAGS["upload_summary_key"],
                 )
             )
         note = (

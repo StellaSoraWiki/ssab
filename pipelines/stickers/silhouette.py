@@ -41,7 +41,7 @@ def _normalized(path, height):
         Image.open(path).convert("RGBA")
     ).astype(float) / 255
     alpha = image[:, :, 3]
-    rows, cols = np.where(alpha > 0.5)
+    rows, cols = np.where(alpha > _FLAGS["silhouette_alpha_threshold"])
     if not len(rows):
         raise ValueError(f"{path}: no opaque pixels")
     crop = image[rows.min():rows.max() + 1, cols.min():cols.max() + 1]
@@ -81,8 +81,9 @@ def _scaled(image, scale, shape):
 
 def _iou(reference, candidate, dy, dx):
     """Alpha-mask IoU with candidate shifted by (dy, dx)."""
-    ref_mask = reference[:, :, 3] > 0.5
-    cand_mask = candidate[:, :, 3] > 0.5
+    threshold = _FLAGS["silhouette_alpha_threshold"]
+    ref_mask = reference[:, :, 3] > threshold
+    cand_mask = candidate[:, :, 3] > threshold
     shifted = np.zeros_like(cand_mask)
     height, width = cand_mask.shape
     y0, y1 = max(0, dy), min(height, height + dy)
@@ -125,7 +126,8 @@ def silhouette_scores(en_files, counterpart_files, height=None,
     width = max(
         image.shape[1] for image in references + counterparts
     )
-    shape = (height + 32, width + 32)
+    padding = _FLAGS["silhouette_canvas_padding_pixels"]
+    shape = (height + padding, width + padding)
     fft_shape = (2 * shape[0], 2 * shape[1])
     ref_canvases = [_canvas(image, shape) for image in references]
     ref_ffts = [

@@ -99,6 +99,18 @@ class FlagsSchemaRulesTest(unittest.TestCase):
         self.assertEqual(len(errors), 1)
         self.assertIn("list_page_size", errors[0])
 
+    def test_sticker_map_value_type_is_named(self):
+        import yaml
+
+        with (ROOT / "flags" / "sources" / "stickers.yaml").open(
+            encoding="utf-8"
+        ) as stream:
+            data = yaml.safe_load(stream)
+        data["character_data_paths"] = {"EN": 1}
+        errors = validate_area("sources/stickers", data)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("character_data_paths.EN", errors[0])
+
     def test_area_without_a_schema_is_named(self):
         errors = validate_area("sources/unknown", {})
         self.assertEqual(len(errors), 1)

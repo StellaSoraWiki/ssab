@@ -31,7 +31,7 @@ from core.storage import DATA
 from pipelines.stickers import sheet, store
 
 _FLAGS = load_flags("sources/stickers")
-_IMAGE_SUFFIXES = {".png", ".gif", ".jpg", ".jpeg", ".webp"}
+_IMAGE_SUFFIXES = frozenset(_FLAGS["image_suffixes"])
 _ARCHIVE_SUFFIXES = (
     (b"Rar!", ".rar"),
     (b"PK\x03\x04", ".zip"),
@@ -54,7 +54,7 @@ def _archive_suffix(data, fallback_name):
         if data.startswith(magic):
             return suffix
     suffix = Path(fallback_name).suffix
-    return suffix or ".bin"
+    return suffix or _FLAGS["archive_fallback_suffix"]
 
 
 def unpack_archive(data):
@@ -108,10 +108,11 @@ def fetch_pack(manifest, sources, adapters, data_dir=None):
     """
     data_dir = DATA if data_dir is None else Path(data_dir)
     pack = str(manifest["pack"])
-    languages = ["EN"] + [
+    reference = _FLAGS["reference_language"]
+    languages = [reference] + [
         language
         for language in _FLAGS["counterpart_languages"]
-        if language != "EN"
+        if language != reference
     ]
     files = {}
     archives = {}
@@ -145,9 +146,10 @@ def fetch_pack(manifest, sources, adapters, data_dir=None):
                 suffix = _archive_suffix(
                     archive["data"], archive.get("name", "")
                 )
-                relative = (
-                    Path("sticker_raw")
-                    / f"pack{pack}-{language.lower()}{suffix}"
+                relative = Path(_FLAGS["raw_archive_dir"]) / _FLAGS[
+                    "raw_archive_name"
+                ].format(
+                    pack=pack, language=language.lower(), suffix=suffix
                 )
                 archives[language] = _write(
                     data_dir, relative, archive["data"]
@@ -172,8 +174,8 @@ def fetch_pack(manifest, sources, adapters, data_dir=None):
         rows = []
         for entry in entries:
             relative = (
-                Path("sticker_packs")
-                / f"pack{pack}"
+                Path(_FLAGS["pack_files_dir"])
+                / _FLAGS["pack_dir_name"].format(pack=pack)
                 / language.lower()
                 / Path(entry["name"]).name
             )
@@ -183,8 +185,10 @@ def fetch_pack(manifest, sources, adapters, data_dir=None):
         files[language] = rows
         sheet_path = (
             data_dir
-            / "sticker_sheets"
-            / f"pack{pack}-{language.lower()}.png"
+            / _FLAGS["sheet_dir"]
+            / _FLAGS["sheet_name"].format(
+                pack=pack, language=language.lower()
+            )
         )
         sheet.build_sheet(
             [data_dir / row["path"] for row in rows], sheet_path

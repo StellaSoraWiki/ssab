@@ -9,7 +9,8 @@ guesses either half. A pack without a confirmed character list
 fetches and sheets normally, but its upload plan reports the
 missing mapping instead of inventing names.
 
-Manifest files live in packs/ next to this module, one YAML
+Manifest files live in the manifest directory named in
+flags/sources/stickers.yaml, next to this module, one YAML
 file per pack:
 
     pack: "18"
@@ -32,13 +33,16 @@ from pathlib import Path
 
 import yaml
 
-PACKS_DIR = Path(__file__).parent / "packs"
+from core.config import load_flags
+
+_FLAGS = load_flags("sources/stickers")
+PACKS_DIR = Path(__file__).parent / _FLAGS["manifest_dir"]
 
 
 def load_manifest(pack, packs_dir=PACKS_DIR):
     """Return the manifest mapping for one pack, or raise."""
     pack = str(pack)
-    for path in sorted(Path(packs_dir).glob("*.yaml")):
+    for path in sorted(Path(packs_dir).glob(_FLAGS["manifest_glob"])):
         with path.open(encoding="utf-8") as stream:
             manifest = yaml.safe_load(stream)
         if isinstance(manifest, dict) and str(

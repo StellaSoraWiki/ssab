@@ -63,3 +63,93 @@ sheet_columns: 4
 sheet_wide_columns: 5
 # Width and height of a sticker sheet cell, in pixels.
 sheet_cell_pixels: 260
+# Language whose sticker order and names define a pack.
+reference_language: EN
+# Language whose file names carry character names, used to
+# derive a pack manifest when none is recorded.
+named_counterpart_language: KR
+# File suffixes that count as sticker images in a source.
+image_suffixes: [.png, .gif, .jpg, .jpeg, .webp]
+# Suffix for a downloaded archive of unknown type.
+archive_fallback_suffix: .bin
+# Directory under the data directory for raw pack archives.
+raw_archive_dir: sticker_raw
+# Raw archive file name template.
+raw_archive_name: "pack{pack}-{language}{suffix}"
+# Directory under the data directory for fetched pack files.
+pack_files_dir: sticker_packs
+# Fetched pack directory name template.
+pack_dir_name: "pack{pack}"
+# Directory under the data directory for verification sheets.
+sheet_dir: sticker_sheets
+# Verification sheet file name template.
+sheet_name: "pack{pack}-{language}.png"
+# Directory next to the pipeline modules holding pack
+# manifests.
+manifest_dir: packs
+# File name pattern matching one pack manifest.
+manifest_glob: "*.yaml"
+# Generated character name table file, next to the pipeline
+# modules.
+character_table_file: character_names.yaml
+# Repository the character name table is generated from.
+# Point this at an equivalent repository to swap the source.
+character_data_repo_url: https://github.com/Hiro420/StellaSoraData
+# Character name file inside that repository's checkout, per
+# language.
+character_data_paths:
+  EN: EN/language/en_US/Character.json
+  JP: JP/language/ja_JP/Character.json
+  KR: KR/language/ko_KR/Character.json
+  CN: CN/language/zh_CN/Character.json
+# Pattern matching one character name key in that file,
+# capturing the character ID.
+character_key_pattern: '^Character\.(\d+)\.1$'
+# Separator joining character names in a multi-character
+# file name.
+character_name_separator: "&"
+# Wiki file title template for a named sticker.
+title_template: "Sticker {language} Pack {pack} {character} {id}.{extension}"
+# Wiki file title template while characters are unverified.
+title_id_template: "Sticker {language} Pack {pack} {id}.{extension}"
+# File page template call for a sticker.
+sticker_template: "{{{{Sticker}}}}"
+# File page template call naming an explicit parent file.
+sticker_parent_template: "{{{{Sticker|parent=File:{parent}}}}}"
+# Wiki category link template.
+category_link_template: "[[Category:{category}]]"
+# Wiki category naming one character's images.
+character_category_template: "{character} images"
+# Wiki title template for a category page.
+category_page_title_template: "Category:{category}"
+# Wiki title template for a file page.
+file_page_title_template: "File:{name}"
+# Category page body template.
+category_page_text_template: |-
+  {{{{Catnav|{category}}}}}
+  [[Category:{category}]]
+# Edit summary key for a sticker file upload.
+upload_summary_key: file_upload
+# Edit summary key for creating a pack category page.
+category_create_summary_key: category_create_pack
+# Height in pixels of the label strip under a sheet cell.
+sheet_label_pixels: 22
+# Inset in pixels between a sheet cell edge and its image.
+sheet_image_inset_pixels: 4
+# Inset in pixels between a sheet cell edge and its label.
+sheet_label_inset_pixels: 6
+# Longest label shown under a sheet cell, in characters.
+sheet_label_max_chars: 38
+# Sheet background colour.
+sheet_background: white
+# Sheet label colour.
+sheet_label_color: black
+# Alpha value above which a pixel counts as silhouette.
+silhouette_alpha_threshold: 0.5
+# Padding in pixels around a silhouette alignment canvas.
+silhouette_canvas_padding_pixels: 32
+# Perceptual-hash worker path, relative to the repository
+# root.
+sigmatch_binary_path: tools/sigmatch/sigmatch
+# Environment variable overriding that worker path.
+sigmatch_binary_env: SSAB_SIGMATCH_BINARY
