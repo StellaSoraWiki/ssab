@@ -12,21 +12,10 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from core.config import ROOT
+from core.config import ROOT, load_flags
 from core.flags_schema import validate_area, validate_flags
 
-_VALID_NEWS = {
-    "switches": {
-        "dump": True,
-        "extract": True,
-        "generate": True,
-        "upload": True,
-    },
-    "detail_pause_seconds": 1.0,
-    "incremental_pages": 10,
-    "list_page_size": 100,
-    "banner_utc_offset": "-07:00",
-}
+_VALID_NEWS = load_flags("sources/news")
 
 _VALID_CONNECTOR = {
     "switches": {"poll": True},

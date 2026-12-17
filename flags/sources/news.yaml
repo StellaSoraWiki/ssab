@@ -16,3 +16,97 @@ incremental_pages: 10
 list_page_size: 100
 # UTC offset applied to banner dates, as an ISO 8601 offset string.
 banner_utc_offset: "-07:00"
+# Record name holding the latest plan.
+plan_record: news_plan.json
+# Edit summary keys the news pass may use.
+summary_keys:
+- banner_file_upload
+- banner_page_create
+- banner_page_add_prev
+- banner_page_add_next
+- banner_page_add_alongside
+- banner_series_create
+# Edit summary key per link field.
+link_summary_keys:
+  next: banner_page_add_next
+  prev: banner_page_add_prev
+  alongside: banner_page_add_alongside
+# Banner type name per kind.
+type_names:
+  trekker: Limited Trekker Banner
+  disc: Limited Disc Banner
+# Wiki page title template for one banner run.
+page_title_template: '{name}/{stated_start}'
+# Wiki file name template for a banner cover image.
+image_file_template: Banner {name} {stated_start} EN{extension}
+# Time template call for a banner boundary.
+time_template: '{{{{Time|{date} {clock} {offset_label}|date={date}|time={clock}|timezone={offset}}}}}'
+# Banner page intro line template.
+intro_template: '}}}}''''''{name}'''''' is a {type_name} in ''''[[Stella Sora]]''''.'
+# Duration line template.
+duration_template: '{start} — {end} ({{{{Countdown|start-time={start_iso}|end-time={end_iso}}}}}).'
+# Featured drops template call.
+drops_template: '{{{{BannerDrops|{drops}}}}}'
+# Series page top template call.
+series_top_template: '{{{{BannerSeriesTop
+
+  |type = {banner_type}{feature_line}
+
+  }}}}'
+# Series page history template call.
+series_history_template: '{{{{BannerSeriesHistory
+
+  |type = {banner_type}
+
+  }}}}'
+# Japanese local time offset from UTC, in hours.
+jp_utc_offset_hours: 9
+# Traditional Chinese local time offset from UTC, in hours.
+tw_utc_offset_hours: 8
+# Banner kind per Japanese announcement word.
+jp_kinds:
+  巡遊者: trekker
+  ロスレコ: disc
+# HTML tags that break text blocks.
+block_tags:
+- br
+- div
+- h1
+- h2
+- h3
+- h4
+- li
+- p
+- section
+- tr
+# Month number per month abbreviation.
+months:
+  jan: 1
+  feb: 2
+  mar: 3
+  apr: 4
+  may: 5
+  jun: 6
+  jul: 7
+  aug: 8
+  sep: 9
+  sept: 9
+  oct: 10
+  nov: 11
+  dec: 12
+# Datetime pattern; {offset_label} is the banner UTC offset label.
+datetime_pattern: ([A-Za-z]{3,4})\.?\s+(\d{1,2}),\s*(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?(?:\s*\({offset_label}\))?(?:\s+(after
+  maintenance))?
+# Recruitment intro pattern.
+intro_pattern: (?:Limited|Exclusive)(?:\s+limited)?\s+recruitment event:\s*(.+?)\s*will
+  begin soon!
+# Five-star featured item pattern.
+five_pattern: ★5\s+(?:Runic\s+)?(Trekker|Disc)\b[:,]?\s*(?:the\s+)?(\[[^\]]+\]|[^.!]+?)(?=\s+is
+  boosted|\s+will\b|[.!]|$)
+# Four-star featured item pattern.
+four_pattern: ★4\s+(?:Trekkers|Discs)\b[:,]?\s*(.+?)(?=\s*,?\s*(?:is|are)\s+also boosted)
+# Compact banner mention pattern.
+mention_pattern: ★5\s+(?:[A-Z][a-z]+\s+)?(Trekker|Disc)[:\s]+(.+?)\s+can be recruited
+  from the (?:event[-\s]+)?(?:limited|exclusive)(?:\s+limited)?\s*(?:recruitment event|event|banner):\s*(.+?)\.(?=\s*(?:\n|$))
+# Recruitment period pattern.
+period_pattern: Period:\s*(.+?)\s*[–—]\s*(.+)

@@ -26,15 +26,8 @@ from core.wiki import load_summaries
 _FLAGS = load_flags("sources/news")
 _SWITCHES = _FLAGS["switches"]
 _OFFSET = _FLAGS["banner_utc_offset"]
-_PLAN_NAME = "news_plan.json"
-_SUMMARY_KEYS = (
-    "banner_file_upload",
-    "banner_page_create",
-    "banner_page_add_prev",
-    "banner_page_add_next",
-    "banner_page_add_alongside",
-    "banner_series_create",
-)
+_PLAN_NAME = _FLAGS["plan_record"]
+_SUMMARY_KEYS = tuple(_FLAGS["summary_keys"])
 _ADAPTERS = {"official_news": official_news}
 
 

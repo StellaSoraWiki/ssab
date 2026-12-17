@@ -14,28 +14,31 @@ import os
 import re
 
 from core import wikitext
+from core.config import load_flags
 
-_TYPE_NAMES = {"trekker": "Limited Trekker Banner",
-               "disc": "Limited Disc Banner"}
+_FLAGS = load_flags("sources/news")
+_TYPE_NAMES = dict(_FLAGS["type_names"])
 
 
 def page_title(banner):
     """Return the wiki page title for one banner run."""
-    return f"{banner['name']}/{banner['stated_start']}"
+    return _FLAGS["page_title_template"].format(**banner)
 
 
 def image_file_name(banner):
     """Return the wiki file name for one banner's cover image."""
     extension = os.path.splitext(banner["image_url"].split("?")[0])[1]
-    return f"Banner {banner['name']} {banner['stated_start']} EN{extension}"
+    return _FLAGS["image_file_template"].format(
+        extension=extension, **banner
+    )
 
 
 def _time_template(iso, offset):
     date, _, time = iso.partition("T")
     clock = time.replace(offset, "")
-    return (
-        f"{{{{Time|{date} {clock} UTC–7|date={date}|time={clock}"
-        f"|timezone={offset}}}}}"
+    label = f"UTC{int(offset.partition(':')[0]):+d}".replace("-", "–")
+    return _FLAGS["time_template"].format(
+        date=date, clock=clock, offset=offset, offset_label=label
     )
 
 
@@ -61,17 +64,21 @@ def render_page(banner, prev_title, alongside_titles, next_title, offset):
     if banner["kind"] == "disc":
         drops += "|type=disc"
     lines += [
-        f"}}}}'''{banner['name']}''' is a {type_name} in ''[[Stella Sora]]''.",
+        _FLAGS["intro_template"].format(
+            name=banner["name"], type_name=type_name
+        ),
         "",
         "== Duration ==",
-        f"{_time_template(banner['start_iso'], offset)} — "
-        f"{_time_template(banner['end_iso'], offset)} "
-        f"({{{{Countdown|start-time={banner['start_iso']}"
-        f"|end-time={banner['end_iso']}}}}}).",
+        _FLAGS["duration_template"].format(
+            start=_time_template(banner["start_iso"], offset),
+            end=_time_template(banner["end_iso"], offset),
+            start_iso=banner["start_iso"],
+            end_iso=banner["end_iso"],
+        ),
         "",
         "== Item list ==",
         "=== Featured ===",
-        f"{{{{BannerDrops|{drops}}}}}",
+        _FLAGS["drops_template"].format(drops=drops),
         "",
     ]
     return "\n".join(lines)
@@ -348,7 +355,7 @@ def _link_edits(run, by_title, runs, exceptions):
                     "field": "next",
                     "value": run["title"],
                     "mode": "set",
-                    "summary_key": "banner_page_add_next",
+                    "summary_key": _FLAGS["link_summary_keys"]["next"],
                 }
             )
         else:
@@ -368,7 +375,7 @@ def _link_edits(run, by_title, runs, exceptions):
                     "field": "prev",
                     "value": run["title"],
                     "mode": "set",
-                    "summary_key": "banner_page_add_prev",
+                    "summary_key": _FLAGS["link_summary_keys"]["prev"],
                 }
             )
         else:
@@ -385,7 +392,7 @@ def _link_edits(run, by_title, runs, exceptions):
                     "field": "alongside",
                     "value": run["title"],
                     "mode": "append",
-                    "summary_key": "banner_page_add_alongside",
+                    "summary_key": _FLAGS["link_summary_keys"]["alongside"],
                 }
             )
     return edits

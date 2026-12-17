@@ -12,13 +12,22 @@ exception: the banner gets no page.
 import datetime
 import re
 
+from core.config import load_flags
 from pipelines.news import parse
 
-# Hours to subtract from a local timestamp to reach UTC-7
-_JP_SHIFT = datetime.timedelta(hours=16)
-_TW_SHIFT = datetime.timedelta(hours=15)
+_FLAGS = load_flags("sources/news")
+_BANNER_OFFSET_HOURS = int(
+    _FLAGS["banner_utc_offset"].partition(":")[0]
+)
+# Hours to subtract from a local timestamp to reach banner time
+_JP_SHIFT = datetime.timedelta(
+    hours=_FLAGS["jp_utc_offset_hours"] - _BANNER_OFFSET_HOURS
+)
+_TW_SHIFT = datetime.timedelta(
+    hours=_FLAGS["tw_utc_offset_hours"] - _BANNER_OFFSET_HOURS
+)
 
-_JP_KINDS = {"巡遊者": "trekker", "ロスレコ": "disc"}
+_JP_KINDS = dict(_FLAGS["jp_kinds"])
 _LB = "【"
 _RB = "】"
 _TL = "「"
@@ -27,7 +36,7 @@ _TR = "」"
 
 def _end_iso(parts, shift):
     moment = datetime.datetime(*parts) - shift
-    return f"{moment:%Y-%m-%dT%H:%M}-07:00"
+    return f"{moment:%Y-%m-%dT%H:%M}{_FLAGS['banner_utc_offset']}"
 
 
 def extract_jp_announcements(post):

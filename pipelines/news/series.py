@@ -22,6 +22,7 @@ from core.config import load_flags
 from core.wiki import api_get
 
 _COMMON = load_flags("core/common")
+_FLAGS = load_flags("sources/news")
 
 
 def first_drop(text):
@@ -38,19 +39,20 @@ def first_drop(text):
 
 def series_page_text(banner_type, feature):
     """Series page wikitext in the format of the existing series pages."""
-    lines = ["{{BannerSeriesTop", f"|type = {banner_type}"]
-    if feature:
-        lines.append(f"|feature = {feature}")
-    lines += [
-        "}}",
-        "",
-        "== History ==",
-        "",
-        "{{BannerSeriesHistory",
-        f"|type = {banner_type}",
-        "}}",
-    ]
-    return "\n".join(lines)
+    feature_line = f"\n|feature = {feature}" if feature else ""
+    return "\n".join(
+        [
+            _FLAGS["series_top_template"].format(
+                banner_type=banner_type, feature_line=feature_line
+            ),
+            "",
+            "== History ==",
+            "",
+            _FLAGS["series_history_template"].format(
+                banner_type=banner_type
+            ),
+        ]
+    )
 
 
 def stored_features(banners):

@@ -13,9 +13,10 @@ import datetime
 import re
 from html.parser import HTMLParser
 
-_BLOCK_TAGS = frozenset(
-    {"p", "div", "li", "br", "tr", "h1", "h2", "h3", "h4", "section"}
-)
+from core.config import load_flags
+
+_FLAGS = load_flags("sources/news")
+_BLOCK_TAGS = frozenset(_FLAGS["block_tags"])
 
 
 class _BlockParser(HTMLParser):
@@ -66,16 +67,19 @@ def blocks_text(blocks):
     return "\n".join(value for kind, value in blocks if kind == "text")
 
 
-_MONTHS = {
-    "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
-    "jul": 7, "aug": 8, "sep": 9, "sept": 9, "oct": 10, "nov": 11,
-    "dec": 12,
-}
+_MONTHS = dict(_FLAGS["months"])
+
+
+def _offset_label():
+    """UTC offset label as stated in posts, from the banner offset."""
+    hours = int(_FLAGS["banner_utc_offset"].partition(":")[0])
+    return f"UTC{hours:+d}"
+
+
 _DATETIME_RE = re.compile(
-    r"([A-Za-z]{3,4})\.?\s+(\d{1,2}),\s*(\d{4})"
-    r"(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?"
-    r"(?:\s*\(UTC-7\))?"
-    r"(?:\s+(after maintenance))?",
+    _FLAGS["datetime_pattern"].replace(
+        "{offset_label}", _offset_label()
+    ),
     re.IGNORECASE,
 )
 
@@ -104,18 +108,9 @@ def parse_datetime(value):
     return moment, after
 
 
-_INTRO_RE = re.compile(
-    r"(?:Limited|Exclusive)(?:\s+limited)?\s+recruitment event:\s*"
-    r"(.+?)\s*will begin soon!"
-)
-_FIVE_RE = re.compile(
-    r"★5\s+(?:Runic\s+)?(Trekker|Disc)\b[:,]?\s*(?:the\s+)?"
-    r"(\[[^\]]+\]|[^.!]+?)(?=\s+is boosted|\s+will\b|[.!]|$)"
-)
-_FOUR_RE = re.compile(
-    r"★4\s+(?:Trekkers|Discs)\b[:,]?\s*(.+?)"
-    r"(?=\s*,?\s*(?:is|are)\s+also boosted)"
-)
+_INTRO_RE = re.compile(_FLAGS["intro_pattern"])
+_FIVE_RE = re.compile(_FLAGS["five_pattern"])
+_FOUR_RE = re.compile(_FLAGS["four_pattern"])
 
 
 def _clean_item(raw):
@@ -222,13 +217,8 @@ def extract_recruitment(blocks):
     return results
 
 
-_MENTION_RE = re.compile(
-    r"★5\s+(?:[A-Z][a-z]+\s+)?(Trekker|Disc)[:\s]+(.+?)\s+can be recruited "
-    r"from the (?:event[-\s]+)?(?:limited|exclusive)(?:\s+limited)?\s*"
-    r"(?:recruitment event|event|banner):\s*(.+?)\.(?=\s*(?:\n|$))",
-    re.MULTILINE,
-)
-_PERIOD_RE = re.compile(r"Period:\s*(.+?)\s*[–—]\s*(.+)")
+_MENTION_RE = re.compile(_FLAGS["mention_pattern"], re.MULTILINE)
+_PERIOD_RE = re.compile(_FLAGS["period_pattern"])
 
 
 def extract_mentions(text):
