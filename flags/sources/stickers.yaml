@@ -143,3 +143,59 @@ silhouette_alpha_threshold: 0.5
 # Padding in pixels around a silhouette alignment canvas.
 silhouette_canvas_padding_pixels: 32
 # Perceptual-hash worker path, relative to the repository
+# Legacy sticker file name pattern with character.
+legacy_name_pattern: ^Sticker (EN|JP|KR|CN) Pack (\S+) (.+) (\d+)\.(png|gif)$
+# Legacy sticker file name pattern without character.
+legacy_name_id_pattern: ^Sticker (EN|JP|KR|CN) Pack (\S+) (\d+)\.(png|gif)$
+# Pre-rename Meowber file name pattern.
+legacy_name_meowber_pattern: ^Sticker (EN|JP|KR|CN) (Meowber) (\d+)\.(png|gif)$
+# Pre-rename Daily Safety Edition file name pattern.
+legacy_name_daily_safety_pattern: ^Sticker (EN|JP|KR|CN) (Daily Safety Edition) (\d+)\.(png|gif)$
+# Daily Safety Edition pack file name pattern.
+legacy_name_daily_safety_pack_pattern: ^Sticker (EN|JP|KR|CN) Pack (Daily Safety Edition)
+  (\d+)\.(png|gif)$
+# Character value marking a special edition pack.
+legacy_special_edition_name: Special Edition
+# Legacy Japanese source name to wiki name map.
+legacy_jp_names:
+  アヤメ: Ayame
+  ウィロー(水着): Suntide Willow
+  ウィロー: Willow
+  コゼット: Cosette
+  コハク: Kohaku
+  セイナ: Seina
+  魔王くん: Male Tyrant
+  魔王ちゃん: Female Tyrant
+# Legacy Korean source name to wiki name map.
+legacy_kr_names:
+  아야메: Ayame
+  윌로(여름): Suntide Willow
+  윌로: Willow
+  코제트: Cosette
+  코하쿠: Kohaku
+  세이나: Seina
+  마왕(남): Male Tyrant
+  마왕(여): Female Tyrant
+  마왕: Tyrant
+# Environment variable naming the legacy unpacked directory.
+legacy_unpacked_env: SSAB_STICKER_DIR
+# Legacy unpacked directory when none is configured.
+legacy_unpacked_dir: ./unpacked
+# Edit summary keys the legacy upload may use.
+legacy_upload_required_summary_keys:
+- file_upload
+- category_create_pack
+# Edit summary key per audit fix kind.
+audit_summary_for_kind:
+  template: file_add_template
+  categories: file_add_categories
+  both: file_add_template_and_categories
+# Edit summary key for an audit file move.
+audit_move_summary_key: file_move_rename
+# Edit summary keys the audit apply may use.
+audit_required_summary_keys:
+- category_create_pack
+- file_move_rename
+- file_add_template
+- file_add_categories
+- file_add_template_and_categories

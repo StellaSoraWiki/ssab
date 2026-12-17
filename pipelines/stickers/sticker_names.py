@@ -6,21 +6,24 @@ import re
 
 from core.config import load_flags
 
-LANG = load_flags("sources/stickers")["language_categories"]
+_FLAGS = load_flags("sources/stickers")
+LANG = _FLAGS["language_categories"]
 
 
-NAME1 = re.compile(r"^Sticker (EN|JP|KR|CN) Pack (\S+) (.+) (\d+)\.(png|gif)$", re.I)
-NAME2 = re.compile(r"^Sticker (EN|JP|KR|CN) Pack (\S+) (\d+)\.(png|gif)$", re.I)
-NAME_OLD1 = re.compile(r"^Sticker (EN|JP|KR|CN) (Meowber) (\d+)\.(png|gif)$", re.I)
+NAME1 = re.compile(_FLAGS["legacy_name_pattern"], re.I)
+NAME2 = re.compile(_FLAGS["legacy_name_id_pattern"], re.I)
+NAME_OLD1 = re.compile(
+    _FLAGS["legacy_name_meowber_pattern"], re.I
+)
 NAME_OLD2 = re.compile(
-    r"^Sticker (EN|JP|KR|CN) (Daily Safety Edition) (\d+)\.(png|gif)$", re.I
+    _FLAGS["legacy_name_daily_safety_pattern"], re.I
 )
 
 
 def parse_name(name):
     """Return dict(region, pack, character, id, ext) or None."""
     m = re.match(
-        r"^Sticker (EN|JP|KR|CN) Pack (Daily Safety Edition) (\d+)\.(png|gif)$",
+        _FLAGS["legacy_name_daily_safety_pack_pattern"],
         name,
         re.I,
     )
@@ -35,8 +38,10 @@ def parse_name(name):
     m = NAME1.match(name)
     if m:
         region, pack, char = m.group(1).upper(), m.group(2), m.group(3)
-        if char == "Special Edition":
-            pack, char = pack + " Special Edition", None
+        if char == _FLAGS["legacy_special_edition_name"]:
+            pack, char = pack + " " + _FLAGS[
+                "legacy_special_edition_name"
+            ], None
         return {
             "region": region,
             "pack": pack,

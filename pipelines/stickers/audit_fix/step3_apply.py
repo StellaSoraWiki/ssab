@@ -20,18 +20,9 @@ from core.publisher import Publisher
 from core.wiki import api_get, live_text, load_summaries
 from core.config import load_flags
 
-SUMMARY_FOR_KIND = {
-    "template": "file_add_template",
-    "categories": "file_add_categories",
-    "both": "file_add_template_and_categories",
-}
-REQUIRED_KEYS = (
-    "category_create_pack",
-    "file_move_rename",
-    "file_add_template",
-    "file_add_categories",
-    "file_add_template_and_categories",
-)
+_FLAGS = load_flags("sources/stickers")
+SUMMARY_FOR_KIND = dict(_FLAGS["audit_summary_for_kind"])
+REQUIRED_KEYS = tuple(_FLAGS["audit_required_summary_keys"])
 
 
 def file_exists(name):
@@ -85,7 +76,7 @@ def main(argv=None):
         item = PageCreateItem(
             title=c["title"],
             text=c["text"],
-            summary_key="category_create_pack",
+            summary_key=_FLAGS["category_create_summary_key"],
             tag="create " + c["title"],
         )
         (ok,) = publisher.apply_page_creates([item])
@@ -97,7 +88,7 @@ def main(argv=None):
         item = MoveItem(
             from_file=mv["from"].split(":", 1)[1],
             to_file=mv["to"].split(":", 1)[1],
-            summary_key="file_move_rename",
+            summary_key=_FLAGS["audit_move_summary_key"],
         )
         (status,) = publisher.apply_file_moves([item])
         done["moves" if status == "moved" else "skipped"] += 1

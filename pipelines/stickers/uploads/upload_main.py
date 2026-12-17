@@ -25,8 +25,12 @@ from core.wiki import api_get, live_text, load_summaries
 from core.config import load_flags
 
 _FLAGS = load_flags("sources/stickers")
-BASE = os.getenv("SSAB_STICKER_DIR") or "./unpacked"
-REQUIRED_KEYS = ("file_upload", "category_create_pack")
+BASE = os.getenv(_FLAGS["legacy_unpacked_env"]) or _FLAGS[
+    "legacy_unpacked_dir"
+]
+REQUIRED_KEYS = tuple(
+    _FLAGS["legacy_upload_required_summary_keys"]
+)
 
 
 def file_exists(name):
@@ -138,7 +142,7 @@ def main(argv=None):
         item = PageCreateItem(
             title=cat_title,
             text=f"{{{{Catnav|{category}}}}}\n[[Category:{category}]]",
-            summary_key="category_create_pack",
+            summary_key=_FLAGS["category_create_summary_key"],
             tag="create " + cat_title,
         )
         publisher.apply_page_creates([item])
@@ -150,8 +154,8 @@ def main(argv=None):
             file=it["title"],
             source_url=it["source"],
             text=it["text"],
-            summary_key="file_upload",
-            exists_summary_key="file_upload",
+            summary_key=_FLAGS["upload_summary_key"],
+            exists_summary_key=_FLAGS["upload_summary_key"],
         )
         status = publisher.apply_file_uploads([item])[it["title"]]
         if status == "uploaded":
