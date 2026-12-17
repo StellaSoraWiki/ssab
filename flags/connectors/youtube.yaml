@@ -12,3 +12,15 @@ timeout_seconds: 60
 backoff_start_seconds: 5
 # Longest retry wait in seconds.
 backoff_cap_seconds: 300
+# Channel feed endpoint.
+feed_url: https://www.youtube.com/feeds/videos.xml
+# Query parameter naming the channel.
+channel_id_param: channel_id
+# XML namespaces used by the feed document.
+namespaces:
+  atom: http://www.w3.org/2005/Atom
+  yt: http://www.youtube.com/xml/schemas/2015
+# URL marker identifying a short-form video link.
+shorts_marker: /shorts/
+# User agent sent when none is configured.
+fallback_user_agent: ssab/1.0

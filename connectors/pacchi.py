@@ -15,9 +15,12 @@ from core.http import curl_with_status as _curl_once
 
 _FLAGS = load_flags("sources/posts")
 _PACCHI = load_flags("connectors/pacchi")
-PACCHI = os.getenv("PACCHI_BASE", "").rstrip("/")
+PACCHI = os.getenv(_PACCHI["base_env"], "").rstrip("/")
 ACCOUNTS = {
-    language: os.getenv(f"X_ACCOUNT_{language}", "") for language in _FLAGS["languages"]
+    language: os.getenv(
+        _PACCHI["account_env_template"].format(language=language), ""
+    )
+    for language in _FLAGS["languages"]
 }
 
 
@@ -69,7 +72,11 @@ def snowflake_iso(post_id):
 
 def post_url(account, post_id):
     # With no Pacchi base configured, posts live at their public URL
-    base = os.getenv("PACCHI_POST_BASE") or PACCHI or "https://x.com"
+    base = (
+        os.getenv(_PACCHI["post_base_env"])
+        or PACCHI
+        or _PACCHI["post_base_fallback"]
+    )
     return f"{base.rstrip('/')}/{account}/status/{post_id}"
 
 
@@ -145,10 +152,12 @@ def fetch_post_direct(
     *,
     images_only=False,
     attempts=_PACCHI["direct_attempts"],
-    scan_chars=6000,
+    scan_chars=None,
 ):
     """Fetch one post (text, images, videos) from its Pacchi post page,
     retrying until the main tweet's attachments show up."""
+    if scan_chars is None:
+        scan_chars = _PACCHI["direct_scan_chars"]
     text, images, videos = "", [], []
     for _ in range(attempts):
         raw = curl_bytes(f"{PACCHI}/{account}/status/{pid}").decode("utf-8", "replace")

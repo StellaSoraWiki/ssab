@@ -13,26 +13,14 @@ import time
 
 import requests
 
+from core.config import load_flags
 from core.http import browser_ua
 
-# Canonical category for each type label a site can report
-_LABEL_CATEGORIES = {
-    "Updates": "latest",
-    "Notices": "notice",
-    "News": "news",
-    "Events": "activity",
-    "すべて": "latest",
-    "お知らせ": "notice",
-    "イベント": "activity",
-    "メンテナンス": "maintenance",
-    "最新": "latest",
-    "公告": "notice",
-    "新聞": "news",
-    "活動": "activity",
-}
-_ATTEMPTS = 5
-_ERROR_WAITS = (2, 5, 15, 30)
-_RATE_LIMIT_WAITS = (15, 30, 60, 120)
+_FLAGS = load_flags("connectors/official_news")
+_LABEL_CATEGORIES = _FLAGS["label_categories"]
+_ATTEMPTS = _FLAGS["attempts"]
+_ERROR_WAITS = _FLAGS["error_waits_seconds"]
+_RATE_LIMIT_WAITS = _FLAGS["rate_limit_waits_seconds"]
 
 
 def _get_json(session, url, params=None):
@@ -46,7 +34,9 @@ def _get_json(session, url, params=None):
     waits = 0
     while True:
         try:
-            response = session.get(url, params=params, timeout=60)
+            response = session.get(
+                url, params=params, timeout=_FLAGS["timeout_seconds"]
+            )
             if response.status_code == 429:
                 if waits >= len(_RATE_LIMIT_WAITS):
                     raise RuntimeError(f"rate limited fetching {url}")
@@ -69,15 +59,16 @@ def _get_json(session, url, params=None):
 def _list_page(session, base, type_value, index, size):
     return _get_json(
         session,
-        f"{base}/api/resource/news",
+        f"{base}{_FLAGS['news_list_path']}",
         params={"index": index, "size": size, "type": type_value},
     )
 
 
 def _detail_url(base, style, post_id):
     if style == "path":
-        return f"{base}/api/resource/news/{post_id}"
-    return f"{base}/api/resource/news/detail"
+        template = _FLAGS["news_detail_path_template"]
+        return base + template.format(post_id=post_id)
+    return base + _FLAGS["news_detail_query_path"]
 
 
 def poll(source_key, source, state, *, backfill=False, pause_seconds=0.0,
@@ -100,7 +91,7 @@ def poll(source_key, source, state, *, backfill=False, pause_seconds=0.0,
     session = requests.Session()
     session.headers.update({"User-Agent": browser_ua()})
 
-    types = _get_json(session, f"{base}/api/resource/news-type")
+    types = _get_json(session, base + _FLAGS["news_type_path"])
     categories = {
         entry["value"]: _LABEL_CATEGORIES.get(entry["label"], entry["value"])
         for entry in types
@@ -147,7 +138,9 @@ def poll(source_key, source, state, *, backfill=False, pause_seconds=0.0,
             "type_label": news.get("typeLabel", ""),
             "category": categories.get(news["type"], news["type"]),
             "publish_ms": news["publishTime"],
-            "link": f"{base}/news/{news['id']}",
+            "link": base + _FLAGS["post_link_path_template"].format(
+                post_id=news["id"]
+            ),
             "thumbnail": news.get("thumbnail", ""),
             "content_html": news.get("content", ""),
         }

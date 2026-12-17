@@ -29,3 +29,13 @@ window_empty_backoff_seconds: 5
 empty_page_attempts: 5
 # Base delay before retrying an empty page, in seconds.
 empty_page_backoff_seconds: 8
+# Environment variable naming the Pacchi base URL.
+base_env: PACCHI_BASE
+# Environment variable naming the public post base URL.
+post_base_env: PACCHI_POST_BASE
+# Environment variable template naming one language's account.
+account_env_template: X_ACCOUNT_{language}
+# Public post base used when none is configured.
+post_base_fallback: https://x.com
+# Characters scanned past the attachments block for media links.
+direct_scan_chars: 6000

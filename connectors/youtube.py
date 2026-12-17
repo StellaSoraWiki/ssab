@@ -18,11 +18,7 @@ from core.config import load_flags
 from core.http import UA
 
 _FLAGS = load_flags("connectors/youtube")
-_FEED_URL = "https://www.youtube.com/feeds/videos.xml"
-_NAMESPACES = {
-    "atom": "http://www.w3.org/2005/Atom",
-    "yt": "http://www.youtube.com/xml/schemas/2015",
-}
+_NAMESPACES = _FLAGS["namespaces"]
 
 
 def parse_feed(xml_bytes, language):
@@ -55,7 +51,7 @@ def parse_feed(xml_bytes, language):
                 "language": language,
                 "title": title,
                 "published": published,
-                "form": "shorts" if "/shorts/" in url else "watch",
+                "form": "shorts" if _FLAGS["shorts_marker"] in url else "watch",
                 "url": url,
             }
         )
@@ -83,9 +79,10 @@ def window_overrun(state, records_all):
 
 def _feed_url(source):
     """Return the feed URL for one source definition."""
-    base = source.get("endpoint") or _FEED_URL
+    base = source.get("endpoint") or _FLAGS["feed_url"]
     separator = "&" if "?" in base else "?"
-    return f"{base}{separator}channel_id={source.get('account', '')}"
+    param = _FLAGS["channel_id_param"]
+    return f"{base}{separator}{param}={source.get('account', '')}"
 
 
 def _fetch_feed(source):
@@ -96,7 +93,7 @@ def _fetch_feed(source):
     or rate limit is ridden out instead of failing the poll.
     """
     url = _feed_url(source)
-    headers = {"User-Agent": UA or "ssab/1.0"}
+    headers = {"User-Agent": UA or _FLAGS["fallback_user_agent"]}
     error = None
     for attempt in range(_FLAGS["transport_attempts"]):
         try:

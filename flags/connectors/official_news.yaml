@@ -1,0 +1,40 @@
+# Canonical category for each type label a site can report.
+label_categories:
+  Updates: latest
+  Notices: notice
+  News: news
+  Events: activity
+  すべて: latest
+  お知らせ: notice
+  イベント: activity
+  メンテナンス: maintenance
+  最新: latest
+  公告: notice
+  新聞: news
+  活動: activity
+# Maximum attempts for one API document.
+attempts: 5
+# Seconds to wait after each ordinary failure, in order.
+error_waits_seconds:
+- 2
+- 5
+- 15
+- 30
+# Seconds to wait after each rate-limit response, in order.
+rate_limit_waits_seconds:
+- 15
+- 30
+- 60
+- 120
+# Maximum seconds to wait for one API request.
+timeout_seconds: 60
+# Path of the type list document.
+news_type_path: /api/resource/news-type
+# Path of the paged post list document.
+news_list_path: /api/resource/news
+# Path template of a post detail document addressed by path.
+news_detail_path_template: /api/resource/news/{post_id}
+# Path of a post detail document addressed by query.
+news_detail_query_path: /api/resource/news/detail
+# Path template of a post's public page.
+post_link_path_template: /news/{post_id}
