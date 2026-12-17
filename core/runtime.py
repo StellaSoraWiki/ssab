@@ -15,9 +15,10 @@ import datetime
 from typing import Protocol
 
 from core import registry
+from core.config import load_flags
 from core.contracts import RawRecord
 
-_BATCH_SIZE = 25
+_BATCH_SIZE = load_flags("core/common")["runtime_batch_size"]
 
 
 class Sink(Protocol):

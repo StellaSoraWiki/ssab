@@ -16,3 +16,71 @@ bot_put_throttle_seconds: 0
 wiki_batch_size: 50
 # Maximum results to request per wiki list call.
 wiki_list_limit: 500
+# Records stored per runtime batch.
+runtime_batch_size: 25
+# Environment variable naming the data directory.
+data_env: SSAB_DATA
+# Data directory name under the repository root.
+data_dir: data
+# Database file name inside the data directory.
+database_name: ssab.db
+# Environment variable naming the media cache directory.
+cache_env: SSAB_CACHE
+# Media cache directory name under the repository root.
+cache_dir: cache
+# Source registry directory name under the repository root.
+sources_dir: sources
+# Edit summaries file path under the repository root.
+edit_summaries_path: core/edit-summaries.yaml
+# Environment variable naming the HTTP user agent.
+user_agent_env: USER_AGENT
+# Environment variable naming the Bilibili user agent.
+bilibili_user_agent_env: BILIBILI_UA
+# Environment variable naming the wiki API endpoint.
+wiki_api_env: WIKI_API
+# Environment variable naming the wiki account.
+wiki_username_env: WIKI_USERNAME
+# Environment variable naming the wiki bot password entry.
+wiki_bot_password_name_env: WIKI_BOT_PASSWORD_NAME
+# Wiki title template for a file page.
+file_page_title_template: "File:{name}"
+# Wiki title template for a category page.
+category_page_title_template: "Category:{category}"
+# Wiki category link template.
+category_link_template: "[[Category:{category}]]"
+# Category namespace prefix in wiki titles.
+category_prefix: "Category:"
+# File namespace prefix in wiki titles.
+file_prefix: "File:"
+# Record names stored in the database.
+record_names:
+- cn_match.json
+- cn_match_prep_partial.json
+- cn_posts_bilibili.json
+- cn_posts_bilibili.meta.json
+- odyssey_files.json
+- odyssey_match.json
+- odyssey_posts.json
+- odyssey_rows.json
+- smp_files.json
+- smp_match.json
+- smp_posts_search.json
+- smp_rows.json
+- smp_wiki_evidence.json
+- tracker_report.json
+- tracker_state.json
+- video_plan.json
+- video_state.json
+- video_uploads.json
+- wiki_extra_files.json
+# Pool name prefixes stored in the database.
+pool_prefixes:
+- smp_posts_direct_
+- smp_posts_extra_
+- smp_posts_timeline_
+- smp_posts_windows_
+# Match record names imported by storage migration.
+match_record_names:
+- smp_match.json
+- odyssey_match.json
+- cn_match.json

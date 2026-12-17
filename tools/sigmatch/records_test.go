@@ -11,6 +11,8 @@ import (
 )
 
 func TestPipelineRecords(t *testing.T) {
+	commonConfig.DataEnv = "SSAB_DATA"
+	commonConfig.DatabaseName = "ssab.db"
 	t.Setenv("SSAB_DATA", t.TempDir()+"/data ?#")
 	dir := dataPath("")
 	if err := os.MkdirAll(dir, 0700); err != nil {

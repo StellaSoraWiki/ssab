@@ -22,6 +22,7 @@ from core.config import load_flags
 from core.contracts import FileUploadItem, PageCreateItem, Plan
 
 _FLAGS = load_flags("sources/stickers")
+_COMMON = load_flags("core/common")
 REQUIRED_KEYS = (
     _FLAGS["upload_summary_key"],
     _FLAGS["category_create_summary_key"],
@@ -52,7 +53,7 @@ def _text(language, pack_category, row, parent_title):
         template = _FLAGS["sticker_parent_template"].format(
             parent=parent_title
         )
-    link = _FLAGS["category_link_template"]
+    link = _COMMON["category_link_template"]
     lines = [
         template,
         link.format(category=_FLAGS["category"]),
@@ -102,7 +103,7 @@ def build_plan(record, manifest, matches, data_dir,
     page_creates = []
     if not pack_category_exists:
         category = _FLAGS["category"]
-        title = _FLAGS["category_page_title_template"].format(
+        title = _COMMON["category_page_title_template"].format(
             category=pack_category
         )
         page_creates.append(

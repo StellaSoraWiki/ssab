@@ -116,14 +116,8 @@ title_id_template: "Sticker {language} Pack {pack} {id}.{extension}"
 sticker_template: "{{{{Sticker}}}}"
 # File page template call naming an explicit parent file.
 sticker_parent_template: "{{{{Sticker|parent=File:{parent}}}}}"
-# Wiki category link template.
-category_link_template: "[[Category:{category}]]"
 # Wiki category naming one character's images.
 character_category_template: "{character} images"
-# Wiki title template for a category page.
-category_page_title_template: "Category:{category}"
-# Wiki title template for a file page.
-file_page_title_template: "File:{name}"
 # Category page body template.
 category_page_text_template: |-
   {{{{Catnav|{category}}}}}
@@ -149,7 +143,3 @@ silhouette_alpha_threshold: 0.5
 # Padding in pixels around a silhouette alignment canvas.
 silhouette_canvas_padding_pixels: 32
 # Perceptual-hash worker path, relative to the repository
-# root.
-sigmatch_binary_path: tools/sigmatch/sigmatch
-# Environment variable overriding that worker path.
-sigmatch_binary_env: SSAB_SIGMATCH_BINARY

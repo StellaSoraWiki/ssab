@@ -17,8 +17,8 @@ from core.sigmatch import score_candidates
 
 _FLAGS = load_flags("sources/stickers")
 _WHASH = load_flags("core/sigmatch")
-_SIGMATCH_BINARY = os.getenv(_FLAGS["sigmatch_binary_env"]) or (
-    ROOT / _FLAGS["sigmatch_binary_path"]
+_SIGMATCH_BINARY = os.getenv(_WHASH["binary_env"]) or (
+    ROOT / _WHASH["binary_path"]
 )
 
 

@@ -12,7 +12,7 @@ import (
 )
 
 func openRecords(mode string) (*sql.DB, error) {
-	path, err := filepath.Abs(dataPath("ssab.db"))
+	path, err := filepath.Abs(dataPath(commonConfig.DatabaseName))
 	if err != nil {
 		return nil, err
 	}

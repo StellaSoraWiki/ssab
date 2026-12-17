@@ -5,8 +5,10 @@
 import argparse
 import json
 
+from core.config import load_flags
 from core.storage import (
     DATA,
+    database_path,
     is_record,
     record_transaction,
     _is_pool,
@@ -16,7 +18,7 @@ from core.storage import (
     _store_tracker_state,
 )
 
-_MATCHES = ("smp_match.json", "odyssey_match.json", "cn_match.json")
+_MATCHES = tuple(load_flags("core/common")["match_record_names"])
 
 
 def migrate(replace_current=False):
@@ -34,7 +36,7 @@ def migrate(replace_current=False):
     # Upgrade old document-schema databases even when the source JSON has
     # already been removed from the working directory
     sqlite_sources = {}
-    if (DATA / "ssab.db").exists():
+    if database_path().exists():
         from contextlib import closing
         from core.storage import _connect
 
@@ -67,7 +69,7 @@ def migrate(replace_current=False):
             if name.startswith("baseline/") or not replace_current:
                 sources[name] = payload
     if not sources:
-        if (DATA / "ssab.db").exists():
+        if database_path().exists():
             with record_transaction() as db:
                 legacy = db.execute(
                     "SELECT payload FROM records WHERE name='tracker_state.json'"
@@ -200,4 +202,4 @@ if __name__ == "__main__":
         help="Replace current records with the legacy files.",
     )
     args = parser.parse_args()
-    print(f'Imported {migrate(args.replace_current)} records into {DATA / "ssab.db"}')
+    print(f'Imported {migrate(args.replace_current)} records into {database_path()}')

@@ -23,7 +23,7 @@ import (
 var postsDir = "."
 
 func cachePath(name string) string {
-	return filepath.Join(envOr("SSAB_CACHE", filepath.Join(postsDir, "cache")), name)
+	return filepath.Join(envOr(commonConfig.CacheEnv, filepath.Join(postsDir, commonConfig.CacheDir)), name)
 }
 
 // download fetches url to dest via curl — the transfer path the

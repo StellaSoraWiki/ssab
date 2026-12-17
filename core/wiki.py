@@ -12,9 +12,9 @@ from core.config import ROOT, load_flags
 from core.http import UA
 
 _COMMON = load_flags("core/common")
-SUMMARIES_PATH = ROOT / "core" / "edit-summaries.yaml"
-API = os.getenv("WIKI_API", "")
-WIKI_USERNAME = os.getenv("WIKI_USERNAME", "")
+SUMMARIES_PATH = ROOT / _COMMON["edit_summaries_path"]
+API = os.getenv(_COMMON["wiki_api_env"], "")
+WIKI_USERNAME = os.getenv(_COMMON["wiki_username_env"], "")
 _session = None
 
 
@@ -34,7 +34,7 @@ def login_wiki(site):
 
     from pywikibot.login import ClientLoginManager
 
-    name = os.environ["WIKI_BOT_PASSWORD_NAME"]
+    name = os.environ[_COMMON["wiki_bot_password_name_env"]]
     site.login(cookie_only=True)
     if site.logged_in():
         return

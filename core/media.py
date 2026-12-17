@@ -14,7 +14,9 @@ from core.http import UA
 _COMMON = load_flags("core/common")
 _FLAGS = load_flags("sources/posts")
 _SIGNATURE_SIZE = _FLAGS["match"]["signature_size"]
-CACHE = Path(os.getenv("SSAB_CACHE") or ROOT / "cache")
+CACHE = Path(
+    os.getenv(_COMMON["cache_env"]) or ROOT / _COMMON["cache_dir"]
+)
 
 
 def curl_cached(url, name):

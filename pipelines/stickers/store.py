@@ -15,6 +15,8 @@ import json
 import sqlite3
 
 from core.config import load_flags
+
+_COMMON = load_flags("core/common")
 from core.storage import DATA
 
 _SCHEMA = """
@@ -49,7 +51,7 @@ def _connect(data_dir=None):
     data_dir = DATA if data_dir is None else data_dir
     data_dir.mkdir(parents=True, exist_ok=True)
     timeout = load_flags("core/sigmatch")["busy_timeout_ms"] / 1000
-    db = sqlite3.connect(data_dir / "ssab.db", timeout=timeout)
+    db = sqlite3.connect(data_dir / _COMMON["database_name"], timeout=timeout)
     db.executescript(_SCHEMA)
     return db
 

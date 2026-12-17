@@ -35,6 +35,7 @@ from pipelines.stickers import (
 )
 
 _FLAGS = load_flags("sources/stickers")
+_COMMON = load_flags("core/common")
 _SWITCHES = _FLAGS["switches"]
 
 
@@ -164,7 +165,7 @@ def _build_plan(pack):
             pack_manifest = {**pack_manifest, "stickers": rows}
     pack_category = _FLAGS["pack_category"].format(pack=pack)
     exists = _page_exists(
-        _FLAGS["category_page_title_template"].format(
+        _COMMON["category_page_title_template"].format(
             category=pack_category
         )
     )
@@ -189,7 +190,7 @@ def _file_exists(name):
     result = api_get(
         {
             "action": "query",
-            "titles": _FLAGS["file_page_title_template"].format(name=name),
+            "titles": _COMMON["file_page_title_template"].format(name=name),
             "prop": "imageinfo",
             "iiprop": "size",
         }

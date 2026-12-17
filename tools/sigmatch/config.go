@@ -13,7 +13,12 @@ import (
 )
 
 var commonConfig struct {
-	DownloadTimeoutSeconds int `yaml:"download_timeout_seconds"`
+	DownloadTimeoutSeconds int    `yaml:"download_timeout_seconds"`
+	DataEnv                string `yaml:"data_env"`
+	DataDir                string `yaml:"data_dir"`
+	DatabaseName           string `yaml:"database_name"`
+	CacheEnv               string `yaml:"cache_env"`
+	CacheDir               string `yaml:"cache_dir"`
 }
 
 var postsConfig struct {
@@ -58,7 +63,7 @@ func envOr(key, fallback string) string {
 }
 
 func dataPath(name string) string {
-	return filepath.Join(envOr("SSAB_DATA", filepath.Join(postsDir, "data")), name)
+	return filepath.Join(envOr(commonConfig.DataEnv, filepath.Join(postsDir, commonConfig.DataDir)), name)
 }
 
 func findRepoRoot() (string, error) {

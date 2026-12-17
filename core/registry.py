@@ -13,9 +13,9 @@ from pathlib import Path
 
 import yaml
 
-from core.config import ROOT
+from core.config import ROOT, load_flags
 
-SOURCES_DIR = ROOT / "sources"
+SOURCES_DIR = ROOT / load_flags("core/common")["sources_dir"]
 _ENV_REF = re.compile(r"^\$\{([A-Za-z0-9_]+)\}$")
 
 

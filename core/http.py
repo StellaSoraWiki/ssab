@@ -10,7 +10,7 @@ from functools import cache
 from core.config import load_flags
 
 _COMMON = load_flags("core/common")
-UA = os.getenv("USER_AGENT", "")
+UA = os.getenv(_COMMON["user_agent_env"], "")
 
 
 def browser_ua():
@@ -33,7 +33,7 @@ def browser_ua():
 @cache
 def bilibili_ua():
     """Return the user agent for Bilibili media downloads."""
-    return os.getenv("BILIBILI_UA") or browser_ua()
+    return os.getenv(_COMMON["bilibili_user_agent_env"]) or browser_ua()
 
 
 def curl_with_status(url):

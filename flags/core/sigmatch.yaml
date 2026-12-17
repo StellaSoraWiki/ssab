@@ -33,3 +33,7 @@ workers: 8
 result_limit: 5
 # Maximum milliseconds to wait for a SQLite lock.
 busy_timeout_ms: 30000
+# Worker binary path under the repository root.
+binary_path: tools/sigmatch/sigmatch
+# Environment variable overriding the worker binary path.
+binary_env: SSAB_SIGMATCH_BINARY

@@ -10,6 +10,10 @@ nodes, so the parsing library can change in exactly one place.
 
 import mwparserfromhell
 
+from core.config import load_flags
+
+_CATEGORY_PREFIX = load_flags("core/common")["category_prefix"]
+
 
 def parse(text):
     """Parse wikitext into a node tree."""
@@ -152,7 +156,7 @@ def category_links(text):
     """Full "[[Category:...]]" strings for every category link."""
     links = []
     for node in parse(text).filter_wikilinks():
-        if str(node.title).strip().startswith("Category:"):
+        if str(node.title).strip().startswith(_CATEGORY_PREFIX):
             links.append(str(node).strip())
     return links
 
@@ -165,8 +169,8 @@ def category_name(link_text):
     """
     for node in parse(link_text).filter_wikilinks():
         title = str(node.title).strip()
-        if title.startswith("Category:"):
-            name = title[len("Category:"):]
+        if title.startswith(_CATEGORY_PREFIX):
+            name = title[len(_CATEGORY_PREFIX):]
             if node.text is not None:
                 name += "|" + str(node.text)
             return name

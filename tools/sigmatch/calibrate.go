@@ -506,7 +506,7 @@ func stickerPairs() ([]calibrationPair, error) {
 		if rootErr != nil {
 			return nil, rootErr
 		}
-		b, err = os.ReadFile(filepath.Join(root, "data", "stickers_inventory.json"))
+		b, err = os.ReadFile(filepath.Join(root, commonConfig.DataDir, "stickers_inventory.json"))
 		if err != nil {
 			return nil, err
 		}

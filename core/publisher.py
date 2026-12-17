@@ -245,7 +245,7 @@ class Publisher:
         if self._dry_run:
             self._say("DRY would " + tag)
             return "dry-run"
-        live = self._page_text("File:" + name)
+        live = self._page_text(_COMMON["file_prefix"] + name)
         if live == item.text:
             self._say("SKIP already-done " + tag)
             return "already"
@@ -276,7 +276,7 @@ class Publisher:
                 ignore_warnings=True,
             )
             self._say("DONE " + tag)
-            self._touched.append("File:" + name)
+            self._touched.append(_COMMON["file_prefix"] + name)
             return "uploaded"
         except Exception as ex:
             if "fileexists-no-change" in str(ex) and self._file_exists(name):
@@ -305,7 +305,7 @@ class Publisher:
             page.text = item.text
             page.save(summary=self._summaries[item.exists_summary_key])
             self._say("DONE " + tag)
-            self._touched.append("File:" + name)
+            self._touched.append(_COMMON["file_prefix"] + name)
             return "standardized"
         except Exception as ex:
             self._report("edit_failed", f"{tag}: {ex!r}")
@@ -419,8 +419,8 @@ class Publisher:
         return statuses
 
     def _apply_one_move(self, item, pace_seconds, attempts):
-        src_title = "File:" + item.from_file
-        dst_title = "File:" + item.to_file
+        src_title = _COMMON["file_prefix"] + item.from_file
+        dst_title = _COMMON["file_prefix"] + item.to_file
         tag = f"move {item.from_file} -> {item.to_file}"
         src_live = self._page_text(src_title)
         dst_live = self._page_text(dst_title)

@@ -10,37 +10,14 @@ import sqlite3
 
 from core.config import ROOT, load_flags
 
-DATA = Path(os.getenv("SSAB_DATA") or ROOT / "data")
+_COMMON = load_flags("core/common")
+DATA = Path(os.getenv(_COMMON["data_env"]) or ROOT / _COMMON["data_dir"])
+def database_path():
+    """Return the database path under the current data directory."""
+    return DATA / _COMMON["database_name"]
 
-_RECORDS = frozenset(
-    {
-        "cn_match.json",
-        "cn_match_prep_partial.json",
-        "cn_posts_bilibili.json",
-        "cn_posts_bilibili.meta.json",
-        "odyssey_files.json",
-        "odyssey_match.json",
-        "odyssey_posts.json",
-        "odyssey_rows.json",
-        "smp_files.json",
-        "smp_match.json",
-        "smp_posts_search.json",
-        "smp_rows.json",
-        "smp_wiki_evidence.json",
-        "tracker_report.json",
-        "tracker_state.json",
-        "video_plan.json",
-        "video_state.json",
-        "video_uploads.json",
-        "wiki_extra_files.json",
-    }
-)
-_POOL_PREFIXES = (
-    "smp_posts_direct_",
-    "smp_posts_extra_",
-    "smp_posts_timeline_",
-    "smp_posts_windows_",
-)
+_RECORDS = frozenset(_COMMON["record_names"])
+_POOL_PREFIXES = tuple(_COMMON["pool_prefixes"])
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS records (
     name TEXT PRIMARY KEY NOT NULL,
@@ -149,7 +126,7 @@ def is_record(name):
 
 
 def _connect(mode):
-    uri = (DATA / "ssab.db").resolve().as_uri()
+    uri = database_path().resolve().as_uri()
     timeout = load_flags("core/sigmatch")["busy_timeout_ms"] / 1000
     return sqlite3.connect(f"{uri}?mode={mode}", uri=True, timeout=timeout)
 
@@ -256,7 +233,7 @@ def _upgrade_pool_identity(db):
 
 def load_records(*names):
     """Read optional records from one consistent snapshot."""
-    if not (DATA / "ssab.db").exists():
+    if not database_path().exists():
         return {}
     with closing(_connect("ro")) as db, db:
         db.execute("BEGIN")
@@ -301,7 +278,7 @@ def save_records(records):
                     "SELECT 1 FROM match_metadata WHERE corpus=?", (corpus,)
                 ).fetchone():
                     _store_match(db, corpus, obj)
-    print("saved", DATA / "ssab.db", ", ".join(records), flush=True)
+    print("saved", database_path(), ", ".join(records), flush=True)
 
 
 def _store_pool(db, name, value):
@@ -648,7 +625,7 @@ def _load_tracker_state(db):
 
 def load_tracker_state():
     """Load tracker state from its normalized SQLite tables."""
-    if not (DATA / "ssab.db").exists():
+    if not database_path().exists():
         return {}
     with closing(_connect("ro")) as db, db:
         db.execute("BEGIN")
@@ -714,13 +691,13 @@ def save_tracker_checkpoint(records, state, run):
             elif name in ("smp_match.json", "odyssey_match.json", "cn_match.json"):
                 _store_match(db, name.removesuffix("_match.json"), obj)
         _update_tracker_state(db, state, run)
-    print("saved", DATA / "ssab.db", ", ".join(records), flush=True)
+    print("saved", database_path(), ", ".join(records), flush=True)
 
 
 def save_json(name, obj):
     if is_record(name):
         save_records({name: obj})
-        return str(DATA / "ssab.db")
+        return str(database_path())
     DATA.mkdir(parents=True, exist_ok=True)
     path = DATA / name
     with path.open("w", encoding="utf-8") as fh:
@@ -733,7 +710,7 @@ def load_json(name):
     if is_record(name):
         records = load_records(name)
         if name not in records:
-            raise FileNotFoundError(f'{DATA / "ssab.db"}: {name}')
+            raise FileNotFoundError(f'{database_path()}: {name}')
         return records[name]
     with (DATA / name).open(encoding="utf-8") as fh:
         return json.load(fh)
