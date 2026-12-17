@@ -14,11 +14,13 @@ Writes data/odyssey_rows.json and data/odyssey_files.json.
 import sys, os
 
 from core import wikitext
+from core.config import load_flags
 from core.storage import save_json
+_FLAGS = load_flags("sources/posts")
 from core.wiki import api_get
 
-PAGE = "Stella Odyssey"
-ACCOUNT_LANG = {"StellaSoraEN": "EN", "StellaSoraJP": "JP", "StellaSoraKR": "KR"}
+PAGE = _FLAGS["odyssey_page"]
+ACCOUNT_LANG = dict(_FLAGS["odyssey_account_languages"])
 
 
 def fetch_wikitext(title):

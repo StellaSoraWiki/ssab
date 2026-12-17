@@ -29,25 +29,22 @@ import sys
 import tempfile
 
 from connectors import grok_x_mcp_2026_12 as grok_connector
+from core.config import load_flags
+
+_FLAGS = load_flags("sources/posts")
 from core import registry, storage
 from core.runtime import Runtime
 from pipelines.posts import grok_x_mcp_2026_12 as grok_parser
 
-SOURCE_KEYS = ("grok_en", "grok_jp", "grok_kr")
+SOURCE_KEYS = tuple(_FLAGS["grok_source_keys"])
 _CONNECTORS = {grok_connector.FORMAT: grok_connector}
 # The registry resolves every posts source at load time, including
 # other connectors' settings; Grok ingest must not depend on them
-_UNRELATED_ENV = (
-    "BILIBILI_ACCOUNT",
-    "PACCHI_BASE",
-    "X_ACCOUNT_EN",
-    "X_ACCOUNT_JP",
-    "X_ACCOUNT_KR",
-)
+_UNRELATED_ENV = tuple(_FLAGS["grok_unrelated_env"])
 
 
 def _pool_name(lang):
-    return f"smp_posts_timeline_{lang}.json"
+    return _FLAGS["grok_pool_name_template"].format(lang=lang)
 
 
 def _pool_post(parsed):
@@ -73,7 +70,9 @@ def _pool_post(parsed):
         "text": parsed["content"],
         "images": images,
         "videos": videos,
-        "url": f"https://x.com/{handle}/status/{parsed['post_id']}",
+        "url": _FLAGS["grok_post_url_template"].format(
+            handle=handle, post_id=parsed["post_id"]
+        ),
         "source": "grok",
         "type": parsed["type"],
         "content_truncated": parsed["content_truncated"],

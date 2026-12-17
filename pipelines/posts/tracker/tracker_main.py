@@ -60,15 +60,15 @@ _SWITCHES = _FLAGS["switches"]
 _BILIBILI = load_flags("connectors/bilibili")
 _PACCHI_FLAGS = load_flags("connectors/pacchi")
 _WHASH = load_flags("core/sigmatch")
-_SIGMATCH_BINARY = os.getenv("SSAB_SIGMATCH_BINARY") or (
-    ROOT / "tools" / "sigmatch" / "sigmatch"
+_SIGMATCH_BINARY = os.getenv(_WHASH["binary_env"]) or (
+    ROOT / _WHASH["binary_path"]
 )
 
 # Plan by default; main() clears this only for --apply with the
 # wiki_writes kill switch on
 DRY = True
 WORK = "."
-LOG_PATH = os.path.join(WORK, "tracker.log")
+LOG_PATH = os.path.join(WORK, _FLAGS["tracker_log_path"])
 WINDOW_MS = _MATCH["window_hours"] * 3600 * 1000
 LANGS = tuple(_FLAGS["languages"])
 COUNTERPART_LANGS = tuple(
@@ -1572,7 +1572,7 @@ def main(argv=None):
             title=page,
             text=new_text,
             base_text=base,
-            summary_key="page_add_post",
+            summary_key=_FLAGS["summary_keys"]["page_add_post"],
             summary_args=(
                 ("name", rec["title"]),
                 ("category", section or rec["series"]),
@@ -1756,7 +1756,7 @@ def main(argv=None):
                                         title=page,
                                         text=new_text,
                                         base_text=text,
-                                        summary_key="page_add_links",
+                                        summary_key=_FLAGS["summary_keys"]["page_add_links"],
                                         tag=(
                                             f"late {lang} link for "
                                             f"{rec['row_id']}"

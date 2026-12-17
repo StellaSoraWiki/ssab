@@ -45,10 +45,10 @@ _BILIBILI = load_flags("connectors/bilibili")
 _MATCH = _FLAGS["match"]
 
 WINDOW_MS = _MATCH["window_hours"] * 3600 * 1000
-OUT = "cn_match.json"
+OUT = _FLAGS["cn_match_record"]
 
 CN_HEADER_SERIES = _BILIBILI["cn_header_series"]
-HEADER_RE = re.compile(r"✧\s*([^丨|]+?)\s*[丨|]")
+HEADER_RE = re.compile(_FLAGS["cn_header_pattern"])
 
 
 def cn_header(text):

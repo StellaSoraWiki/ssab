@@ -34,9 +34,8 @@ _FLAGS = load_flags("sources/posts")
 _MATCH = _FLAGS["match"]
 WINDOW_MS = _MATCH["window_hours"] * 3600 * 1000
 EP_PAT = {
-    "EN": re.compile(r"Episode (\d+):"),
-    "JP": re.compile(r"第(\d+)話"),
-    "KR": re.compile(r"제\s*(\d+)\s*화"),
+    lang: re.compile(pattern)
+    for lang, pattern in _FLAGS["odyssey_episode_patterns"].items()
 }
 
 
@@ -60,7 +59,7 @@ def fetch_post_direct(account, pid):
     )
 
 
-CREDIT = re.compile(r"^(⭐\s*)?Illustration:.*$")
+CREDIT = re.compile(_FLAGS["odyssey_credit_pattern"])
 
 
 def post_body(text):

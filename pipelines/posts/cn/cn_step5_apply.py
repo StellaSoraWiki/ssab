@@ -27,6 +27,7 @@ from core.storage import load_json, save_json
 from core.config import load_flags
 
 _COMMON = load_flags("core/common")
+_FLAGS = load_flags("sources/posts")
 
 
 def _bilibili_flags():
@@ -35,18 +36,20 @@ def _bilibili_flags():
     return load_flags("connectors/bilibili")
 
 
-LOG_PATH = "cn-apply.log"
-PLAN_NAME = "cn_plan.json"
-STATE_NAME = "cn_apply_state.json"
-SIGMATCH = ROOT / "tools" / "sigmatch" / "sigmatch"
+LOG_PATH = _FLAGS["cn_log_path"]
+PLAN_NAME = _FLAGS["cn_plan_record"]
+STATE_NAME = _FLAGS["cn_state_record"]
+# No environment override here, unlike the tracker: the CN
+# apply always runs the flagged worker path
+SIGMATCH = ROOT / load_flags("core/sigmatch")["binary_path"]
 # Plan by default; main() clears this only for --apply with the
 # wiki_writes kill switch on
 DRY = True
 VERIFY_ONLY = False
-REQUIRED_KEYS = ("post_upload", "page_add_links", "page_fix_link")
+REQUIRED_KEYS = tuple(_FLAGS["cn_required_summary_keys"])
 EN_LANG_CAT = "[[Category:English images]]"
 CN_LANG_CAT = "[[Category:Chinese images]]"
-WRITE_PAUSE = 0.8  # pacing: stays under the 90 edits/60 s server cap
+WRITE_PAUSE = _FLAGS["cn_write_pause_seconds"]
 MISTI_116 = "Misti's Investigation Journal#116"
 SHARED_POST = "1228462010090389505"
 
@@ -206,7 +209,7 @@ def build_plan():
                         kind="remove",
                         from_url=r["table_cn_link"],
                         to_url=None,
-                        summary_key="page_fix_link",
+                        summary_key=_FLAGS["summary_keys"]["page_fix_link"],
                     )
                 )
             continue
@@ -267,7 +270,7 @@ def build_plan():
                     kind="fix",
                     from_url=table,
                     to_url=cn["url"],
-                    summary_key="page_fix_link",
+                    summary_key=_FLAGS["summary_keys"]["page_fix_link"],
                 )
             )
         elif table is None:
@@ -277,7 +280,7 @@ def build_plan():
                     kind="fill",
                     from_url=None,
                     to_url=cn["url"],
-                    summary_key="page_add_links",
+                    summary_key=_FLAGS["summary_keys"]["page_add_links"],
                 )
             )
         elif table != cn["url"]:

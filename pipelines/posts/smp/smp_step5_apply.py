@@ -38,25 +38,17 @@ from core.storage import load_json
 from core.wiki import api_get, load_summaries, live_text
 from core.config import load_flags
 
-WORK = "."
-LOG_PATH = os.path.join(WORK, "smp-apply.log")
-
 _FLAGS = load_flags("sources/posts")
+WORK = "."
+LOG_PATH = os.path.join(WORK, _FLAGS["smp_log_path"])
+
 # Plan by default; main() clears this only for --apply with the
 # wiki_writes kill switch on
 DRY = True
 SERIES_ORDER = _FLAGS["smp_series_order"]
 ONLY = None
 
-REQUIRED_KEYS = (
-    "file_move_series",
-    "post_upload",
-    "post_add_template_and_source",
-    "file_add_template_and_categories",
-    "file_add_categories",
-    "page_add_links",
-    "page_fix_link",
-)
+REQUIRED_KEYS = tuple(_FLAGS["smp_required_summary_keys"])
 MOVE_PAUSE = _FLAGS["smp_move_pause_seconds"]
 
 _log_fh = open(LOG_PATH, "a", encoding="utf-8")

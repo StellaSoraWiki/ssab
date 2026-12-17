@@ -220,7 +220,7 @@ def main():
                     "row_id": rid,
                     "from": effective,
                     "to": target_en,
-                    "summary_key": "file_move_series",
+                    "summary_key": _FLAGS["summary_keys"]["file_move_series"],
                 }
             )
             existence.append(target_en)
@@ -323,7 +323,7 @@ def main():
                     "source_post": mm["url"],
                     "source_media": mm.get("video_url"),
                     "planned_text": build_text(True, mm["url"], cats, []),
-                    "summary_key": "post_upload",
+                    "summary_key": _FLAGS["summary_keys"]["post_upload"],
                 }
                 (standardize if False else uploads).append(item)
                 existence.append(tgt)
@@ -349,7 +349,7 @@ def main():
                         "row_id": rid,
                         "from": mm["existing_file"],
                         "to": tgt,
-                        "summary_key": "file_move_series",
+                        "summary_key": _FLAGS["summary_keys"]["file_move_series"],
                     }
                 )
                 existence.append(tgt)
@@ -361,7 +361,7 @@ def main():
                         "file": tgt,
                         "current_text": cur_text,
                         "planned_text": planned,
-                        "summary_key": "post_add_template_and_source",
+                        "summary_key": _FLAGS["summary_keys"]["post_add_template_and_source"],
                     }
                 )
                 exceptions.append(
@@ -383,7 +383,7 @@ def main():
                         "source_post": mm["url"],
                         "source_media": mm.get("image_url"),
                         "planned_text": planned,
-                        "summary_key": "post_upload",
+                        "summary_key": _FLAGS["summary_keys"]["post_upload"],
                     }
                 )
                 existence.append(tgt)
@@ -418,7 +418,7 @@ def main():
                             "source_post": mm["url"],
                             "source_media": lang_images[pos - 1],
                             "planned_text": build_text(False, mm["url"], cats, []),
-                            "summary_key": "post_upload",
+                            "summary_key": _FLAGS["summary_keys"]["post_upload"],
                         }
                     )
                     existence.append(etgt)
@@ -442,7 +442,7 @@ def main():
                         "source_post": en["url"],
                         "source_media": en_images[pos - 1],
                         "planned_text": build_text(False, en["url"], en_final_cats, []),
-                        "summary_key": "post_upload",
+                        "summary_key": _FLAGS["summary_keys"]["post_upload"],
                     }
                 )
                 existence.append(etgt)
@@ -464,7 +464,7 @@ def main():
                     "row_id": rid,
                     "page": "Social Media Posts",
                     "add": add,
-                    "summary_key": "page_add_links",
+                    "summary_key": _FLAGS["summary_keys"]["page_add_links"],
                 }
             )
         if fix:
@@ -473,7 +473,7 @@ def main():
                     "row_id": rid,
                     "page": "Social Media Posts",
                     "fix": fix,
-                    "summary_key": "page_fix_link",
+                    "summary_key": _FLAGS["summary_keys"]["page_fix_link"],
                 }
             )
 
@@ -544,7 +544,7 @@ def main():
                     "file": up["file"],
                     "current_text": cur_text,
                     "planned_text": up["planned_text"],
-                    "summary_key": "post_add_template_and_source",
+                    "summary_key": _FLAGS["summary_keys"]["post_add_template_and_source"],
                 }
             )
             exceptions.append(

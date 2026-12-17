@@ -82,7 +82,7 @@ def hunt_query(lang, query):
     return posts
 
 
-OUT_NAME = "smp_posts_search.json"
+OUT_NAME = _FLAGS["smp_search_record"]
 
 
 def main():

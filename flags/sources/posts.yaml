@@ -184,3 +184,107 @@ smp_series_order:
 - Client Observation Report
 - Misti's Investigation Journal
 - Nova Expedition Files
+# Edit summary key per post operation.
+summary_keys:
+  post_upload: post_upload
+  page_add_links: page_add_links
+  page_fix_link: page_fix_link
+  file_move_series: file_move_series
+  post_add_template_and_source: post_add_template_and_source
+  page_add_post: page_add_post
+# Edit summary keys the SMP apply may use.
+smp_required_summary_keys:
+- file_move_series
+- post_upload
+- post_add_template_and_source
+- file_add_template_and_categories
+- file_add_categories
+- page_add_links
+- page_fix_link
+# Edit summary keys the Odyssey apply may use.
+odyssey_required_summary_keys:
+- file_move_series
+- post_add_template_and_source
+- file_add_template_and_categories
+- post_upload
+- page_add_links
+- page_fix_link
+# Edit summary keys the CN apply may use.
+cn_required_summary_keys:
+- post_upload
+- page_add_links
+- page_fix_link
+# Maximum Odyssey search pages per query.
+odyssey_max_pages: 40
+# Seconds to wait between CN apply writes.
+cn_write_pause_seconds: 0.8
+# Grok source keys ingested into the timeline pools.
+grok_source_keys:
+- grok_en
+- grok_jp
+- grok_kr
+# Post URL template for an ingested Grok post.
+grok_post_url_template: https://x.com/{handle}/status/{post_id}
+# Timeline pool record name template.
+grok_pool_name_template: smp_posts_timeline_{lang}.json
+# Environment variables Grok ingest stubs for unrelated sources.
+grok_unrelated_env:
+- BILIBILI_ACCOUNT
+- PACCHI_BASE
+- X_ACCOUNT_EN
+- X_ACCOUNT_JP
+- X_ACCOUNT_KR
+# Stella Odyssey wiki page and series name.
+odyssey_page: Stella Odyssey
+# Languages Odyssey posts are filed in.
+odyssey_languages:
+- EN
+- JP
+- KR
+# Language per Odyssey account.
+odyssey_account_languages:
+  StellaSoraEN: EN
+  StellaSoraJP: JP
+  StellaSoraKR: KR
+# Summary text per Odyssey summary key.
+odyssey_summaries:
+  post_upload: Upload post
+  post_add_template_and_source: Add {{Sticker}} template, source
+  file_move_series: Add series to file name
+  page_add_post: Add {name} post to {category}
+  page_add_links: Add missing links
+# Record name holding SMP search pools.
+smp_search_record: smp_posts_search.json
+# Default record name holding CN Bilibili posts.
+cn_default_record: cn_posts_bilibili.json
+# Record name holding CN match preparation.
+cn_match_record: cn_match.json
+# Record name holding the CN plan.
+cn_plan_record: cn_plan.json
+# Record name holding CN apply state.
+cn_state_record: cn_apply_state.json
+# Log file path for the SMP apply.
+smp_log_path: smp-apply.log
+# Log file path for the Odyssey apply.
+odyssey_log_path: pilot-apply.log
+# Log file path for the CN apply.
+cn_log_path: cn-apply.log
+# Log file path for the tracker.
+tracker_log_path: tracker.log
+# SMP series names recognised in post records.
+smp_series_names:
+- Trekker Tidbits
+- Nova Manga
+- Nova Doodles
+- Nova Expedition Files
+# Credit line pattern stripped from SMP post bodies.
+smp_credit_pattern: ^(\*|作：|Artist info)
+# Episode number pattern per Odyssey language.
+odyssey_episode_patterns:
+  EN: 'Episode (\d+):'
+  JP: 第(\d+)話
+  KR: 제\s*(\d+)\s*화
+# Credit line pattern stripped from Odyssey post bodies.
+odyssey_credit_pattern: ^(⭐\s*)?Illustration:.*$
+# CN post header series pattern.
+cn_header_pattern: ✧\s*([^丨|]+?)\s*[丨|]

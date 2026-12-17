@@ -41,21 +41,15 @@ from core.publisher import Publisher
 from core.storage import load_json
 from core.wiki import api_get, load_summaries, live_text
 from core.config import load_flags
+_FLAGS = load_flags("sources/posts")
 
 WORK = "."
-LOG_PATH = os.path.join(WORK, "pilot-apply.log")
+LOG_PATH = os.path.join(WORK, _FLAGS["odyssey_log_path"])
 # Plan by default; main() clears this only for --apply with the
 # wiki_writes kill switch on
 DRY = True
 
-REQUIRED_KEYS = (
-    "file_move_series",
-    "post_add_template_and_source",
-    "file_add_template_and_categories",
-    "post_upload",
-    "page_add_links",
-    "page_fix_link",
-)
+REQUIRED_KEYS = tuple(_FLAGS["odyssey_required_summary_keys"])
 
 # Ep 17 sibling category set: every other EN-suffixed Odyssey episode file
 # (eps 9, 10, 12-16) carries exactly these two categories
@@ -312,7 +306,7 @@ def main(argv=None):
             title=title,
             text=u["final"],
             base_text=live,
-            summary_key="post_add_template_and_source",
+            summary_key=_FLAGS["summary_keys"]["post_add_template_and_source"],
             tag=tag,
         )
         (ok,) = publisher.apply_page_edits([item])
@@ -341,7 +335,7 @@ def main(argv=None):
                 title="File:" + name,
                 text=u["final"],
                 base_text=live,
-                summary_key="post_add_template_and_source",
+                summary_key=_FLAGS["summary_keys"]["post_add_template_and_source"],
                 tag=tag,
             )
             (ok,) = publisher.apply_page_edits([item])
@@ -430,7 +424,7 @@ def main(argv=None):
             title="Stella Odyssey",
             text=text.replace(old_block, new_block),
             base_text=text,
-            summary_key="page_add_links",
+            summary_key=_FLAGS["summary_keys"]["page_add_links"],
             tag=tag,
         )
         (ok,) = publisher.apply_page_edits([item])
@@ -468,7 +462,7 @@ def main(argv=None):
                     title="Stella Odyssey",
                     text=text.replace(old_block, new_block),
                     base_text=text,
-                    summary_key="page_fix_link",
+                    summary_key=_FLAGS["summary_keys"]["page_fix_link"],
                     tag=tag,
                 )
                 (ok,) = publisher.apply_page_edits([item])

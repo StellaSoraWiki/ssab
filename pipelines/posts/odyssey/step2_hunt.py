@@ -34,7 +34,7 @@ _FLAGS = load_flags("sources/posts")
 _PACCHI = load_flags("connectors/pacchi")
 
 QUERIES = _FLAGS["odyssey_queries"]
-MAX_PAGES = 40
+MAX_PAGES = _FLAGS["odyssey_max_pages"]
 
 
 def fetch_page(url):

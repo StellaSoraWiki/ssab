@@ -5,23 +5,20 @@
 import re
 
 from connectors.pacchi import ACCOUNTS
+from core.config import load_flags
 from core.storage import load_json
 
 
-_SERIES_NAMES = (
-    "Trekker Tidbits",
-    "Nova Manga",
-    "Nova Doodles",
-    "Nova Expedition Files",
-)
-_CREDIT = re.compile(r"^(\*|作：|Artist info)")
+_FLAGS = load_flags("sources/posts")
+_SERIES_NAMES = tuple(_FLAGS["smp_series_names"])
+_CREDIT = re.compile(_FLAGS["smp_credit_pattern"])
 
 
 def build_pool():
     """Return saved post pools ordered by timestamp for each language."""
     pool = {lang: {} for lang in ACCOUNTS}
     try:
-        search = load_json("smp_posts_search.json")["searches"]
+        search = load_json(_FLAGS["smp_search_record"])["searches"]
         for per_lang in search.values():
             for lang, posts in per_lang.items():
                 for p in posts:

@@ -10,17 +10,13 @@ import os, sys
 
 from core import wikitext
 from core.storage import load_json, save_json
+from core.config import load_flags
 from core.wiki import api_get
+_FLAGS = load_flags("sources/posts")
 
-SERIES = "Stella Odyssey"
-SUMMARIES = {
-    "post_upload": "Upload post",
-    "post_add_template_and_source": "Add {{Sticker}} template, source",
-    "file_move_series": "Add series to file name",
-    "page_add_post": "Add {name} post to {category}",
-    "page_add_links": "Add missing links",
-}
-LANGS = ("EN", "JP", "KR")
+SERIES = _FLAGS["odyssey_page"]
+SUMMARIES = dict(_FLAGS["odyssey_summaries"])
+LANGS = tuple(_FLAGS["odyssey_languages"])
 
 
 def split_base(fname):
@@ -144,7 +140,7 @@ def main():
                     "episode": ep,
                     "from": effective,
                     "to": target_en,
-                    "summary_key": "file_move_series",
+                    "summary_key": _FLAGS["summary_keys"]["file_move_series"],
                     "summary": SUMMARIES["file_move_series"],
                     "leaves_redirect": True,
                 }
@@ -195,7 +191,7 @@ def main():
                 "applies_after_move": status == "move",
                 "current_text": text,
                 "planned_text": planned,
-                "summary_key": "post_add_template_and_source",
+                "summary_key": _FLAGS["summary_keys"]["post_add_template_and_source"],
                 "summary": SUMMARIES["post_add_template_and_source"],
                 "notes": notes,
             }
@@ -220,7 +216,7 @@ def main():
                             ["{{Sticker}}", f"Retrieved from {mm['url']}"] + cats
                         ),
                         "categories": cats,
-                        "summary_key": "post_upload",
+                        "summary_key": _FLAGS["summary_keys"]["post_upload"],
                         "summary": SUMMARIES["post_upload"],
                     }
                 )
@@ -256,7 +252,7 @@ def main():
                     "episode": ep,
                     "page": SERIES,
                     "add": add,
-                    "summary_key": "page_add_links",
+                    "summary_key": _FLAGS["summary_keys"]["page_add_links"],
                     "summary": SUMMARIES["page_add_links"],
                 }
             )

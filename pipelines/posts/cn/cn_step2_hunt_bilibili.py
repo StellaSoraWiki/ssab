@@ -27,7 +27,7 @@ from connectors.bilibili import (
 from core.config import load_flags
 
 SAFETY_MAX_PAGES = load_flags("connectors/bilibili")["backfill_pages"]
-DEFAULT_OUT = "cn_posts_bilibili.json"
+DEFAULT_OUT = load_flags("sources/posts")["cn_default_record"]
 
 
 def count_only(max_pages):
