@@ -20,6 +20,9 @@ import re
 import sys
 import time
 from collections import Counter
+from pathlib import Path
+
+import yaml
 
 from pipelines.posts.odyssey.step3_match import post_body as odyssey_body
 from pipelines.posts.smp.post_records import post_body as smp_body
@@ -711,6 +714,22 @@ def _score_vs_en(post, reference_path, is_video):
     return scores[bi]["distance"], bi, _is_gif(reference_path) or _is_gif(paths[bi])
 
 
+_MATCH_EXCEPTIONS = Path(__file__).parent / "match_exceptions.yaml"
+
+
+def load_match_exceptions(path=None):
+    """Operator-verified counterpart matches, by (EN post, language)"""
+    path = Path(path or _MATCH_EXCEPTIONS)
+    if not path.exists():
+        return {}
+    with path.open(encoding="utf-8") as stream:
+        entries = yaml.safe_load(stream) or []
+    return {
+        (str(entry["en"]), entry["lang"]): str(entry["post"])
+        for entry in entries
+    }
+
+
 def match_counterpart(
     en_post, lang, pool_list, is_video, reference_path, series=None
 ):
@@ -760,11 +779,19 @@ def match_counterpart(
             None,
         )
     best = cands[0]
+    exception_id = load_match_exceptions().get((en_post["id"], lang))
+    if exception_id:
+        for cand in cands:
+            if cand["post"]["id"] == exception_id:
+                best = cand
+                break
     second = cands[1]["distance"] if len(cands) > 1 else None
     margin = (second - best["distance"]) if second is not None else None
     chosen, conf, how = None, None, None
     thresholds = _score_thresholds(best["is_gif"])
-    if best["distance"] > thresholds["medium"]:
+    if exception_id and best["post"]["id"] == exception_id:
+        chosen, conf, how = best["post"], "high", "operator exception"
+    elif best["distance"] > thresholds["medium"]:
         if (
             not is_video
             and abs(best["delta_s"]) <= _WHASH["match"]["rescue_seconds"]

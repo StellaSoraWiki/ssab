@@ -1,0 +1,11 @@
+# Counterpart matches the image scorer rejects but an operator
+# has verified by eye. Each entry names the English anchor post,
+# the counterpart language, and the counterpart post to file.
+# Add new exceptions here, never in code
+
+- en: "2133396769220497643"
+  lang: JP
+  post: "2133396782084440210"
+- en: "2133396769220497643"
+  lang: CN
+  post: "1282640445508157443"
