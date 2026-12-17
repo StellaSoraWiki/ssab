@@ -50,22 +50,26 @@ def parse_pack_page(document):
     Each row keeps the site's pack ID and title, the archive
     download URL, and the per-image URLs in pack order.
     """
-    if document.get("code") != 0:
+    fields = _FLAGS["response_fields"]
+    if document.get(fields["code"]) != _FLAGS["success_code"]:
         raise RuntimeError(
-            f"pack list API error: {document.get('message')}"
+            "pack list API error: "
+            f"{document.get(fields['message'])}"
         )
-    data = document.get("data") or {}
+    data = document.get(fields["data"]) or {}
     rows = []
-    for row in data.get("rows") or []:
+    for row in data.get(fields["rows"]) or []:
         rows.append(
             {
-                "id": row["id"],
-                "title": row.get("title", ""),
-                "download_url": row.get("memeDownload", ""),
-                "image_urls": list(row.get("memeImage") or []),
+                "id": row[fields["id"]],
+                "title": row.get(fields["title"], ""),
+                "download_url": row.get(fields["download_url"], ""),
+                "image_urls": list(
+                    row.get(fields["image_urls"]) or []
+                ),
             }
         )
-    return data.get("count", len(rows)), rows
+    return data.get(fields["count"], len(rows)), rows
 
 
 def list_packs(endpoint):
@@ -76,7 +80,10 @@ def list_packs(endpoint):
     while True:
         response = _get(
             base + _FLAGS["pack_list_path"],
-            params={"index": index, "size": _FLAGS["page_size"]},
+            params={
+                _FLAGS["index_param"]: index,
+                _FLAGS["size_param"]: _FLAGS["page_size"],
+            },
         )
         count, rows = parse_pack_page(response.json())
         packs.extend(rows)
@@ -88,7 +95,9 @@ def list_packs(endpoint):
 def download_archive(url):
     """Return the bytes of one pack archive."""
     response = _get(url)
-    if "text/html" in response.headers.get("Content-Type", ""):
+    if _FLAGS["html_content_type"] in response.headers.get(
+        "Content-Type", ""
+    ):
         raise RuntimeError(f"pack archive is not a file: {url}")
     if not response.content:
         raise RuntimeError(f"pack archive is empty: {url}")

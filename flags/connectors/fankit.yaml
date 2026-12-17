@@ -10,3 +10,22 @@ timeout_seconds: 120
 backoff_start_seconds: 5
 # Longest retry wait in seconds.
 backoff_cap_seconds: 120
+# Query parameter that selects one pack list page.
+index_param: index
+# Query parameter that sets the pack list page size.
+size_param: size
+# Response code that means the pack list request succeeded.
+success_code: 0
+# Response field names in the pack list document.
+response_fields:
+  code: code
+  message: message
+  data: data
+  rows: rows
+  count: count
+  id: id
+  title: title
+  download_url: memeDownload
+  image_urls: memeImage
+# Content type of an error page served instead of content.
+html_content_type: text/html

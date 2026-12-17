@@ -21,21 +21,19 @@ from core.config import load_flags
 from core.http import UA
 
 _FLAGS = load_flags("connectors/google_drive")
-_ENTRY = re.compile(
-    r'id="entry-([A-Za-z0-9_-]+)".*?'
-    r'class="flip-entry-title">([^<]+)<',
-    re.S,
-)
+_ENTRY = re.compile(_FLAGS["folder_entry_pattern"], re.S)
 
 
 def file_id_from_url(url):
     """Return the Drive file or folder ID named by a sharing URL."""
     parsed = urlparse(url)
-    query_id = parse_qs(parsed.query).get("id", [None])[0]
+    query_id = parse_qs(parsed.query).get(
+        _FLAGS["id_query_param"], [None]
+    )[0]
     if query_id:
         return query_id
     parts = [part for part in parsed.path.split("/") if part]
-    for marker in ("folders", "d"):
+    for marker in _FLAGS["url_id_markers"]:
         if marker in parts:
             index = parts.index(marker)
             if index + 1 < len(parts):
@@ -58,7 +56,7 @@ def parse_folder_view(document):
 
 def _get(url, params):
     """Fetch one Drive document, retrying with exponential backoff."""
-    headers = {"User-Agent": UA or "ssab/1.0"}
+    headers = {"User-Agent": UA or _FLAGS["fallback_user_agent"]}
     error = None
     for attempt in range(_FLAGS["transport_attempts"]):
         try:
@@ -83,11 +81,12 @@ def _get(url, params):
 
 def download_file(file_id):
     """Return the bytes of one publicly shared Drive file."""
-    response = _get(
-        _FLAGS["download_url"],
-        {"id": file_id, "export": "download"},
-    )
-    if "text/html" in response.headers.get("Content-Type", ""):
+    params = {_FLAGS["id_query_param"]: file_id}
+    params.update(_FLAGS["download_params"])
+    response = _get(_FLAGS["download_url"], params)
+    if _FLAGS["html_content_type"] in response.headers.get(
+        "Content-Type", ""
+    ):
         raise RuntimeError(f"Drive file {file_id} is not public content")
     return response.content
 
@@ -96,6 +95,6 @@ def list_folder(folder_id):
     """Return [{id, name}] for one publicly shared Drive folder."""
     response = _get(
         _FLAGS["folder_view_url"],
-        {"id": folder_id},
+        {_FLAGS["id_query_param"]: folder_id},
     )
     return parse_folder_view(response.content)

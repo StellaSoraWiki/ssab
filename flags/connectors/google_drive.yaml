@@ -10,3 +10,17 @@ timeout_seconds: 120
 backoff_start_seconds: 5
 # Longest retry wait in seconds.
 backoff_cap_seconds: 120
+# Query parameter that names a file or folder by ID.
+id_query_param: id
+# Extra query parameters for a file download.
+download_params:
+  export: download
+# URL path segments that precede a file or folder ID.
+url_id_markers: [folders, d]
+# Pattern matching one entry in the embedded folder view,
+# capturing its file ID and display name.
+folder_entry_pattern: 'id="entry-([A-Za-z0-9_-]+)".*?class="flip-entry-title">([^<]+)<'
+# Content type of an error page served instead of content.
+html_content_type: text/html
+# User agent sent when no operator user agent is configured.
+fallback_user_agent: ssab/1.0
