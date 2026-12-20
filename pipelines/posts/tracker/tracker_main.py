@@ -1952,14 +1952,13 @@ def main(argv=None):
             checkpoint, state, {**tracker_run, "finished": REPORT["run"]["finished"]}
         )
     # Video pass runs after the checkpoint so its anchors read the
-    # pools this run just saved; its state rides the run commit
-    if DRY:
-        log("videos: pass skipped on dry run")
-    else:
-        try:
-            run_video_pass(apply=True)
-        except Exception as exc:
-            exception("videos", f"video pass failed: {exc}")
+    # pools this run just saved; its state rides the run commit.
+    # Dry runs plan the pass without applying, so planned video
+    # edits and exceptions show before approval
+    try:
+        run_video_pass(apply=not DRY)
+    except Exception as exc:
+        exception("videos", f"video pass failed: {exc}")
     log(
         f"=== tracker run end: {len(REPORT['processed'])} posts "
         f"processed, {len(REPORT['late_counterparts'])} late "
