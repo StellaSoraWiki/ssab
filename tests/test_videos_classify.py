@@ -89,11 +89,11 @@ class ClassifyUploadTest(unittest.TestCase):
             ("キャラクター紹介 | カエデ", ("guild_intro", "カエデ")),
         ])
 
-    def test_japanese_advert_is_out_of_scope(self):
+    def test_japanese_image_pv_is_trekker_pv(self):
         self.assertEqual(
             classify.classify_upload(
-                "JP", "『カエデ』イメージPV", "watch"),
-            ("out_of_scope", "カエデ"))
+                "JP", "『カエデ』(CV:#村田綾香)イメージPV", "watch"),
+            ("trekker_pv", "カエデ"))
 
     def test_korean_titles(self):
         self.check_cases("KR", [

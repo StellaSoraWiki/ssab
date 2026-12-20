@@ -299,6 +299,7 @@ SCHEMAS = {
         "upload_languages": ("list", "str"),
         "window_days": "int",
         "missing_after_days": "int",
+        "jp_lump_days": ("map", "int"),
         "labels": ("map", "str"),
         "headings": ("map", ("union", ("str", "none"))),
         "trekker_kinds": ("list", "str"),

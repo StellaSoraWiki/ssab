@@ -136,6 +136,24 @@ class MatchAnchorsTest(unittest.TestCase):
             result["filed"]["disc_preview:Welcome Back"]["JP"],
             ["sa_S9B7KuZs", "jpMv0000000"])
 
+    def test_jp_image_pv_and_teaser_both_file(self):
+        uploads = kaede_pv_uploads()
+        uploads["JP"].append(upload(
+            "4pNK6MBs8Ck", "JP",
+            "【ステラソラ】『カエデ』(CV:#村田綾香)イメージPV",
+            "2026-12-01T03:00:00+00:00"))
+        uploads["JP"].append(upload(
+            "storyPv0000", "JP",
+            "【ステラソラ】メインストーリー第三章"
+            "「私たちのギルド」PV",
+            "2026-12-03T03:00:00+00:00"))
+        result = match.match_anchors(
+            [anchor("trekker_pv", "Kaede")], uploads,
+            kaede_cn_posts(), ALIASES, NOW)
+        self.assertEqual(
+            sorted(result["filed"]["trekker_pv:Kaede"]["JP"]),
+            ["4pNK6MBs8Ck", "hnJ0C9X4qqs"])
+
     def test_unmatched_classified_upload_exceptions(self):
         uploads = {"EN": [upload(
             "LCrqXn-4Oz4", "EN",
@@ -148,9 +166,8 @@ class MatchAnchorsTest(unittest.TestCase):
             "unmatched EN upload LCrqXn-4Oz4" in text
             for text in result["exceptions"]))
 
-    def test_out_of_scope_and_unclassified_never_exception(self):
+    def test_unclassified_never_exception(self):
         uploads = {"JP": [
-            upload("4pNK6MBs8Ck", "JP", "『カエデ』イメージPV"),
             upload("8uP8G0wkPXs", "JP",
                 "魔王さん、今週も頑張ろ～っ！#10", form="shorts"),
         ]}

@@ -24,6 +24,7 @@ _FLAGS = load_flags("sources/videos")
 LANGUAGES = tuple(_FLAGS["languages"])
 WINDOW_DAYS = _FLAGS["window_days"]
 MISSING_AFTER_DAYS = _FLAGS["missing_after_days"]
+JP_LUMP_DAYS = _FLAGS["jp_lump_days"]
 
 _DEFAULT_ALIASES = Path(__file__).parent / _FLAGS["aliases_file"]
 _DEFAULT_OVERRIDES = Path(__file__).parent / _FLAGS["overrides_file"]
@@ -109,6 +110,18 @@ def _candidates(anchor, page, language, uploads, aliases):
         # A single guild candidate files even when its title names
         # the Trekker in another language's form
         return named if named else found
+    if language == "JP" and anchor["kind"] == "trekker_pv" and found:
+        # The image PV and its teaser name the Trekker; story and
+        # event PVs in the window name something else. Keep the
+        # name group nearest the anchor
+        def distance(item):
+            published = _moment(item[0].get("published"))
+            if anchor_date is None or published is None:
+                return datetime.timedelta.max
+            return abs(published - anchor_date)
+
+        nearest_name = min(found, key=distance)[1]
+        return [item for item in found if item[1] == nearest_name]
     return found
 
 
@@ -131,8 +144,9 @@ def _nearest(anchor, language, found):
 
     Same-kind uploads recur weekly, so the 14-day window alone
     catches neighbours. The closest upload wins when it is
-    strictly closest; ties stay ambiguous. JP disc flavours lump,
-    so candidates within two days of the closest all stay
+    strictly closest; ties stay ambiguous. Lumped JP kinds keep
+    every candidate near the closest, so flavours of one video
+    file together under the Japanese heading
     """
     anchor_date = _moment(anchor.get("date"))
     if anchor_date is None or len(found) < 2:
@@ -145,10 +159,10 @@ def _nearest(anchor, language, found):
         dated.append((abs(published - anchor_date), upload, name))
     dated.sort(key=lambda item: item[0])
     closest = dated[0][0]
-    lumped = language == "JP" and anchor["kind"] == "disc_preview"
-    if lumped:
+    lump_days = JP_LUMP_DAYS.get(anchor["kind"]) if language == "JP" else None
+    if lump_days is not None:
         keep = [item for item in dated
-                if item[0] <= closest + datetime.timedelta(days=2)]
+                if item[0] <= closest + datetime.timedelta(days=lump_days)]
     elif dated[1][0] == closest:
         keep = [item for item in dated if item[0] == closest]
     else:
@@ -253,8 +267,8 @@ def match_anchors(anchors, uploads_by_lang, cn_posts, aliases, now,
                     f"{key}: {language} candidate(s) {ids} also match "
                     "another anchor, not filed")
                 continue
-            # JP disc flavours lump: every candidate files
-            lumped = language == "JP" and anchor["kind"] == "disc_preview"
+            # Lumped JP kinds: every candidate files
+            lumped = language == "JP" and anchor["kind"] in JP_LUMP_DAYS
             if len(found) == 1 or (lumped and found):
                 filed[key][language] = [u["post_id"] for u, _ in found]
             elif len(found) > 1:

@@ -15,6 +15,10 @@ upload_languages:
 window_days: 14
 # Days after an anchor a missing language is an exception.
 missing_after_days: 7
+# Days from the closest Japanese upload each lumped kind keeps.
+jp_lump_days:
+  disc_preview: 2
+  trekker_pv: 7
 # Full language names used as render labels.
 labels:
   EN: English
@@ -103,9 +107,9 @@ upload_patterns:
   - - guild_intro
     - ✧[^|｜]+[|｜]\s*(.+?)\s*✧?\s*$
   JP:
-  - - out_of_scope
-    - '[『「](.+?)[』」]\s*イメージPV'
-  - - out_of_scope
+  - - trekker_pv
+    - '[『「](.+?)[』」][^『「]*イメージPV'
+  - - trekker_pv
     - (.+?)\s*イメージPV
   - - disc_preview
     - ロスレコ\s*[「『](.+?)[」』]\s*(?:楽曲紹介動画|イメージMV|楽曲紹介)
