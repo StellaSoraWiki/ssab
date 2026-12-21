@@ -76,6 +76,35 @@ class RecruitmentTest(unittest.TestCase):
         )
         self.assertTrue(disc["image_url"].endswith("P1711vX3.jpg"))
 
+    def test_dual_five_star_banners(self):
+        blocks = [
+            ("image", "https://example.invalid/trekker.png"),
+            ("text", "Exclusive recruitment event: Dual Trekker "
+                     "will begin soon!"),
+            ("text", "Start: Dec. 21, 2026 after maintenance"),
+            ("text", "End: Jan. 11, 2027 19:59 (UTC-7)"),
+            ("text", "the chance of getting ★5 Trekkers, Alpha "
+                     "and Beta, and ★4 Trekkers, Gamma and "
+                     "Delta, is boosted"),
+            ("image", "https://example.invalid/disc.png"),
+            ("text", "Exclusive recruitment event: Dual Disc "
+                     "will begin soon!"),
+            ("text", "Start: Dec. 21, 2026 after maintenance"),
+            ("text", "End: Jan. 11, 2027 19:59 (UTC-7)"),
+            ("text", "the chance of getting ★5 Runic Discs "
+                     "[Alpha] and [Beta], as well as ★4 Runic "
+                     "Discs [Gamma] and [Delta], is boosted"),
+        ]
+        trekker, disc = parse.extract_recruitment(blocks)
+        self.assertEqual(trekker["kind"], "trekker")
+        self.assertEqual(
+            trekker["featured"], ["Alpha", "Beta", "Gamma", "Delta"])
+        self.assertEqual(trekker["problems"], [])
+        self.assertEqual(disc["kind"], "disc")
+        self.assertEqual(
+            disc["featured"], ["Alpha", "Beta", "Gamma", "Delta"])
+        self.assertEqual(disc["problems"], [])
+
     def test_explicit_start_times(self):
         post = load_post("news_detail_wraith.json")
         blocks = parse.content_blocks(post["content_html"])
@@ -145,6 +174,21 @@ class BuildBannersTest(unittest.TestCase):
         self.assertTrue(
             any("Sniper of the Meowverse" in e for e in exceptions)
         )
+
+    def test_maintenance_exception_replaces_post_window(self):
+        posts = [
+            load_post("news_detail_kaede.json"),
+            load_post("news_detail_maintenance.json"),
+        ]
+        window = (
+            datetime.datetime(2026, 12, 3, 20, 30),
+            datetime.datetime(2026, 12, 4, 2, 30),
+        )
+        banners, _ = extract.build_banners(
+            posts, OFFSET, maintenance_exceptions=[window])
+        kaede = {b["name"]: b for b in banners}[
+            "Upturned Lips in Rosy Glow"]
+        self.assertEqual(kaede["start_iso"], "2026-12-04T02:30-07:00")
 
 
 if __name__ == "__main__":

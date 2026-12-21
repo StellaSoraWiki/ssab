@@ -101,10 +101,10 @@ datetime_pattern: ([A-Za-z]{3,4})\.?\s+(\d{1,2}),\s*(\d{4})(?:\s+(\d{1,2}):(\d{2
 intro_pattern: (?:Limited|Exclusive)(?:\s+limited)?\s+recruitment event:\s*(.+?)\s*will
   begin soon!
 # Five-star featured item pattern.
-five_pattern: ★5\s+(?:Runic\s+)?(Trekker|Disc)\b[:,]?\s*(?:the\s+)?(\[[^\]]+\]|[^.!]+?)(?=\s+is
-  boosted|\s+will\b|[.!]|$)
+five_pattern: ★5\s+(?:Runic\s+)?(Trekker|Disc)s?\b[:,]?\s*(?:the\s+)?(.+?)(?=\s*,\s*(?:and|as
+  well as)\s+★4|\s+(?:is|are)\s+boosted|\s+will\b|[.!]|$)
 # Four-star featured item pattern.
-four_pattern: ★4\s+(?:Trekkers|Discs)\b[:,]?\s*(.+?)(?=\s*,?\s*(?:is|are)\s+also boosted)
+four_pattern: ★4\s+(?:Runic\s+)?(?:Trekkers|Discs)\b[:,]?\s*(.+?)(?=\s*,?\s*(?:is|are)\s+(?:also\s+)?boosted)
 # Compact banner mention pattern.
 mention_pattern: ★5\s+(?:[A-Z][a-z]+\s+)?(Trekker|Disc)[:\s]+(.+?)\s+can be recruited
   from the (?:event[-\s]+)?(?:limited|exclusive)(?:\s+limited)?\s*(?:recruitment event|event|banner):\s*(.+?)\.(?=\s*(?:\n|$))

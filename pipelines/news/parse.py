@@ -132,31 +132,40 @@ def _plausible_item(name):
     )
 
 
+def _split_items(raw):
+    """Split a featured-item list into cleaned names"""
+    if "[" in raw:
+        names = re.findall(r"\[([^\]]+)\]", raw)
+    else:
+        names = re.split(r"\s*,\s*|\s+and\s+", raw)
+    cleaned = []
+    for name in names:
+        name = re.sub(r"\s*\(NEW\)\s*$", "", name.strip())
+        if name and _plausible_item(name):
+            cleaned.append(name)
+    return cleaned
+
+
 def _section_fields(lines):
     """Pull the period and featured items out of one banner section."""
     fields = {"start_raw": "", "end_raw": "", "kind": "",
-              "five_star": "", "four_stars": []}
+              "five_stars": [], "four_stars": []}
     for line in lines:
         if line.startswith("Start:"):
             fields["start_raw"] = line[len("Start:"):].strip()
         elif line.startswith("End:"):
             fields["end_raw"] = line[len("End:"):].strip()
-        if not fields["five_star"]:
+        if not fields["five_stars"]:
             match = _FIVE_RE.search(line)
-            if match and _plausible_item(_clean_item(match.group(2))):
-                fields["kind"] = match.group(1).lower()
-                fields["five_star"] = _clean_item(match.group(2))
+            if match:
+                names = _split_items(match.group(2))
+                if names:
+                    fields["kind"] = match.group(1).lower()
+                    fields["five_stars"] = names
         if not fields["four_stars"]:
             match = _FOUR_RE.search(line)
             if match:
-                raw = match.group(1)
-                if "[" in raw:
-                    names = re.findall(r"\[([^\]]+)\]", raw)
-                else:
-                    names = re.split(r"\s*,\s*|\s+and\s+", raw)
-                fields["four_stars"] = [
-                    name.strip() for name in names if name.strip()
-                ]
+                fields["four_stars"] = _split_items(match.group(1))
     return fields
 
 
@@ -191,7 +200,7 @@ def extract_recruitment(blocks):
     for section in sections:
         fields = _section_fields(section["lines"])
         problems = []
-        if not fields["kind"] or not fields["five_star"]:
+        if not fields["kind"] or not fields["five_stars"]:
             problems.append("no ★5 item found")
         if not fields["four_stars"]:
             problems.append("no ★4 items found")
@@ -206,11 +215,9 @@ def extract_recruitment(blocks):
                 "image_url": section["image_url"],
                 "start_raw": fields["start_raw"],
                 "end_raw": fields["end_raw"],
-                "featured": (
-                    [fields["five_star"], *fields["four_stars"]]
-                    if fields["five_star"]
-                    else fields["four_stars"]
-                ),
+                "featured": [
+                    *fields["five_stars"], *fields["four_stars"]
+                ],
                 "problems": problems,
             }
         )

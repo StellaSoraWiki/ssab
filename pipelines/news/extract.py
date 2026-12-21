@@ -9,8 +9,15 @@ list and becomes an exception instead of a page candidate.
 """
 
 import datetime
+from pathlib import Path
+
+import yaml
 
 from pipelines.news import parse
+
+_MAINTENANCE_EXCEPTIONS = (
+    Path(__file__).parent / "maintenance_exceptions.yaml"
+)
 
 
 def _iso(moment, offset):
@@ -78,7 +85,22 @@ def _new_banner(announcement, post, windows, offset):
     }
 
 
-def build_banners(posts, offset):
+def load_maintenance_exceptions(path=None):
+    """Return operator-supplied maintenance windows as datetimes"""
+    path = Path(path or _MAINTENANCE_EXCEPTIONS)
+    if not path.exists():
+        return []
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or []
+    return [
+        (
+            datetime.datetime.fromisoformat(str(entry["start"])),
+            datetime.datetime.fromisoformat(str(entry["end"])),
+        )
+        for entry in data
+    ]
+
+
+def build_banners(posts, offset, maintenance_exceptions=None):
     """Return (banners, exceptions) extracted from English posts.
 
     Banners are dictionaries ready for news.store.save_banners, plus a
@@ -93,6 +115,19 @@ def build_banners(posts, offset):
         window = parse.extract_maintenance_window(texts[post["post_id"]][1])
         if window:
             windows.append(window)
+
+    # Operator windows are more accurate than the maintenance post,
+    # so one replaces a post window starting the same day
+    exceptions = (
+        load_maintenance_exceptions()
+        if maintenance_exceptions is None
+        else maintenance_exceptions
+    )
+    exception_days = {f"{start:%Y-%m-%d}" for start, _ in exceptions}
+    windows = [
+        window for window in windows
+        if f"{window[0]:%Y-%m-%d}" not in exception_days
+    ] + list(exceptions)
 
     banners = {}
     exceptions = []
