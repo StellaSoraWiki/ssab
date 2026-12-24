@@ -98,13 +98,18 @@ def parse_datetime(value):
     if month is None:
         return None, False
     after = match.group(7) is not None
-    day = datetime.date(int(match.group(3)), month, int(match.group(2)))
-    if match.group(4) is None:
-        return day, after
-    moment = datetime.datetime(
-        day.year, day.month, day.day,
-        int(match.group(4)), int(match.group(5)),
-    )
+    try:
+        day = datetime.date(
+            int(match.group(3)), month, int(match.group(2))
+        )
+        if match.group(4) is None:
+            return day, after
+        moment = datetime.datetime(
+            day.year, day.month, day.day,
+            int(match.group(4)), int(match.group(5)),
+        )
+    except ValueError:
+        return None, False
     return moment, after
 
 

@@ -49,6 +49,17 @@ class ParseDatetimeTest(unittest.TestCase):
     def test_unparseable(self):
         self.assertEqual(parse.parse_datetime("to be announced"), (None, False))
 
+    def test_invalid_day(self):
+        self.assertEqual(
+            parse.parse_datetime("Feb. 30, 2026"), (None, False)
+        )
+
+    def test_invalid_time(self):
+        self.assertEqual(
+            parse.parse_datetime("Dec. 03, 2026 25:99 (UTC-7)"),
+            (None, False),
+        )
+
 
 class RecruitmentTest(unittest.TestCase):
     def test_multi_banner_post(self):
