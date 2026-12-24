@@ -34,7 +34,7 @@ backoff_start_seconds: 15
 # Maximum delay between API retries, in seconds.
 backoff_cap_seconds: 600
 # Maximum retries during an incremental poll.
-poll_retries: 7
+poll_retries: 3
 # Maximum feed pages to fetch in an incremental poll.
 poll_pages: 20
 # Stop polling after this many blocked detail requests.
