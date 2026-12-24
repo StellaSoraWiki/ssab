@@ -36,6 +36,9 @@ environment. Choose the command for the workflow you want to run.
 | Stella Odyssey inventory | `uv run -m pipelines.posts.odyssey.step1_inventory` |
 | Chinese-language post search | `uv run -m pipelines.posts.cn.cn_step2_hunt_bilibili` |
 | Incremental post tracking | `uv run -m pipelines.posts.tracker.tracker_main` |
+| Official news and banners | `uv run -m pipelines.news.main` |
+| Video attachments | `uv run -m pipelines.videos.main` |
+| Sticker packs | `uv run -m pipelines.stickers.main` |
 
 The pipelines keep media in its original format, apply the English file
 categories to translated post files, copy English descriptions as supplied, and
@@ -44,7 +47,7 @@ summaries.
 
 ## Build the media matcher
 
-Use Go 1.23.4 or later and enable CGO for SQLite. From the repository root, run
+Use the Go version named in `tools/sigmatch/go.mod` or later, and enable CGO for SQLite. From the repository root, run
 these commands.
 
 ```sh
@@ -52,7 +55,7 @@ cd tools/sigmatch
 go build -o sigmatch .
 ```
 
-The matcher supports `ingest`, `match`, and `validate`. It stores signatures
+The matcher supports `ingest`, `match`, `validate`, and `cnmatch`. It stores signatures
 in `data/signatures.db`. See the [media matcher documentation][sigmatch] for
 command details.
 
@@ -75,6 +78,9 @@ uv run python -m unittest discover -s tests
 | `pipelines/posts/cn/` | Bilibili Chinese-language workflow |
 | `pipelines/posts/tracker/` | Incremental post tracker |
 | `pipelines/news/` | Official news and banner workflow |
+| `pipelines/videos/` | Video attachment workflow |
+| `pipelines/stickers/` | Sticker pack workflow |
+| `sources/` | Source definitions for each workflow |
 | `pipelines/stickers/audit_fix/` | Sticker inventory and corrections |
 | `pipelines/stickers/uploads/` | Sticker pack uploads |
 | `tools/sigmatch/` | Go media matcher and SQLite signature store |
