@@ -1,0 +1,31 @@
+# Operator-verified data for one sticker pack. Character
+# names resolve through ../character_names.yaml, generated
+# from StellaSoraData name mappings, via the named Korean
+# files paired to the English order by content matching;
+# see ../characters.py.
+pack: "19"
+title: Daily Life in Monoliths
+sources:
+  EN:
+    drive_file_id: 1TkVzD67bWEse6Aio3cIAM8ZFEXr9_yeF
+  JP:
+    fankit_pack: 24
+  KR:
+    drive_folder_id: 12vaKK1QJgEYMClWIgkLBmvAbUVlyEPdW
+stickers:
+  - {character: Nazuka, id: 1}
+  - {character: Nazuka, id: 2}
+  - {character: Snowish Nazuna, id: 1}
+  - {character: Snowish Nazuna, id: 2}
+  - {character: Snowish Nazuna, id: 3}
+  - {character: Aoba, id: 1}
+  - {character: Aika, id: 1}
+  - {character: Aika, id: 2}
+  - {character: Aria, id: 1}
+  - {character: Aria, id: 2}
+  - {character: Male Tyrant, id: 1}
+  - {character: Male Tyrant, id: 2}
+  - {character: Female Tyrant, id: 1}
+  - {character: Female Tyrant, id: 2}
+  - {character: Nazuka, id: 3}
+  - {character: Aoba, id: 2}
