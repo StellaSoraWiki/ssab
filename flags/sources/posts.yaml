@@ -69,6 +69,8 @@ filename_prefixes:
   Nova Expedition Files: Nova Expedition Files
   # Use this file name prefix for Stella Odyssey.
   Stella Odyssey: Stella Odyssey
+  # Use this file name prefix for Trekker's Monthly.
+  Trekker's Monthly: Trekker's Monthly
 # Wiki sections that contain each Social Media Posts series.
 smp_sections:
   # Look for Trekker Tidbits in this wiki section.
@@ -83,6 +85,8 @@ smp_sections:
   Misti's Investigation Journal: Misti's Investigation Journal
   # Look for Nova Expedition Files in this wiki section.
   Nova Expedition Files: Nova Expedition Files
+  # Look for Trekker's Monthly in this wiki section.
+  Trekker's Monthly: Trekker's Monthly
 # Wiki page titles for standalone series.
 series_pages:
   # Use this wiki page for Stella Odyssey.
@@ -126,6 +130,8 @@ section_series:
   Misti's Investigation Journal: Misti's Investigation Journal
   # Use this default series for the Nova Expedition Files section.
   Nova Expedition Files: Nova Expedition Files
+  # Use this default series for the Trekker's Monthly section.
+  Trekker's Monthly: Trekker's Monthly
   # Identify the series from the individual manga entry.
   Official Manga: null
 # Title of the Social Media Posts wiki page.
@@ -164,6 +170,8 @@ evidence_prefixes:
   - Trekker Tidbits
 - - Client_Observation_Report_
   - Client Observation Report
+- - Trekker's_Monthly_
+  - Trekker's Monthly
 # File extensions that identify videos.
 video_extensions:
 - mp4
@@ -184,6 +192,7 @@ smp_series_order:
 - Client Observation Report
 - Misti's Investigation Journal
 - Nova Expedition Files
+- Trekker's Monthly
 # Edit summary key per post operation.
 summary_keys:
   post_upload: post_upload

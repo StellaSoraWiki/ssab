@@ -520,6 +520,8 @@ def classify_post(p, lang):
             return "Misti's Investigation Journal"
         if "Nova Expedition Files" in head2:
             return "Nova Expedition Files"
+        if "Trekker's Monthly" in t:
+            return "Trekker's Monthly"
         if "Client Observation Report" in first or "#ClientObservationReport" in t:
             return "Client Observation Report"
         if "Nova Manga" in first or first.strip() == "🌟Comic🌟":
@@ -535,6 +537,8 @@ def classify_post(p, lang):
             return "Misti's Investigation Journal"
         if "ノヴァ探訪記" in t:
             return "Nova Expedition Files"
+        if "月刊巡遊者通信" in t:
+            return "Trekker's Monthly"
         if re.search(r"スタンプ第\d+弾", t):
             return "STICKERS"
         if "4コマ漫画" in "\n".join(lines[:4]):
@@ -550,6 +554,8 @@ def classify_post(p, lang):
             return "Misti's Investigation Journal"
         if "노바 탐방기" in t:
             return "Nova Expedition Files"
+        if "여행가 뉴스" in t and "레터" in t:
+            return "Trekker's Monthly"
         if "[여행가 낙서장]" in first:
             return "Trekker Tidbits"
         if "관찰 보고서" in first:
@@ -594,7 +600,7 @@ def sticker_heads_ups(pool, classified, reported, seed_before_ms):
     return items, updated
 
 
-def extract_title(series, text):
+def extract_title(series, text, timestamp_ms=None):
     """(episode_or_None, table title) from the EN post's header."""
     lines = (text or "").split("\n")
     first = lines[0] if lines else ""
@@ -624,6 +630,16 @@ def extract_title(series, text):
     if series == "Misti's Investigation Journal":
         m = re.search(r"Investigation Journal:\s*(.+?)\s*$", first)
         return None, (m.group(1).strip() if m else None)
+    if series == "Trekker's Monthly":
+        # The EN post names no issue month; the issue is dated
+        # one month after the post, as the JP and KR headers show
+        if not timestamp_ms:
+            return None, None
+        tm = time.gmtime(timestamp_ms / 1000)
+        year, month = tm.tm_year, tm.tm_mon + 1
+        if month > 12:
+            year, month = year + 1, 1
+        return None, f"{year}-{month:02d}"
     if series == "Nova Expedition Files":
         m = re.search(r"Nova Expedition Files\s*\|\s*(.+?)\s*$", first)
         return None, (m.group(1).strip() if m else None)
@@ -1314,7 +1330,7 @@ def main(argv=None):
                     f"to separate Nova Manga from Nova Doodles",
                 )
                 continue
-        episode, title = extract_title(series, en_post["text"])
+        episode, title = extract_title(series, en_post["text"], en_post["timestamp_ms"])
         if not title:
             exception(
                 "title", f"{tag}: could not extract a title from " f"the EN post header"
@@ -1469,6 +1485,15 @@ def main(argv=None):
                             lang,
                         )
                     )
+        if series != "Stella Odyssey" and section_span(
+            page_texts[_FLAGS["smp_page"]], SMP_SECTION[series]
+        ) is None:
+            exception(
+                "missing_section",
+                f"{tag}: no {SMP_SECTION[series]} section on "
+                f"{_FLAGS['smp_page']}",
+            )
+            continue
         # ---- plan the uploads; they are applied in one publisher
         # pass once every anchor is matched ---------------------------
         for name, src, text, lang in uploads:
