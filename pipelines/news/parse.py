@@ -266,6 +266,10 @@ def extract_maintenance_window(text):
         return None
     start = end = None
     for line in text[marker:marker + 1200].splitlines():
+        # Stop at the next section heading so a later
+        # recruitment period cannot stand in for maintenance
+        if "✦" in line and "Maintenance Period" not in line:
+            break
         if line.strip().startswith("Start:"):
             start, _ = parse_datetime(line)
         elif line.strip().startswith("End:"):

@@ -164,6 +164,15 @@ class MaintenanceTest(unittest.TestCase):
             "The Cat's Treasure",
         )
 
+    def test_maintenance_window_stops_at_next_section(self):
+        text = (
+            "✦ Maintenance Period ✦\n"
+            "✦ New Content ✦\n"
+            "Start: Dec. 03, 2026 20:00 (UTC-7)\n"
+            "End: Dec. 04, 2026 02:00 (UTC-7)\n"
+        )
+        self.assertIsNone(parse.extract_maintenance_window(text))
+
 
 class BuildBannersTest(unittest.TestCase):
     def test_after_maintenance_start_resolves(self):
