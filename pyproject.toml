@@ -18,7 +18,7 @@ dependencies = [
 
 [dependency-groups]
 goldens = [
-    "imagehash==4.3.2",
+    "imagehash==5.0.3",
     "pywavelets==1.10.0",
 ]
 
