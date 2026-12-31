@@ -38,6 +38,14 @@ class TrekkerMonthlyClassifyTest(unittest.TestCase):
         )
 
 
+class TrekkerMonthlyCategoryTest(unittest.TestCase):
+    def test_monthly_images_category(self):
+        self.assertEqual(
+            tr._FLAGS["series_categories"]["Trekker's Monthly"],
+            ["[[Category:Trekker's Monthly images]]"],
+        )
+
+
 class TrekkerMonthlyTitleTest(unittest.TestCase):
     def test_issue_month_is_post_month_plus_one(self):
         # 2026-11-23,, the December issue

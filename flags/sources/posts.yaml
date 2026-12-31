@@ -53,6 +53,13 @@ odyssey_attachment_scan_chars: 4000
 odyssey_categories:
 - '[[Category:Stella Odyssey images]]'
 - '[[Category:English images]]'
+# Wiki categories for series whose images carry their own category
+# instead of a sibling-file mode.
+series_categories:
+  Nova Expedition Files:
+  - '[[Category:Nova Expedition Files images]]'
+  Trekker's Monthly:
+  - "[[Category:Trekker's Monthly images]]"
 # File naming prefixes by series.
 filename_prefixes:
   # Use this file name prefix for Trekker Tidbits.

@@ -931,12 +931,10 @@ def sibling_categories():
         modes[series] = list(counter.most_common(1)[0][0]) if counter else []
         log(f"sibling categories {series}: {modes[series]}")
     modes["Client Observation Report"] = []
-    # No sibling files exist yet to take a mode from; the series
-    # carries its own images category, like Misti's Investigation
-    # Journal
-    modes["Nova Expedition Files"] = [
-        "[[Category:Nova Expedition Files images]]"
-    ]
+    # Series with their own images category in the flags, like
+    # Misti's Investigation Journal, override any sibling mode
+    for series, cats in _FLAGS["series_categories"].items():
+        modes[series] = list(cats)
     return modes
 
 
