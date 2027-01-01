@@ -360,11 +360,11 @@ goldens = [
 
 [[package]]
 name = "ua-generator"
-version = "2.1.11"
+version = "2.1.12"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/29/c2/26c427e9becb3a19e98a326b9189cc6b1a38044c874adc41f5729c888e4f/ua_generator-2.1.11.tar.gz", hash = "sha256:a9d75c55da448ee691466ab1866edd4e72e07f823a152d4ca2d0498e68b0c5ce", size = 30492, upload-time = "2026-12-20T09:46:01.08Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/7c/6d/ce426ae3b65048df7c0c0806d135ffb68f805c0bb4c42388fd371888bb3e/ua_generator-2.1.12.tar.gz", hash = "sha256:0048716e32c71654b45230426576b7be89e1ec9059ad83cb1ba363229b9cdfcf", size = 30482, upload-time = "2026-12-27T18:27:16.464Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/56/07/22269e42590543cc16991206888821b1d5c5da383df99d9e08a9fb077325/ua_generator-2.1.11-py3-none-any.whl", hash = "sha256:773d6821b5b16624e080bb43a0256bb989aa4edfbd7456d9f8ce7d1be76143ff", size = 33006, upload-time = "2026-12-20T09:45:59.742Z" },
+    { url = "https://files.pythonhosted.org/packages/1f/09/183fb187b50e7128db11402e9342b9477e45d3dfafddc844c760757c0aa1/ua_generator-2.1.12-py3-none-any.whl", hash = "sha256:99a9b29888649a0a41a15339a3ac837980b11fb3309d126bff9ea1fb68314ffc", size = 33015, upload-time = "2026-12-27T18:27:15.284Z" },
 ]
 
 [[package]]
